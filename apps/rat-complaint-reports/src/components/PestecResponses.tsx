@@ -23,6 +23,9 @@ import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/re
 
 const mosquito = rowHasMosquitoes;
 
+/** How late a request is and whether anything is baited. The card here and the top of the request page both read this. */
+export const pestecStanding = (request: RequestView) => ({ ...pestecTiming(request), baited: someBaited(request.pestecVisits) });
+
 /** Pestec's treatment reports for one baiting request, newest visit first, plus the link controls. */
 export function PestecResponses({
   request,
@@ -49,7 +52,7 @@ export function PestecResponses({
   // A test-only send went to a Mailtrap test inbox, never to Pestec: no tiles, no due clock.
   const demoOnly = isDemoOnly(request);
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
-  const timing = pestecTiming(request);
+  const timing = pestecStanding(request);
   const late = pestecLateWord(timing);
   // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
   const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
@@ -59,7 +62,7 @@ export function PestecResponses({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
-          {(late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus, baited: someBaited(request.pestecVisits) })}</Badge>}
+          {(late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <div className="flex items-center gap-1">
