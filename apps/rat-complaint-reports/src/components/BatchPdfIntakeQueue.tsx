@@ -144,7 +144,7 @@ export function BatchPdfIntakeQueue({
   /** Told whenever that changes, so leaving by the menu can ask first. Pass a stable function. */
   onUnfinished?: (unfinished: boolean) => void;
   /** `unfinished` is true while any file is still neither created nor skipped. */
-  onBack: (unfinished: boolean) => void;
+  onBack: () => void;
 }) {
   const { upload } = useUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1468,7 +1468,7 @@ export function BatchPdfIntakeQueue({
 
                     {/* Item action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(unfinished)}>
+                      <Button type="button" variant="outline" className="h-11" onClick={onBack}>
                         Done / Back to complaints
                       </Button>
                       <div className="flex flex-wrap items-center gap-2">

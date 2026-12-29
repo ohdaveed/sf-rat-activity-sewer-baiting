@@ -74,6 +74,7 @@ const initialValues = (today = localDate()): IntakeValues => ({
 const REQUIRED_FIELDS: ReadonlyArray<keyof IntakeValues> = ['complaintId', 'dateReceived', 'address', 'locationType', 'complaintDetails'];
 const DISCARD_COMPLAINT = { title: 'Discard this complaint?', description: 'It hasn’t been saved. What you entered will be lost.', keep: 'Keep editing', leave: 'Discard' };
 const LEAVE_BATCH = { title: 'Leave this batch?', description: 'Any files that haven’t been created as complaints will be discarded.', keep: 'Keep reviewing', leave: 'Leave batch' };
+const LEAVE_BATCH_AND_COMPLAINT = { ...LEAVE_BATCH, description: 'Any files that haven’t been created as complaints will be discarded. So will the complaint you started typing.' };
 const BUSINESS_FIELDS: ReadonlyArray<keyof IntakeValues> = ['facilityWebsite', 'facilityContactEmail'];
 const controlSize = 'min-h-tap rounded bg-surface font-body text-base sm:text-body-sm';
 const selectClass = `${controlSize} w-full border border-input px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
@@ -83,7 +84,6 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   const [mode, setMode] = useState<'picker' | 'manual' | 'batch'>('picker');
   const [initialBatchFiles, setInitialBatchFiles] = useState<File[] | null>(null);
   const [confirmLeaveBatch, setConfirmLeaveBatch] = useState(false);
-  const [leaveBatchToComplaints, setLeaveBatchToComplaints] = useState(false);
 
   const [form, setFormState] = useState<IntakeValues>(() => initialValues(initialDate));
   const formRef = useRef(form);
@@ -104,7 +104,10 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   const [blank] = useState(() => JSON.stringify(form));
   const [dateHalfTyped, setDateHalfTyped] = useState(false);
   const [batchUnfinished, setBatchUnfinished] = useState(false);
-  const { cancel: leave, saved, dialog: discardDialog } = useUnsavedChanges(batchUnfinished || dateHalfTyped || JSON.stringify(form) !== blank, onBack, batchUnfinished ? LEAVE_BATCH : DISCARD_COMPLAINT);
+  // Answers typed under Manual entry are kept while a batch is open, and leaving the page loses both.
+  const typed = dateHalfTyped || JSON.stringify(form) !== blank;
+  const question = !batchUnfinished ? DISCARD_COMPLAINT : typed ? LEAVE_BATCH_AND_COMPLAINT : LEAVE_BATCH;
+  const { cancel: leave, saved, dialog: discardDialog } = useUnsavedChanges(batchUnfinished || typed, onBack, question);
   const lookupSequence = useRef(0);
   const emailLookupSequence = useRef(0);
   const [checkingFacilityEmail, setCheckingFacilityEmail] = useState(false);
@@ -265,10 +268,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
   if (mode === 'batch') {
     return (
       <div className="mx-auto w-full max-w-[1440px] pb-12">
-        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => {
-          setLeaveBatchToComplaints(false);
-          setConfirmLeaveBatch(true);
-        }}>
+        <Button variant="ghost" className="mb-5 -ml-3 min-h-tap font-label text-label-md" onClick={() => setConfirmLeaveBatch(true)}>
           <ArrowLeft className="mr-2 h-4 w-4" />Back to options
         </Button>
         <BatchPdfIntakeQueue
@@ -278,14 +278,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
           onInitialFilesConsumed={() => setInitialBatchFiles(null)}
           onComplaintsCreated={onComplaintsCreated}
           onUnfinished={setBatchUnfinished}
-          onBack={unfinished => {
-            if (!unfinished) {
-              onBack();
-              return;
-            }
-            setLeaveBatchToComplaints(true);
-            setConfirmLeaveBatch(true);
-          }}
+          onBack={leave}
         />
         <AlertDialog open={confirmLeaveBatch} onOpenChange={setConfirmLeaveBatch}>
           <AlertDialogContent>
@@ -297,8 +290,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               <AlertDialogCancel className="min-h-tap rounded font-label text-label-md">Keep reviewing</AlertDialogCancel>
               <AlertDialogAction className="min-h-tap rounded font-label text-label-md" onClick={() => {
                 setInitialBatchFiles(null);
-                if (leaveBatchToComplaints) { saved(); onBack(); }
-                else setMode('picker');
+                setMode('picker');
               }}>Leave batch</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
