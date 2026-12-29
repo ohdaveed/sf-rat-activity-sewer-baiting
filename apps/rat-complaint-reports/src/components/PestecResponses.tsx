@@ -31,12 +31,15 @@ export function PestecResponses({
   request,
   complaintId,
   isSupervisor = false,
+  problemsOnTop = false,
   onChanged,
 }: {
   request: RequestView;
   complaintId: string;
   /** Supervisors close requests Pestec hasn't finished and clear follow-up flags. The server checks again. */
   isSupervisor?: boolean;
+  /** The request page says the status, what is late and why to resend at its top, so the card leaves them out. */
+  problemsOnTop?: boolean;
   onChanged?: () => Promise<unknown>;
 }) {
   const queryClient = useQueryClient();
@@ -54,6 +57,7 @@ export function PestecResponses({
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecStanding(request);
   const late = pestecLateWord(timing);
+  const resend = problemsOnTop ? null : resendReason(request);
   // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
   const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
 
@@ -62,7 +66,7 @@ export function PestecResponses({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
-          {(late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus })}</Badge>}
+          {!problemsOnTop && (late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
           {sent && (
             <div className="flex items-center gap-1">
@@ -89,21 +93,21 @@ export function PestecResponses({
       {request.pestecStatus === 'Treated' && request.closeReason && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">No more treatment needed: </span>{request.closeReason}</p>}
       {demoOnly && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent px-3 py-2.5 text-sm font-medium text-accent-foreground"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</p>}
       {sent && request.pestecLinkExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(sfDayOf(request.pestecLinkExpiresAt))}.</p>}
-      {resendReason(request) === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
-      {resendReason(request) === 'not_saved' && <p className="mt-1 text-xs text-accent-foreground">Pestec may already have this. The app couldn’t save whether the email went out. A supervisor needs to send this again.</p>}
-      {resendReason(request) === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
+      {resend === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
+      {resend === 'not_saved' && <p className="mt-1 text-xs text-accent-foreground">Pestec may already have this. The app couldn’t save whether the email went out. A supervisor needs to send this again.</p>}
+      {resend === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
         <div className="[container-type:inline-size]"><div className="mt-3 flex items-start gap-2"><dl className="grid flex-1 grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label="Sent" day={timing.sentDay} />
           <DateTile label="Opened" day={timing.openedDay} />
-          <DateTile label="Confirmed" day={timing.acknowledgedDay} late={timing.acknowledgementLate && 'Not confirmed'} />
-          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue && 'Overdue'} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
-        </dl><RichTooltip title="Pestec timing clocks" description="Confirmation is measured in business days; reporting uses calendar days from a real send. Test-address sends don’t start either clock." label="About Pestec timing clocks" /></div></div>
+          <DateTile label="Confirmed" day={timing.acknowledgedDay} late={timing.acknowledgementLate && 'Not confirmed'} tone="caution" />
+          <DateTile label="Reported" day={timing.baitedDay} late={timing.overdue && `Overdue, was due ${formatDay(timing.dueBy)}`} pending={timing.dueBy ? `Due ${formatDay(timing.dueBy)}` : ''} />
+        </dl><RichTooltip title="Pestec timing clocks" description={`Pestec has ${PESTEC_ACK_BUSINESS_DAYS} business days to confirm receipt and ${PESTEC_RESPONSE_TARGET_DAYS} calendar days to report, counted from a real send. Test-address sends don’t start either clock.`} label="About Pestec timing clocks" /></div></div>
       )}
-      {sent && (timing.acknowledgementLate || timing.overdue) && (
+      {!problemsOnTop && sent && (timing.acknowledgementLate || timing.overdue) && (
         <ul className="mt-2 space-y-1">
-          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not confirmed: Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
-          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Overdue: no treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days (due {formatDay(timing.dueBy)}).</li>}
+          {timing.acknowledgementLate && <li className="flex items-start gap-1.5 text-xs font-medium text-accent-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Not confirmed: Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</li>}
+          {timing.overdue && <li className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />Overdue: no treatment report after {PESTEC_RESPONSE_TARGET_DAYS} days.</li>}
         </ul>
       )}
       {request.pestecVisits.length === 0
@@ -143,11 +147,18 @@ function CloseRequestButton({ request, onClosed }: { request: RequestView; onClo
   );
 }
 
-function DateTile({ label, day, late = false, pending = '' }: { label: string; day: string; late?: string | false; pending?: string }) {
+/** A late tile has the color of its pill: yellow for Not confirmed, red for Overdue. */
+const LATE_TILE = {
+  caution: { box: 'border-warning-foreground/40 bg-warning/20', value: 'text-accent-foreground' },
+  danger: { box: 'border-destructive/40 bg-destructive/5', value: 'text-destructive' },
+};
+
+function DateTile({ label, day, late = false, tone = 'danger', pending = '' }: { label: string; day: string; late?: string | false; tone?: keyof typeof LATE_TILE; pending?: string }) {
+  const look = late ? LATE_TILE[tone] : { box: 'bg-background', value: 'text-muted-foreground' };
   return (
-    <div className={`min-w-0 rounded-lg border px-3 py-2 ${late ? 'border-destructive/40 bg-destructive/5' : 'bg-background'}`}>
+    <div className={`min-w-0 rounded-lg border px-3 py-2 ${look.box}`}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`mt-0.5 truncate text-sm font-medium ${day ? '' : late ? 'text-destructive' : 'text-muted-foreground'}`}>{day ? formatDay(day) : late || pending || 'Not yet'}</dd>
+      <dd className={`mt-0.5 break-words text-sm font-medium ${day ? '' : look.value}`}>{day ? formatDay(day) : late || pending || 'Not yet'}</dd>
     </div>
   );
 }

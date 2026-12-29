@@ -25,6 +25,8 @@ for (const file of readdirSync(lib).filter(name => name.endsWith('.functions.ts'
 
 const { BaitingRequestDetailView } = await import('./BaitingRequestDetail');
 const { requestStatusLine } = await import('../lib/baiting-logic');
+const { formatDay } = await import('../lib/dates');
+const { addDays, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } = await import('../lib/pestec-timing');
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const visit = (treated: string): PestecVisitView => ({
@@ -101,10 +103,11 @@ function build(state: State) {
   return { detail, row };
 }
 
+const page = (detail: BaitingRequestDetail) => renderToStaticMarkup(
+  <QueryClientProvider client={new QueryClient()}><BaitingRequestDetailView detail={detail} onDeleted={() => {}} /></QueryClientProvider>,
+);
 const header = (detail: BaitingRequestDetail) => {
-  const html = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}><BaitingRequestDetailView detail={detail} onDeleted={() => {}} /></QueryClientProvider>,
-  );
+  const html = page(detail);
   return html.slice(html.indexOf('<header'), html.indexOf('</header>'));
 };
 
@@ -126,5 +129,38 @@ describe('the status at the top of a baiting request', () => {
       const before = top.slice(0, top.indexOf('Mosquito larvae in catch basin'));
       expect(before.slice(before.lastIndexOf('<span data-badge'))).toStartWith(open);
     }
+  });
+});
+
+describe('a problem on a baiting request', () => {
+  const times = (html: string, words: string) => html.split(words).length - 1;
+  const show = (state: State) => page(build(state).detail);
+
+  test('edited since it was sent: the banner says it, and the delivery card does not say it again', () => {
+    const html = show(sent(1, { needsResend: true }));
+    expect(times(html, 'Edited since last sent')).toBe(1);
+    expect(times(html, 'Pestec still has the earlier version')).toBe(1);
+  });
+
+  test('link revoked, or not known to be sent: said once, in the banner', () => {
+    const revoked = show(sent(1, { linkRevoked: true, needsResend: true }));
+    expect(times(revoked, 'Pestec has no working link')).toBe(1);
+    expect(revoked).not.toContain('Pestec doesn’t have a working link');
+    expect(times(show({ needsResend: true }), 'Pestec may already have this')).toBe(1);
+  });
+
+  test('not confirmed: a pill at the top and the date tile', () => {
+    expect(times(show(sent(10, { acknowledgedAt: '' })), 'Not confirmed')).toBe(2);
+  });
+
+  test('overdue: a pill at the top and the date tile, which keeps the due date', () => {
+    const state = sent(30);
+    const html = show(state);
+    expect(times(html, 'Overdue')).toBe(2);
+    expect(html).toContain(`Overdue, was due ${formatDay(addDays(sfDayOf(state.sentToPestecAt!), PESTEC_RESPONSE_TARGET_DAYS))}`);
+  });
+
+  test('what Pestec reported is said once at the top', () => {
+    expect(times(show(sent(3, { pestecStatus: 'Could not treat', visits: [visit('Not baited')] })), 'Could not treat')).toBe(1);
   });
 });

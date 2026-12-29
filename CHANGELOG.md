@@ -2,6 +2,10 @@
 
 ## 2026-12-29
 - **Docs: the current database is now called staging** (David decided). A separate database for live data will be built before go-live, so the demo records no longer have to be cleared. The working rules, glossary, go-live plan and ADR 0002 say so. No app change.
+- **A baiting request's page says each problem once at the top** (David asked). Not live until the staff app is published.
+  - The Pestec delivery card no longer repeats the status pill, "Edited since last sent" or the two red lines under the dates. The pills and the banner with **Resend** stay at the top.
+  - The dates in that card wrap where they were cut off. A late report says when it was due, such as "Overdue, was due Dec 22". Not confirmed is yellow there, like its pill; before, it was red.
+  - On a complaint, each request's card keeps its lines, because a complaint can have several requests.
 - **The numbers on Review now agree** (David asked). Not live until the staff app is published.
   - The line at the top gives the same number as the menu and says what is in it, such as "84 waiting: 2 ready to send, 1 on a request not sent yet, 8 need a location, 73 treatment failures". Before, it counted pins where the menu and tabs count locations, and it left out treatment failures.
   - Repeat catch basins stay out of the total, because that tab is a report.
