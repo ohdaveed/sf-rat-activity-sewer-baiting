@@ -83,6 +83,12 @@ function refused(latitude: number, longitude: number) {
   return true;
 }
 
+/** Runs once when signal returns. Returns a way to stop waiting. A map that already loaded never waits, so a dropped signal can't reload it. */
+function whenBackOnline(run: () => void) {
+  window.addEventListener('online', run, { once: true });
+  return () => window.removeEventListener('online', run);
+}
+
 function getPlaceDetails(service: PlacesServiceLike, placeId: string) {
   return new Promise<PlaceDetailsLike | null>(resolve => {
     service.getDetails({ placeId, fields: ['name', 'formatted_phone_number', 'website'] }, resolve);
@@ -98,6 +104,8 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
   const onChangeRef = useRef(onChange);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  /** Goes up when signal returns to a page that opened without it, so the map loads then. */
+  const [attempt, setAttempt] = useState(0);
   onChangeRef.current = onChange;
   const valueRef = useRef(value);
   valueRef.current = value;
@@ -118,9 +126,11 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setLoading(false);
-      setError('Offline mode: map tiles need a connection. Use phone GPS or enter the location below.');
-      return;
+      setError('No map without signal. It will load when you’re back online. Until then, use your phone’s location.');
+      return whenBackOnline(() => setAttempt(count => count + 1));
     }
+    setLoading(true);
+    setError('');
     let mounted = true;
     let selectionSequence = 0;
     let userMoved = false;
@@ -284,7 +294,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       describeRef.current = null;
       if (lookupRef) lookupRef.current = null;
     };
-  }, [apiKey]);
+  }, [apiKey, attempt]);
 
   const pinKey = pins?.map(pin => `${pin.id}:${pin.label}:${pin.latitude}:${pin.longitude}:${pin.locked ?? false}`).join('|');
   useEffect(() => {

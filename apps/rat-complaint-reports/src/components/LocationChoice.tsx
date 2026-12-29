@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import type { ReviewSpot } from '../lib/activity-groups';
@@ -24,9 +25,10 @@ export const nearbyOption = (location: LocationSummary & { feet: number }): Loca
 export const locationChoicesQuery = { queryKey: ['locations', 'choices'], queryFn: () => listLocationChoices(), staleTime: 60_000, retry: retryOnlyWithSignal };
 
 /** Pick which location something belongs to. */
-export function LocationRadios({ name, legend, options, value, hint, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; onChange: (value: string) => void }) {
+export function LocationRadios({ name, legend, options, value, hint, error, onChange }: { name: string; legend: string; options: LocationOption[]; value: string; hint?: string; error?: string; onChange: (value: string) => void }) {
+  const errorId = useId();
   return (
-    <fieldset className="min-w-0">
+    <fieldset className="min-w-0" aria-describedby={error ? errorId : undefined}>
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
       {hint && <p className="mb-1.5 text-xs text-muted-foreground">{hint}</p>}
       <div className="divide-y rounded-lg border bg-background">
@@ -40,7 +42,34 @@ export function LocationRadios({ name, legend, options, value, hint, onChange }:
           </label>
         ))}
       </div>
+      {error && <p id={errorId} role="alert" className="mt-1.5 text-label-sm font-medium text-destructive">{error}</p>}
     </fieldset>
+  );
+}
+
+/**
+ * A pin's location, laid out like Needs a location on Review: the answer on one line, and the list behind a button.
+ * While there is no answer the list is open.
+ */
+export function PinLocation({ name, options, value, hint, error, onChange }: { name: string; options: LocationOption[]; value: string; hint?: string; error?: string; onChange: (value: string) => void }) {
+  const panelId = useId();
+  const [open, setOpen] = useState(false);
+  const chosen = options.find(option => option.value === value);
+  // Answered from the open list: leave the list alone, so it doesn't move and the keyboard keeps its place.
+  const [answeredHere, setAnsweredHere] = useState(false);
+  if (!chosen || answeredHere) return <LocationRadios name={name} legend="Which location is this?" options={options} value={value} hint={hint} error={error} onChange={next => { setAnsweredHere(true); onChange(next); }} />;
+  return (
+    <div>
+      <h3 className="font-label text-label-sm font-semibold text-muted-foreground">Location</h3>
+      <p className="mt-xs break-words font-body text-body-sm tabular-nums"><span className="font-medium">{chosen.title}</span>{chosen.detail && ` · ${chosen.detail}`}</p>
+      {hint && <p className="mt-xs font-body text-body-sm text-muted-foreground">{hint}</p>}
+      {options.length > 1 && (
+        <Button type="button" variant="outline" className="mt-md min-h-tap font-label text-label-md" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={`Choose another location instead of ${chosen.title}`} onClick={() => setOpen(current => !current)}>
+          Choose another<ChevronDown className={`ml-1 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </Button>
+      )}
+      {open && options.length > 1 && <div id={panelId} className="mt-md"><LocationRadios name={name} legend="Which location is this?" options={options} value={value} onChange={onChange} /></div>}
+    </div>
   );
 }
 

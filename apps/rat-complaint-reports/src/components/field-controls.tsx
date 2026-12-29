@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { cloneElement, useContext, type ReactElement } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
@@ -18,6 +18,12 @@ const chipClass = (selected: boolean) => cn(
 const Picked = ({ corner }: { corner?: boolean }) => <Check aria-hidden="true" className={cn('shrink-0', corner ? 'absolute right-0.5 top-0.5 h-3 w-3' : 'h-4 w-4')} strokeWidth={3} />;
 
 const gridClass = (columns: 2 | 3) => cn('grid gap-2', columns === 3 ? 'grid-cols-3' : 'grid-cols-1 min-[340px]:grid-cols-2');
+
+/** Ties the field's hint and error to a control the field doesn't reach by itself, such as the second one in it. */
+export function Described({ children }: { children: ReactElement<{ 'aria-describedby'?: string }> }) {
+  const { 'aria-describedby': describedBy } = useContext(FieldDescriptionContext);
+  return cloneElement(children, { 'aria-describedby': describedBy });
+}
 
 /** Pick one. Big tap targets for gloves and phones. */
 export function ChoiceChips<T extends string>({ options, value, onChange, name, columns = 2, labels }: { options: readonly T[]; value: T | null | undefined; onChange: (value: T) => void; name: string; columns?: 2 | 3; labels?: Partial<Record<T, string>> }) {

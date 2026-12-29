@@ -1,6 +1,15 @@
 # Changelog
 
 ## 2026-12-29
+- **Log activity is clearer about what is missing and what happened** (David asked). Not live until the staff app is published.
+  - **Missing answers:** Send now goes to the question that still needs an answer, with the message right under it. Before, it went to the top of the pin.
+  - **Failed saves:** the reason stays beside the button until the next try, for Send and for **No activity found**.
+  - **After sending:** the message says "2 pins saved. Nothing goes to Pestec until a supervisor sends it."
+  - **No signal:** a map that was opened without signal loads by itself when signal returns. This also works on the other forms with a map.
+  - **Complaints:** the Log activity page says to open the complaint first if you are working on one, so the activity is linked to it.
+- **Location on the Log activity page now looks like Review** (David asked). Not live until the staff app is published.
+  - A pin's location is one line: the address, its Location ID and how far away it is. **Choose another** opens the list, as on Needs a location. The button is left out when there is nothing else to choose.
+  - When the app can't tell which location is right, the list is still open and nothing is picked, as before.
 - **The latest Stitch design is in both apps** (David asked). Not live until both apps are published.
   - **New fonts:** Instrument Sans for text, Wix Madefor Display for page titles and section headings, Red Hat Mono for IDs. They replace the SF.gov fonts, Roboto Flex, Slab and Mono. Emails keep their own fonts.
   - **Search boxes** have round ends and are a little taller.
