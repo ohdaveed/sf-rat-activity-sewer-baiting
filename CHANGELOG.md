@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-29
+- **Docs: the current database is now called staging** (David decided). A separate database for live data will be built before go-live, so the demo records no longer have to be cleared. The working rules, glossary, go-live plan and ADR 0002 say so. No app change.
 - **New complaint keeps the reason a save failed** (screen review, #232). Not live until the staff app is published.
   - "Not saved" and the reason stay beside **Save complaint** until the next try. If the app can’t reach the server, it says the complaint may not be saved and to check your signal. Before, the reason was only in a message that went away.
 - **Edit complaint, Edit baiting request and New complaint no longer lose what you typed without warning** (David asked). Not live until the staff app is published.
