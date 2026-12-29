@@ -525,6 +525,7 @@ export function BaitingRequestDetailView({
               request={view}
               complaintId={detail.complaintRecordId}
               isSupervisor={detail.canSend}
+              problemsOnTop
               onChanged={refresh}
             />
             <RequestAgain detail={detail} />
