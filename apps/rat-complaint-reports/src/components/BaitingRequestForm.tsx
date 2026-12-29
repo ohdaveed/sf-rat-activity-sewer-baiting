@@ -32,6 +32,7 @@ import { LocationPicker } from './LocationPicker';
 import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import { SignLevelList } from './SignLevelList';
+import { useUnsavedChanges } from './UnsavedChanges';
 import { Field, MultiChips, ToggleRow, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
 import { scrollBehavior } from '../lib/motion';
 import { segmentClass, segmentGroupClass } from '@project/components/lib/choice-styles';
@@ -147,6 +148,8 @@ export function BaitingRequestForm({
 
   const queryClient = useQueryClient();
   const { upload, isUploading } = useUpload();
+  const [opened] = useState(() => JSON.stringify(form));
+  const { cancel, saved, dialog } = useUnsavedChanges(isUploading || JSON.stringify(form) !== opened, onCancel);
 
   // Debounced non-blocking duplicate warning (~500 ft, same Complaint ID, or same intersection in last 30 days).
   useEffect(() => {
@@ -313,6 +316,7 @@ export function BaitingRequestForm({
       };
 
       const result = await updateBaitingRequest({ data: { ...payload, id: existing.id } });
+      saved();
       await Promise.all(['baiting', 'review'].map(name => queryClient.invalidateQueries({ queryKey: [name] })));
       toast.success(
         result.needsResend
@@ -333,7 +337,7 @@ export function BaitingRequestForm({
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-12">
-      <Button type="button" variant="ghost" className="mb-3 -ml-3 h-11 cursor-pointer" onClick={onCancel}>
+      <Button type="button" variant="ghost" className="mb-3 -ml-3 h-11 cursor-pointer" onClick={cancel}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
         Back to request
       </Button>
@@ -745,13 +749,13 @@ export function BaitingRequestForm({
         </Question>
 
         <div className="border-t pt-4 sm:hidden">
-          <Button type="button" variant="outline" className="h-11 w-full cursor-pointer" onClick={onCancel}>
+          <Button type="button" variant="outline" className="h-11 w-full cursor-pointer" onClick={cancel}>
             Cancel
           </Button>
         </div>
 
         <div ref={bar} className="sticky bottom-[var(--bottom-nav-h,0px)] z-10 -mx-5 -mb-5 rounded-b-xl border-t bg-card/95 px-5 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--bottom-nav-h,0px)))] pt-3 backdrop-blur sm:static sm:m-0 sm:flex sm:justify-end sm:gap-3 sm:rounded-none sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4 sm:backdrop-blur-none">
-          <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={onCancel}>
+          <Button type="button" variant="outline" className="hidden cursor-pointer sm:inline-flex" onClick={cancel}>
             Cancel
           </Button>
           <Button type="submit" disabled={busy} className="h-12 w-full cursor-pointer text-base sm:h-11 sm:w-auto sm:min-w-52 sm:text-sm">
@@ -765,6 +769,7 @@ export function BaitingRequestForm({
         </div>
       </form>
       </Card>
+      {dialog}
     </div>
   );
 }

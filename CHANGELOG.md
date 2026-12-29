@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-29
+- **Editing a complaint or a baiting request no longer loses changes without warning** (David asked). Not live until the staff app is published.
+  - Leaving with unsaved changes asks "Discard your changes?", with **Keep editing** and **Discard**. It covers Cancel, the Back button, the menu and links. Closing or reloading the tab shows the browser's own question. With nothing changed, nothing is asked.
+  - On phones, **Save changes** on Edit complaint stays at the bottom of the screen. Before, it was at the end of a long page.
+  - Opening another request from the duplicate warning while editing now shows that request. Before, the form stayed open with the first request's answers, and saving would have put them on the other request.
 - **Log activity is clearer about what is missing and what happened** (David asked). Not live until the staff app is published.
   - **Missing answers:** Send now goes to the question that still needs an answer, with the message right under it. Before, it went to the top of the pin.
   - **Failed saves:** the reason stays beside the button until the next try, for Send and for **No activity found**.
