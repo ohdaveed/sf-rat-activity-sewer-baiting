@@ -1,5 +1,7 @@
 import { zite } from './db.server';
 import { Email } from 'zitejs/email';
+import { PESTEC_APP_ID, STAFF_APP_ID } from '@project/components/lib/app-ids';
+import { isHalfChanged } from '@project/components/lib/staging-app-ids';
 import { APP_URL, PESTEC_APP_URL } from './app-id';
 import { COLORS, FONT } from './email-layout';
 
@@ -46,18 +48,21 @@ export const isEmailTestMode = () => mailtrapSettings() !== null;
 
 /**
  * After a workspace is duplicated, app-ids.ts still names the first workspace's apps until someone changes it, and
- * every link in an email would open the wrong app. This app's own address shows that, so nothing is sent.
+ * every link in an email would open the wrong app. This app's own address shows that. It can't show that only one
+ * of the two ids was changed, so that is checked first, for the scheduled emails too.
  */
-function wrongAddress() {
+function wrongIds(fromAutomation = false) {
+  if (isHalfChanged(STAFF_APP_ID, PESTEC_APP_ID)) return 'only one of the two ids in packages/components/lib/app-ids.ts was changed from staging';
   const own = process.env.ZITE_APP_URL?.trim().replace(/\/+$/, '');
-  return own && own !== APP_URL && own !== PESTEC_APP_URL ? own : null;
+  if (fromAutomation || !own || own === APP_URL || own === PESTEC_APP_URL) return null;
+  return `this app is at ${own}, but packages/components/lib/app-ids.ts names other apps`;
 }
 
 export async function sendOutgoingEmail(email: OutgoingEmail): Promise<OutgoingResult> {
   const mailtrap = mailtrapSettings();
-  const wrong = email.fromAutomation ? null : wrongAddress();
+  const wrong = wrongIds(email.fromAutomation);
   if (wrong) {
-    const reason = `Not sent: this app is at ${wrong}, but packages/components/lib/app-ids.ts names other apps, so the links would open the wrong one.`;
+    const reason = `Not sent: ${wrong}, so links would open the wrong app.`;
     console.error(reason);
     return { success: false, testInbox: mailtrap !== null, warnings: [reason] };
   }

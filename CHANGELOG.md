@@ -3,7 +3,7 @@
 ## 2026-12-29
 - **The same code can now run in staging and in the live setup** (David asked). Not live until both apps and both scheduled emails are published.
   - Both apps' ids are in one file, `packages/components/lib/app-ids.ts`, and every address is built from it. Copying code to Zite never overwrites that file.
-  - If that file names the wrong apps, email is not sent, so Pestec never gets a link to the wrong form.
+  - If that file names the wrong apps, or only one of its two ids was changed, email is not sent, so Pestec never gets a link to the wrong form.
 - **Docs: the current database is now called staging** (David decided). A separate database for live data will be built before go-live, so the demo records no longer have to be cleared. The working rules, glossary, go-live plan and ADR 0002 say so. No app change.
 - **A baiting request's page says each problem once at the top** (David asked). Not live until the staff app is published.
   - The Pestec delivery card no longer repeats the status pill, "Edited since last sent" or the two red lines under the dates. The pills and the banner with **Resend** stay at the top.

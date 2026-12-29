@@ -1,7 +1,9 @@
+import { STAGING_APP_IDS } from './staging-app-ids';
+
 /**
  * The two apps' ids in this Zite workspace. Each workspace has its own version of this file: the one on GitHub
- * is staging's, and the live workspace holds the live apps' ids. Copying code to Zite must never overwrite it
- * there. Write these ids in no other file.
+ * is staging's. In the live workspace, put the live apps' ids in quotes on both lines. Copying code to Zite must
+ * never overwrite this file there.
  */
-export const STAFF_APP_ID = '4zm1c9duzo';
-export const PESTEC_APP_ID = '8egyt2wsfk';
+export const STAFF_APP_ID: string = STAGING_APP_IDS.staff;
+export const PESTEC_APP_ID: string = STAGING_APP_IDS.pestec;

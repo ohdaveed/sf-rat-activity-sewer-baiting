@@ -70,7 +70,7 @@ The second risk is the copied link secret. Pestec's map link is signed only with
 *Before publishing anything in live. Claude can do the parts marked C, each with David's yes. Only a person can set secrets.*
 
 - [ ] C: Compare the two databases' tables, fields, choices and links. Check that every table in live has 0 records.
-- [ ] C: Put the live app IDs in the live copy of the IDs file.
+- [ ] C: Put both live app IDs in the live copy of the IDs file. Email stops if only one is changed, but not if the two are swapped, so check the links in a test email from each app.
 - [ ] David: give live its own `ZITE_PESTEC_LINK_SECRET`, new and at least 32 characters.
 - [ ] David: check that both Mailtrap secrets came across, so **live starts with email test mode on**.
 - [ ] David: check under Integrations that Google Maps, Gemini and email are connected. Notion, GitHub and Anthropic aren't used by the apps. Disconnect them **in this workspace only**. Deleting the account under Connections would disconnect staging too.
