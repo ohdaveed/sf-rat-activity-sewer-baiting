@@ -4,6 +4,9 @@
 - **The map point is checked for things out on the street** (screen review, #232). Not live until the staff app is published.
   - **From a complaint:** for a tree well burrow, catch basin or PG&E vault, the form now asks **Is it right at this address?** Before, the pin stayed at the complaint's address, so Pestec could be sent to the wrong spot. **No** opens a map, and the pin has to be moved before sending.
   - **Mosquitoes in a catch basin or PG&E vault** are now treated as their own location, on this form and on the Log tab. Before, they could be filed under the property.
+- **Pestec's form accepts a true bait amount** (screen review, #232). Not live until the Pestec app and the staff app are published.
+  - **Bait consumed can be more than bait placed**, on the form and in the CSV import, because consumed means eaten since the last visit.
+  - **Mosquitoes seen?** needs an answer when the question shows. **Signs of rodent activity** and **Missing hardware** now say they are optional.
 - **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
 - **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
   - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.

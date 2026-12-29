@@ -322,7 +322,27 @@ describe('validatePestecImportRows & deterministic dedupe', () => {
     assert.equal(res.problems[0].reasons.some(r => r.includes('Unknown Request Number')), true);
     assert.equal(res.problems[0].reasons.some(r => r.includes('future')), true);
     assert.equal(res.problems[0].reasons.some(r => r.includes('outside San Francisco')), true);
-    assert.equal(res.problems[0].reasons.some(r => r.includes('greater than Bait Placed')), true);
+    // Consumed is what was eaten since the last visit, so it can be more than what was placed this time.
+    assert.equal(res.problems[0].reasons.some(r => r.includes('Bait Consumed')), false);
+  });
+});
+
+describe('bait amounts in an import', () => {
+  const reasons = (baitPlaced: string, baitConsumed: string) => {
+    const headers = ['Request Number', 'Date Responded', 'Visit Type', 'Technician', 'Location', 'Structure Type', 'Treated', 'Bait Product', 'Bait Placed', 'Bait Consumed', 'Bait Eaten', 'Bait Unit', 'Obstructed'];
+    const res = validatePestecImportRows({
+      rows: [['SBR-2026-00011', '2026-12-20', 'Pulse baiting', 'Test Tech', '100 Main St', 'Catch basin', 'Baited', 'Contrac', baitPlaced, baitConsumed, '76-100%', 'Blocks', 'No']],
+      mapping: autoMapPestecHeaders(headers),
+      knownRequestNumbers: ['SBR-2026-00011'],
+      savedVisits: [],
+      todayIso: '2026-12-22',
+    });
+    return res.problems.flatMap(problem => problem.reasons);
+  };
+  it('takes more consumed than placed', () => assert.deepEqual(reasons('4', '10'), []));
+  it('still refuses amounts below zero or over the limit', () => {
+    assert.equal(reasons('4', '-1').some(r => r.includes('Invalid Bait Consumed')), true);
+    assert.equal(reasons('4', '100001').some(r => r.includes('Bait Consumed')), true);
   });
 });
 
