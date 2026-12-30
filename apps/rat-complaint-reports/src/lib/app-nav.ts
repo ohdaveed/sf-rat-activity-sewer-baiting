@@ -13,6 +13,7 @@ export const NAV_ITEMS = [
   { to: '/baiting-requests', section: 'baiting', label: 'Requests' },
   { to: '/pestec', section: 'pestec', label: 'Pestec results' },
   { to: '/mosquito-reports', section: 'mosquito', label: 'PUR Log' },
+  { to: '/surveillance', section: 'surveillance', label: 'Surveillance dashboard', barLabel: 'Surveillance' },
   { to: '/email-samples', section: 'emails', label: 'Email samples' },
 ] as const;
 
