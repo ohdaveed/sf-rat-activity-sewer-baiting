@@ -15,6 +15,12 @@
   - A request saved earlier that asks for a catch basin can't be sent for the first time. The message says to delete it and what to do next. Requests Pestec already has, and Request again, still send.
   - An area request asks Pestec to check sewer manholes.
   - Mosquito work is the same: treatment failures, repeat catch basins, and "PG&E vault" as a place with standing water or cockroaches.
+- **Settings has one "Who gets which email" card** (David asked). Not live until the staff app is published.
+  - It has a row for each list: Pestec recipients, Pestec replies, Mosquito alerts and Technician emails. Each row says what the list is for and who is on it.
+  - The email box shows only after a tap on **Add** or **Change**. Supervisors work the same way. On a phone the page is about a third shorter.
+  - An address that can't be saved stays in the box with the reason under it.
+  - "How delivery works" is closed until it is tapped. Who else gets an email is behind the info button beside the list's name.
+  - The rules are the same: who can change a list, which addresses are allowed, and what asks first.
 - **Four staff pages say each thing once** (David asked). Not live until the staff app is published.
   - A baiting request's page has one **Pestec** card in place of "Pestec delivery" and "Pestec response". The sent date is in it once, with the number of sends when there is more than one. On a phone the card is right under the title and any warnings, above the request details.
   - Log activity from a complaint shows the address and Complaint ID once, in the Location card. An entry still at that address is called "At this location".
