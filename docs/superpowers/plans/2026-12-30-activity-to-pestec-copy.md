@@ -135,19 +135,19 @@ git commit -m "test(copy): define activity handoff language"
 - Consumes: every `LOG_ACTIVITY_COPY` value plus `mapPinsHeading`, `restoredDraftMessage`, and `partialSaveMessage` from Task 1.
 - Produces: the existing `LogActivityForm` behavior with save/sync language for internal persistence and no use of “send” for activity records.
 
-- [ ] **Step 1: Replace the main journey copy.**
+- [x] **Step 1: Replace the main journey copy.**
 
 Import the Task 1 contract and apply it to the opening direction, no-signal status, draft heading, fixed primary button, saving state, online success toast, phone-queue toast, restored-draft toast, and partial-save error prefix. Keep the complaint number/address prefix before `LOG_ACTIVITY_COPY.intro`.
 
-- [ ] **Step 2: Replace secondary send language.**
+- [x] **Step 2: Replace secondary send language.**
 
 Use **save/sync** in the unsaved-photo warning, photo-storage warning, nearby-location wait comments shown to users, and “no activity found” confirmation feedback. Change the mosquito note to `LOG_ACTIVITY_COPY.mosquitoAlert`. Internal identifiers such as `send`, `sendNow`, `sending`, and timeout constants may remain because this task changes user-facing copy, not behavior.
 
-- [ ] **Step 3: Apply the visibility rules.**
+- [x] **Step 3: Apply the visibility rules.**
 
 For `Where exactly?`, `Food or garbage sources`, and `Harborage sites`, begin the hint with `LOG_ACTIVITY_COPY.pestecVisible`, followed by the existing field-specific instruction. For Notes, use `LOG_ACTIVITY_COPY.staffOnly`.
 
-- [ ] **Step 4: Run focused tests and static checks.**
+- [x] **Step 4: Run focused tests and static checks.**
 
 Run:
 
@@ -163,7 +163,9 @@ Expected: all commands exit 0.
 
 At 390px and 1440px, use made-up data to check one pin, multiple pins, Rats, Mosquitoes, online save, no signal, and a restored draft. Expected: **Save activity** is the only primary action; Pestec is never described as receiving anything on save; the DPH mosquito alert remains explicit; no sideways overflow; console has no errors. Capture screenshots for the implementation report.
 
-- [ ] **Step 6: Update the root checklist and commit.**
+Blocked locally: `/log` redirects to platform sign-in. `ZITE_DEV_USER` alone does not create the local platform context; it also requires a development token and service URLs. Authentication was not changed or bypassed for this copy task.
+
+- [x] **Step 6: Update the root checklist and commit.**
 
 Mark Task 2 complete in `PLAN.md`.
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Send, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Crosshair, Loader2, Paperclip, Save, Trash2, WifiOff, X } from 'lucide-react';
 import { uploadFile } from 'zitejs/upload';
 import { toast } from 'sonner';
 import {
@@ -18,6 +18,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { LOG_ACTIVITY_COPY, mapPinsHeading, partialSaveMessage, restoredDraftMessage } from '../lib/activity-copy';
 import { COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isFailedBasin, isToTreat, needsSpot, newPin, pickSides, pinPayload, pinProblem, pinTitle, readActivityDraft, suggestReportType, type ActivityDraft, type DraftPin } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
@@ -82,7 +83,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
     try { saved = readActivityDraft(window.localStorage.getItem(key)); } catch { /* storage blocked */ }
     if (saved) {
       setDraft(saved);
-      toast.info(`Restored ${plural(saved.pins.length, 'unsent pin')} from this phone.`, { id: 'activity-draft' });
+      toast.info(restoredDraftMessage(saved.pins.length), { id: 'activity-draft' });
     }
     setRestored(true);
     let current = true;
@@ -91,7 +92,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         // Photos added while these were loading go after them.
         if (current) setFiles(added => ({ ...added, ...Object.fromEntries(Object.entries(found).map(([id, photos]) => [id, [...photos, ...(added[id] ?? []).filter(file => !photos.some(photo => photo.id === file.id))]])) }));
       })
-      .catch(() => { if (current && saved) toast.warning('Could not check this phone for unsent photos. Check each pin before sending.'); });
+      .catch(() => { if (current && saved) toast.warning('Could not check this phone for unsaved photos. Check each map pin before saving.'); });
     return () => { current = false; };
   }, [key]);
   useEffect(() => {
@@ -175,7 +176,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       const waiting = createQueuedPhotoFile(file);
       setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), waiting] }));
       try { await saveDraftPhoto(key, pin.id, waiting); }
-      catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
+      catch { toast.warning('This phone could not store the photo. Keep this page open until you save.', { id: 'draft-photo' }); }
     }
   };
 
@@ -246,14 +247,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         removePin(pin.id);
       }
       // The offline provider shows its own warning when they're only in this tab.
-      if (queued && !onlyInTab) toast.info(`${plural(queued, 'pin')} saved on this phone. ${queued === 1 ? 'It sends' : 'They send'} when signal returns.`);
-      else if (!queued) toast.success(`${plural(saved, 'pin')} sent.`);
+      if (queued && !onlyInTab) toast.info(LOG_ACTIVITY_COPY.savedOnPhone);
+      else if (!queued) toast.success(LOG_ACTIVITY_COPY.saved);
       // The next pins are a new group. Any added while these were sending stay.
       setDraft(current => ({ ...current, groupKey: generateSubmissionKey() }));
       onDone(queued > 0);
     } catch (error) {
       const left = pins.length - saved - queued;
-      toast.error(`${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
+      toast.error(`${saved + queued ? `${partialSaveMessage(saved + queued, left, onlyInTab)} ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`);
     } finally {
       setSending(false);
       void refresh();
@@ -271,7 +272,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         location: complaint.address || 'Complaint address', crossStreet: complaint.crossStreet || undefined, zipCode: complaint.zipCode || undefined,
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
-      if (waited !== 'in tab') toast.success(waited === 'on phone' ? 'Saved on this phone. It syncs when signal returns.' : 'Recorded: no activity found.');
+      if (waited !== 'in tab') toast.success(waited === 'on phone' ? LOG_ACTIVITY_COPY.savedOnPhone : 'No activity saved.');
       noActivityKey.current = generateSubmissionKey();
       onDone(waited !== 'sent');
     } catch (error) {
@@ -290,14 +291,14 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
       <header className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Log activity</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}Add a pin at each spot, then send them together.
+          {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}{LOG_ACTIVITY_COPY.intro}
         </p>
       </header>
 
       {!isOnline && (
         <p role="status" className="mb-4 flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          No signal. “Use my location” still works, and your pins are sent when you’re back online.
+          {LOG_ACTIVITY_COPY.noSignal}
         </p>
       )}
 
@@ -328,7 +329,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
 
       {pins.length > 0 && (
         <section aria-labelledby="pins-heading" className="mt-5">
-          <h2 id="pins-heading" className="mb-2 text-base font-semibold">{plural(pins.length, 'pin')} to send</h2>
+          <h2 id="pins-heading" className="mb-2 text-base font-semibold">{mapPinsHeading(pins.length)}</h2>
           <ol ref={listRef} className="space-y-3">
             {pins.map((pin, index) => (
               <li key={pin.id} data-pin={pin.id} className="rounded-lg border bg-card">
@@ -383,8 +384,8 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
               <p role="status" className="mb-2 text-sm font-medium">No rats logged. This complaint will be marked No Activity.</p>
             )}
             <Button type="button" className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
-              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? 'Sending…' : `Send ${plural(pins.length, 'pin')}`}
+              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {sending ? LOG_ACTIVITY_COPY.saving : LOG_ACTIVITY_COPY.save}
             </Button>
           </div>
         </div>
@@ -408,7 +409,7 @@ function PestSection({ title, note, children }: { title: string; note?: string; 
 
 function SpotField({ pin, onChange }: { pin: DraftPin; onChange: (next: Partial<DraftPin>) => void }) {
   return (
-    <Field label="Where exactly?" hint="Pestec sees this. Choose every corner that applies at an intersection, or the side of the street mid-block.">
+    <Field label="Where exactly?" hint={`${LOG_ACTIVITY_COPY.pestecVisible} Choose every corner that applies at an intersection, or the side of the street mid-block.`}>
       <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={pin.sides} onChange={sides => onChange(pickSides(pin, sides))} />
       <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
     </Field>
@@ -475,7 +476,7 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
             </PestSection>
           )}
           {has('Mosquitoes') && (
-            <PestSection title="Mosquitoes" note="Sending this emails the DPH mosquito alert list.">
+            <PestSection title="Mosquitoes" note={LOG_ACTIVITY_COPY.mosquitoAlert}>
               <Field label="Is this a field visit or a backdated report?" hint="Backdated means you saw them earlier and are entering it now.">
                 <ChoiceChips name="Is this a field visit or a backdated report?" options={REPORT_TYPES} value={pin.reportType || null} onChange={reportType => onChange({ reportType })} />
               </Field>
@@ -556,9 +557,9 @@ function PinCard({ pin, number, open, problem, place, listLoaded, pins, places, 
             <div className="space-y-4 border-t p-3">
               <Field label="Address" htmlFor={id('location')}><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
-              <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
-              <Field label="Harborage sites" htmlFor={id('harborage')} hint="Pestec sees this. Leave out names and contact details."><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
-              <Field label="Notes" htmlFor={id('notes')} hint="For staff only. Pestec never sees these."><Textarea id={id('notes')} className={fieldTextareaClass} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
+              <Field label="Food or garbage sources" htmlFor={id('food')} hint={`${LOG_ACTIVITY_COPY.pestecVisible} Leave out names and contact details.`}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
+              <Field label="Harborage sites" htmlFor={id('harborage')} hint={`${LOG_ACTIVITY_COPY.pestecVisible} Leave out names and contact details.`}><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
+              <Field label="Notes" htmlFor={id('notes')} hint={LOG_ACTIVITY_COPY.staffOnly}><Textarea id={id('notes')} className={fieldTextareaClass} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
             </div>
           </details>
         </div>
@@ -578,7 +579,7 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, li
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${place.kind.toLowerCase()}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.kind }] : []),
     // Only when there is no list to choose from, such as with no signal.
-    ...(listLoaded ? [] : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
+    ...(listLoaded ? [] : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it syncs, or a supervisor picks.' }]),
   ];
 }
 
