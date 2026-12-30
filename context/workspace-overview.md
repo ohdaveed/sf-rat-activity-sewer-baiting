@@ -20,8 +20,6 @@ Workspace name in Zite: "SF Vector Activity and Pesticide Tracker". One database
 | --- | --- | --- | --- |
 | **SF Vector Activity and Treatment Tracker** (staff app) | `apps/rat-complaint-reports` | SFDPH technicians and supervisors, mostly on phones outdoors | Yes. Invited @sfdph.org staff only |
 | **Pestec Treatment Report** (form and shared map) | `apps/pestec-treatment-report` | Pestec field crews, on phones | No. Signed links from email |
-| **Monthly SF Pesticide Report** (scheduled email) | `automations/monthly-sf-pesticide-report` | SFDPH | Runs on the 8th, 9:00 AM San Francisco time |
-| **Weekday waiting summary** (scheduled email) | `automations/weekday-waiting-summary` | Supervisors | Runs Monday to Friday, 7:30 AM San Francisco time |
 
 Old names still in the files: the staff app's folder is `apps/rat-complaint-reports`, and the root `zite.config.json` calls the project "Rat Activity Survey". They were not renamed.
 
@@ -37,7 +35,6 @@ Old names still in the files: the staff app's folder is `apps/rat-complaint-repo
 - Pages: `apps/<app>/src/routes/`. Screens: `apps/<app>/src/components/`.
 - Rules and server code: `apps/<app>/src/lib/`. Files ending `.functions.ts` are what pages call; `.server.ts` are server-only helpers; `.test.ts` are unit tests.
 - Every email goes through the staff app's `src/lib/outgoing-email.server.ts`. The Pestec app imports it, along with the email layout, link signing and status rules, so publish both apps after changing one of those files.
-- The automations import code from the staff app's `src/lib`.
 - Shared UI: `packages/components/`. Database tables and fields: `zite.schema.json`.
 
 ## Where to read more

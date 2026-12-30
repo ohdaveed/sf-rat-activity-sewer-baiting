@@ -31,8 +31,6 @@ export type OutgoingEmail = {
   idempotencyKey?: string;
   /** The app named as the sender in the Mailtrap test inbox. The staff app when left out. */
   appName?: string;
-  /** Set by the scheduled emails. An automation has no page, so its own address is neither app's. */
-  fromAutomation?: boolean;
 };
 
 export type OutgoingResult = { success: boolean; testInbox: boolean; warnings?: string[] };
@@ -49,18 +47,18 @@ export const isEmailTestMode = () => mailtrapSettings() !== null;
 /**
  * After a workspace is duplicated, app-ids.ts still names the first workspace's apps until someone changes it, and
  * every link in an email would open the wrong app. This app's own address shows that. It can't show that only one
- * of the two ids was changed, so that is checked first, for the scheduled emails too.
+ * of the two ids was changed, so that is checked first.
  */
-function wrongIds(fromAutomation = false) {
+function wrongIds() {
   if (isHalfChanged(STAFF_APP_ID, PESTEC_APP_ID)) return 'only one of the two ids in packages/components/lib/app-ids.ts was changed from staging';
   const own = process.env.ZITE_APP_URL?.trim().replace(/\/+$/, '');
-  if (fromAutomation || !own || own === APP_URL || own === PESTEC_APP_URL) return null;
+  if (!own || own === APP_URL || own === PESTEC_APP_URL) return null;
   return `this app is at ${own}, but packages/components/lib/app-ids.ts names other apps`;
 }
 
 export async function sendOutgoingEmail(email: OutgoingEmail): Promise<OutgoingResult> {
   const mailtrap = mailtrapSettings();
-  const wrong = wrongIds(email.fromAutomation);
+  const wrong = wrongIds();
   if (wrong) {
     const reason = `Not sent: ${wrong}, so links would open the wrong app.`;
     console.error(reason);

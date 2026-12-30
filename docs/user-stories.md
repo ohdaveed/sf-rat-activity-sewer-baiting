@@ -41,7 +41,7 @@ One person can have several of these jobs.
 | --- | --- | --- | --- |
 | S1 | review new activity by location and send up to 10 at once | Pestec gets clear requests | ✅ |
 | S2 | ask for one source or a small area, backed by nearby activity | we treat the cause | ✅ |
-| S3 | be told when something is waiting for me | nothing sits unseen | ✅ A count beside **Review** (a dot on **More** on a phone) and a weekday morning email (G1, built) |
+| S3 | be told when something is waiting for me | nothing sits unseen | ✅ A count beside **Review** (a dot on **More** on a phone) (G1, built). The weekday morning email was removed on 2026-12-30 |
 | S4 | see which requests are late or not confirmed | I can call Pestec | ✅ On Pestec results. **Needs attention** on Complaints also counts late requests with no complaint (G4, built) |
 | S5 | try again when Pestec could not treat a place | the problem still gets fixed | 🟡 G2. Only by a workaround |
 | S6 | tell Pestec about larvae in a catch basin, and see repeat basins | they know where treatment failed | ✅ |
@@ -67,7 +67,7 @@ One person can have several of these jobs.
 | M2 | see how fast Pestec responds against the 14-day target | I can manage the contractor | ✅ |
 | M3 | see where activity is going up or down | I can focus the team | ✅ |
 | M4 | see how many complaints came in, were finished, and how long they took | I can report on the program | ❌ G11 |
-| M5 | choose who gets the monthly pesticide report | it still arrives when staff change | ❌ G10 |
+| M5 | choose who gets the monthly pesticide report | it still arrives when staff change | Not needed: that email was removed on 2026-12-30. The PUR Log's **Monthly summary** has the totals |
 
 ## Pestec crew and office
 
@@ -88,7 +88,7 @@ Size is a rough guess: S is one small change, M is a few connected changes, L ne
 ### Before go-live
 
 **G1. Nobody is told when work is waiting (S3) · M**
-**Built 2026-12-24 (PR #134).**
+**Built 2026-12-24 (PR #134).** David removed the weekday morning email on 2026-12-30. The count beside **Review** stays.
 Staff get an email when Pestec sends a report or when mosquitoes are found. New rat activity and late or unconfirmed requests wait silently until someone opens the right page. The Review tab shows no count. The go-live plan depends on one person checking every working day, with a backup.
 - *Build:* a count on the Review tab, and one weekday morning email to supervisors.
 - *Done when:*
@@ -140,10 +140,10 @@ A request is finished once a point is baited and all are reported. The app shows
 Blocked sewers and missing wire or PVC are listed by date. There is no owner, no "fixed" mark, and they drop off when the chosen period passes.
 - *Done when:* each one stays listed until someone marks it fixed or passed to another agency, with a date and note.
 
-**G10. PUR needs a file, and its report needs a setting (P3, M5) · S**
+**G10. PUR needs a file (P3) · S**
 **Partly built 2026-12-28 (PR #226):** the PUR Log has a date filter and a monthly summary to download.
-The monthly report always goes to one address written in the code (`monthly-sf-pesticide-report/src/index.ts`).
-- *Done when:* supervisors set the recipients in Settings, and one month's applications can be downloaded.
+The monthly report email was removed on 2026-12-30, so it no longer needs a setting for who gets it.
+- *Done when:* one month's applications can be downloaded.
 
 **G11. There are no numbers about complaints (M4, S8) · M**
 Pestec results measures Pestec. Nothing measures our own work.

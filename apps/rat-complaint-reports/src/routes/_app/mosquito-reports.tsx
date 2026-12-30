@@ -118,7 +118,7 @@ function MosquitoReportsPage() {
     <div className={`mx-auto w-full space-y-5 ${report ? 'max-w-[840px]' : ''}`}>
       <header className="space-y-3">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">PUR Log</h1>
-        <p className="font-body text-body-sm text-muted-foreground">Enter each pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here.</p>
+        <p className="hidden font-body text-body-sm text-muted-foreground sm:block">Enter each pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here.</p>
       </header>
       {!report && (
         <Tabs value={monthly ? 'monthly' : 'reports'} onValueChange={next => void navigate({ search: prev => ({ ...prev, view: next === 'monthly' ? 'monthly' : undefined }), replace: true, resetScroll: false })}>

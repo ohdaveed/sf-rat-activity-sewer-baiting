@@ -10,7 +10,7 @@ mock.module('zitejs/db', () => ({ zite: { sql: async (call: { query: string; par
   const offset = Number(call.params[2]);
   return { rows: rows.slice(offset, offset + Number(/LIMIT (\d+)/.exec(call.query)![1])) };
 } } }));
-const { inSanFrancisco, loadApplications } = await import('./applications');
+const { inSanFrancisco, loadApplications } = await import('./pesticide-applications.server');
 
 const place = (zipCode: string | null, latitude: number | string | null = null, longitude: number | string | null = null) => ({ zipCode, latitude, longitude });
 const load = () => loadApplications('2026-11-01', '2026-12-01');

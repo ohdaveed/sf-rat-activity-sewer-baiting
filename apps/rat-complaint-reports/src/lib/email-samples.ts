@@ -5,13 +5,11 @@ import { formatFullDay } from './dates';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
 import { addDays, sfDayOf } from './pestec-timing';
-import { monthBefore, pesticideReportEmail } from './pesticide-report-email';
-import { waitingEmail } from './waiting-email';
 
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
 
-export const SAMPLE_IDS = ['baiting-request', 'baiting-intersection', 'baiting-update', 'baiting-repeat', 'staff-sent', 'staff-confirmed', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito', 'pesticide-report', 'waiting-summary'] as const;
+export const SAMPLE_IDS = ['baiting-request', 'baiting-intersection', 'baiting-update', 'baiting-repeat', 'staff-sent', 'staff-confirmed', 'failure-notice', 'failure-repeat', 'mosquito-applied', 'mosquito-action', 'mosquito-info', 'pestec-report', 'pestec-mosquito'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
 export type EmailSample = { id: SampleId; name: string; to: 'Pestec' | 'Staff'; when: string; subject: string; html: string };
 
@@ -96,8 +94,6 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false, ...change,
   }, { ...details, mapImage }, repeats);
 
-  const month = monthBefore(today);
-  const applied = { appliedAt: `${month.start}T18:45:00Z`, location: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode };
 
   return [
     { id: 'baiting-request', name: 'Baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
@@ -134,17 +130,6 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     { id: 'mosquito-info', name: 'Mosquitoes, for information', to: 'Staff', when: 'A technician logs only adult mosquitoes.', ...alert({ mosquitoLifeStage: ['Adults'], mosquitoLevel: 'Low' }) },
     { id: 'pestec-report', name: 'Pestec treatment report', to: 'Staff', when: 'Pestec sends a treatment report.', subject: treatmentReportSubject(request, NUMBER, submission, false), html: treatmentReportEmail(request, NUMBER, submission, mapImage) },
     { id: 'pestec-mosquito', name: 'Mosquitoes seen by Pestec', to: 'Staff', when: 'Pestec reports mosquitoes during a visit.', subject: pestecMosquitoSubject(request, NUMBER), html: pestecMosquitoEmail(request, NUMBER, submission, mapImage) },
-    {
-      id: 'pesticide-report', name: 'Monthly pesticide report', to: 'Staff', when: 'On the 8th of each month at 9 AM, for the month before.',
-      ...pesticideReportEmail(month.label, [
-        { ...applied, product: 'FourStar Briquet', registrationNumber: '00000-0-SAMPLE', amount: 1, unit: 'Briquets' },
-        { ...applied, product: 'CocoBear Oil', registrationNumber: '00000-0-SAMPLE', amount: 2, unit: 'fl oz' },
-      ]),
-    },
-    {
-      id: 'waiting-summary', name: 'Weekday waiting summary', to: 'Staff', when: 'Each weekday at 7:30 AM, when work is waiting.',
-      ...waitingEmail({ toReview: 2, failures: 1, overdue: 2, notConfirmed: 1, late: 2, couldNotTreat: 1, missedPlaces: 1 }, today)!,
-    },
   ];
 }
 

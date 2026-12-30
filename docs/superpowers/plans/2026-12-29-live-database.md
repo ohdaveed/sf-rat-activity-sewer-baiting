@@ -60,7 +60,7 @@ The second risk is the copied link secret. Pestec's map link is signed only with
 - [ ] Check that everything meant for go-live is merged, copied to staging and published.
 - [ ] Open the workspace, then **⋯, Duplicate**:
   - Name it so nobody mixes them up, such as "LIVE - SF Vector Activity and Pesticide Tracker".
-  - Include both apps, **Monthly SF Pesticide Report** and **Weekday waiting summary**.
+  - Include both apps. The two scheduled emails were removed on 2026-12-30, so there is nothing else to include.
   - Leave out **GitHub Notices to Notion 2**. A second copy would post every notice twice.
   - Leave **Copy database records** off.
   - Leave **Copy version history** off.
@@ -82,7 +82,7 @@ The second risk is the copied link secret. Pestec's map link is signed only with
 Settings are records, so live starts with none. The first supervisor has to be added in the database, because only a supervisor can add another.
 
 - [ ] C: Add David as the first supervisor.
-- [ ] David, in the live app: Pestec replies, Mosquito alerts, Technician emails, Daily summary and Always copied. Set **Pestec replies** before any test, because test mode sends everything there.
+- [ ] David, in the live app: Pestec replies, Mosquito alerts, Technician emails and Always copied. Set **Pestec replies** before any test, because test mode sends everything there.
 - [ ] David: Pestec's bait products, and "Other", which the form always needs. Waits on Ned's email to Pestec.
 - [ ] **Do not add Pestec's real addresses yet.** That is a go-live day step.
 
@@ -90,7 +90,7 @@ Settings are records, so live starts with none. The first supervisor has to be a
 
 *Creating and deleting these records needs David's yes.*
 
-- [ ] Publish both apps and both automations, still in test mode.
+- [ ] Publish both apps, still in test mode.
 - [ ] Run one labelled record all the way through: complaint, activity with a photo, Review, request, email, Pestec's form, and the report back in the staff app.
 - [ ] Check that every link and picture in those emails goes to a live address, none to staging.
 - [ ] Check that a staging form link and a staging map link are both refused by live.
@@ -107,7 +107,6 @@ The phone rehearsal and the technician walkthrough stay in **staging**.
 - [ ] David: delete `ZITE_MAILTRAP_API_KEY` **in live only**. Real email starts here.
 - [ ] Invite the technicians to the live app and give them its address.
 - [ ] Watch the first real request arrive at Pestec.
-- [ ] Turn off the two scheduled emails in staging, so supervisors don't get two sets.
 
 **If something goes wrong:** put `ZITE_MAILTRAP_API_KEY` back in live. Email stops reaching Pestec again and the records stay.
 
@@ -134,6 +133,5 @@ These dates are a suggestion. If Task 5 isn't clean by January 8, use January 19
 ## Not known yet
 
 - Which Zite plan we are on, and so whether there is room for the copy.
-- Whether a copied automation starts switched off. Check right after Task 2.
 - Whether the copy keeps app access and sign-in settings. Task 3 checks this.
 - Whether the Google Maps key is limited to certain web addresses.
