@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { CORRECTION_REASONS, correctionProblem, correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purStatus, readPesticides, removesApplication } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, isPartlyInPur, isTreatmentFailure, mayBeInPur, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purStatus, readPesticides, removesApplication } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquet' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
@@ -120,6 +120,16 @@ describe('purStatus, the badge on a PUR Log report', () => {
   });
   it('is pending while one product of two is still to add', () => {
     assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'pending');
+  });
+  it('says which product is in PUR only while another is still to add', () => {
+    assert.equal(isPartlyInPur([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), true);
+    assert.equal(isPartlyInPur([record({ purHistory: [marked(briquet)] })]), false);
+    assert.equal(isPartlyInPur([record(), record()]), false);
+  });
+  it('knows the state may still have one whose mark was undone', () => {
+    assert.equal(mayBeInPur(record({ purHistory: [marked(briquet, true)] })), true);
+    assert.equal(mayBeInPur(record({ purHistory: [marked(briquet)] })), false);
+    assert.equal(mayBeInPur(record()), false);
   });
   it('has none for a mistake that never reached PUR, or was taken back out', () => {
     assert.equal(purStatus([record({ mistake: true })]), null);

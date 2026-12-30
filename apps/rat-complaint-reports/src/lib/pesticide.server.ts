@@ -120,6 +120,19 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
       corrections: JSON.stringify(corrections),
     },
   });
+  // The database can't check and save in one step. So each side looks again after it saves: if someone marked it in PUR
+  // meanwhile, this puts the old values back. `savePurMark` does the same for a correction.
+  const after = await zite.pesticideApplications.findOne({ id: record.id });
+  if (after && isInPur({ purHistory: readPurHistory(after.purHistory) })) {
+    await zite.pesticideApplications.update({
+      id: record.id,
+      record: {
+        product: record.product ?? null, registrationNumber: record.registrationNumber ?? null, amount: record.amount ?? null, unit: record.unit ?? null,
+        appliedAt: record.appliedAt ?? null, enteredByMistake: saved.mistake, corrections: record.corrections ?? null,
+      },
+    });
+    throw new ZiteError('CONFLICT', 'Someone just marked this as added to PUR, so your change wasn’t saved. Undo the PUR mark first.');
+  }
   return { ok: true };
 }
 
@@ -166,7 +179,14 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
     }
     saved.push(item.id);
   }
-  return { at: saved.length ? at : null, saved, incomplete };
+  if (input.undo || !saved.length) return { at: saved.length ? at : null, saved, incomplete };
+  // A correction saved at the same moment means nobody saw what this marked, so the mark comes off again.
+  const { records: after } = await zite.pesticideApplications.findAll({ filters: { id: { in: saved } } });
+  const changed = found.filter(item => saved.includes(item.id) && readCorrections(after.find(row => row.id === item.id)?.corrections).length !== input.records.find(row => row.id === item.id)!.seen);
+  for (const item of changed) await zite.pesticideApplications.update({ id: item.id, record: { purHistory: item.purHistory.length ? JSON.stringify(item.purHistory) : null } });
+  const kept = saved.filter(id => !changed.some(item => item.id === id));
+  if (!kept.length) throw new ZiteError('CONFLICT', 'Someone just corrected this pesticide record. Check the new details, then try again.');
+  return { at, saved: kept, incomplete: incomplete || changed.length > 0 };
 }
 
 const PUR_PAGE = 1_500;

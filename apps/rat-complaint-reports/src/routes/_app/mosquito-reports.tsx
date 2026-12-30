@@ -28,7 +28,7 @@ import { PesticideList, appliedTime } from '../../components/PesticideCorrection
 import { MOSQUITO_RESULTS_ID, PurBlocked, PurDone, PurHistoryList, PurMarkButton, PurNotNeeded, usePur } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { directionsUrl, googleMapsUrl } from '../../lib/map-pins';
-import { purStatus } from '../../lib/pesticide';
+import { isPartlyInPur, purStatus } from '../../lib/pesticide';
 import { BACKDATED_BADGE, PUR_BADGES, arrangeBadges } from '../../lib/status';
 import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
@@ -264,7 +264,7 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       </p>
       {!treated && <p className="mt-1 font-body text-body-sm">{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
       {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} />}
-      <PesticideList items={applied} location={report.location} showTime={times.length > 1} className="mt-3" />
+      <PesticideList items={applied} location={report.location} showTime={times.length > 1} showPur={isPartlyInPur(report.pesticides)} className="mt-3" />
       {report.pesticides.some(canCopyForPur) && <CopyButton className="-ml-4 mt-1 min-h-tap" done="Summary copied." aria-label={`Copy summary: ${report.location}`} text={() => purSummaryText(report)}>Copy summary</CopyButton>}
       <PurBlocked pur={pur} className="mt-3" />
       <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} className="mt-3" />

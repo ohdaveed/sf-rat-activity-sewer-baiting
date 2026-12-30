@@ -8,7 +8,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { sfDateTime } from '../lib/activity-row';
 import { amountText } from '../lib/pest-details';
-import { PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
+import { isInPur, isPartlyInPur, PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 import { canCopyForPur, pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
 import { PUR_BADGES } from '../lib/status';
@@ -121,6 +121,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
               {item.mistake ? <Badge tone="strong">Entered by mistake</Badge> : (
                 <div className="text-muted-foreground">
                   {item.registration ? <span className="flex items-center">EPA Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></span> : <span className="block font-medium text-destructive">No EPA registration number</span>}
+                  {isPartlyInPur(report.pesticides) && <span className="block">{isInPur(item) ? 'Already in PUR' : 'Still to add to PUR'}</span>}
                   <CopyButton className="-ml-4 min-h-tap" disabled={!canCopyForPur(item)} done="Row copied." aria-label={`Copy row: ${item.product} at ${report.location}`} text={() => pasteRows([purCells(report, item)])}>Copy row</CopyButton>
                 </div>
               )}

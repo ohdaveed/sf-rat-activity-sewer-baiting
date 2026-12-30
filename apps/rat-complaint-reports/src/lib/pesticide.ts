@@ -166,6 +166,12 @@ export type PurTask = 'add' | 'blocked' | 'none';
 /** Whether one application is in the state's Pesticide Use Report (PUR), where staff enter each one by hand. It can't change while it is. */
 export const isInPur = (item: Pick<PurRecord, 'purHistory'>) => Boolean(currentPurMark(item.purHistory)?.inPur);
 
+/** Its PUR mark was undone, so the state's site may still have it. The app can't tell. */
+export const mayBeInPur = (item: Pick<PurRecord, 'purHistory'>) => !isInPur(item) && item.purHistory.some(mark => mark.inPur && mark.undone);
+
+/** Some of a report's products are in PUR and another is still to add, so each has to say which it is. */
+export const isPartlyInPur = (items: readonly PurRecord[]) => purStatus(items) === 'pending' && items.some(isInPur);
+
 /** What staff still have to do in PUR for one application. */
 export const purTask = (item: PurRecord): PurTask => (isInPur(item) || item.mistake ? 'none' : item.registration.trim() ? 'add' : 'blocked');
 

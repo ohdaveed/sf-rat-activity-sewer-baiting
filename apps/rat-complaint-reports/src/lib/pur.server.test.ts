@@ -7,16 +7,18 @@ import { lastPurMark, lastPurUndo, purTask, readCorrections, readPurHistory } fr
 type Row = Record<string, any>;
 let rows: Row[];
 let failOn = '';
+/** Runs once, between a save's check and its write: what someone else does at the same moment. */
+let meanwhile: (() => void) | null = null;
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/db', () => ({ zite: { sql: async ({ query, params = [] }: { query: string; params?: any[] }) => ({
   rows: query.includes('"Supervisors"') ? (params[0] === 'lead@sfdph.org' ? [{ ok: 1 }] : [])
     : rows.map(row => ({ activityId: row.activityId, product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: row.purHistory, appliedAt: row.appliedAt })).slice(params[0], params[0] + 1_500),
 }), activityAreas: { findOne: async () => ({ id: 'a1', zipCode: '94110' }) }, pesticideApplications: {
-  findOne: async ({ id }: { id: string }) => rows.find(row => row.id === id),
+  findOne: async ({ id }: { id: string }) => structuredClone(rows.find(row => row.id === id)),
   bulkCreate: async ({ records }: { records: Row[] }) => { rows.push(...records); return { records }; },
-  findAll: async ({ filters }: { filters: { id?: { in: string[] } } }) => ({ records: rows.filter(row => filters.id?.in.includes(row.id)) }),
-  update: async ({ id, record }: { id: string; record: Row }) => { if (id === failOn) throw new Error('down'); Object.assign(rows.find(row => row.id === id)!, record); },
+  findAll: async ({ filters }: { filters: { id?: { in: string[] } } }) => ({ records: structuredClone(rows.filter(row => filters.id?.in.includes(row.id))) }),
+  update: async ({ id, record }: { id: string; record: Row }) => { if (id === failOn) throw new Error('down'); const other = meanwhile; meanwhile = null; other?.(); Object.assign(rows.find(row => row.id === id)!, record); },
 } } }));
 const { activitiesByPur, correctApplication, savePesticides, savePurMark } = await import('./pesticide.server');
 
@@ -30,6 +32,7 @@ const correct = (index: number, change: Row) => { const row = rows[index]!; Obje
 
 beforeEach(() => {
   failOn = '';
+  meanwhile = null;
   rows = ['p1', 'p2'].map(id => ({ id, activityId: `activity ${id}`, product: `Product ${id}`, registrationNumber: '1-2-AA', amount: 1, unit: 'oz', enteredByMistake: false, corrections: null, purHistory: null }));
 });
 
@@ -157,6 +160,21 @@ describe('correcting a pesticide after it is logged', () => {
     await change(fixed);
     expect(rows[0]!.appliedAt).toBe(fixed);
     expect(tasks()).toEqual(['add', 'add']);
+  });
+  it('puts the old values back when someone marks it in PUR at the same moment', async () => {
+    const before = structuredClone(rows[0]);
+    const mark = JSON.stringify([{ inPur: { product: 'Product p1', registration: '1-2-AA', amount: 1, unit: 'oz' }, by: 'Ana', at: '2026-12-02T00:00:00.000Z' }]);
+    meanwhile = () => { rows[0]!.purHistory = mark; };
+    await expect(correctApplication({ id: 'p1', seen: 0, applied: { product: 'Product p1', registration: '1-2-AA', amount: 2, unit: 'oz' }, code: 'Wrong amount', note: '' }, lead)).rejects.toThrow('your change wasn’t saved');
+    expect(rows[0]).toEqual({ ...before, purHistory: mark });
+  });
+  it('takes a PUR mark off again when someone corrects the record at the same moment', async () => {
+    meanwhile = () => correct(0, { amount: 2 });
+    expect(await save()).toMatchObject({ saved: ['p2'], incomplete: true });
+    expect(tasks()).toEqual(['add', 'none']);
+    meanwhile = () => correct(0, { amount: 3 });
+    await expect(save(undefined, 'Nader', ids().slice(0, 1))).rejects.toThrow('just corrected');
+    expect(tasks()[0]).toBe('add');
   });
   it('still corrects the product, and leaves the time alone', async () => {
     await correctApplication({ id: 'p1', seen: 0, applied: { product: 'Product p1', registration: '1-2-AA', amount: 2, unit: 'oz' }, code: 'Wrong amount', note: '' }, lead);

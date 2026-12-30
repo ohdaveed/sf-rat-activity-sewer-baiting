@@ -11,6 +11,8 @@
   - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number. Sewer problems and Mosquitoes show where Pestec says the structure is, and name the request's address under it when that is a different one.
 - **A logged pesticide can't be changed by the technician** (David asked). Not live until the staff app is published.
   - Once a pesticide is logged, only a supervisor can correct it, and only until the report is marked as added to PUR. To fix one after that, undo the PUR mark first. Log activity says so under the product and amount.
+  - If a PUR mark was undone, the edit form says to change it on the state's site too, if it is still there.
+  - When only some of a report's products are in PUR, each one says "Already in PUR" or "Still to add to PUR".
   - "PUR needs updating", the yellow "What to change in PUR" box and "Mark as updated in PUR" are gone. A report changed after an older mark says "Added to PUR".
   - Only a supervisor can add a missing EPA registration number.
   - The rest of a mosquito report can still be edited, as before.
