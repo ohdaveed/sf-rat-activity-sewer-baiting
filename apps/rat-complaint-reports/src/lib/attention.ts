@@ -7,8 +7,6 @@ import { pestecTiming } from './pestec-timing';
 export type CountedRequest = { sentToPestecAt: string; emailFirstOpenedAt: string; acknowledgedAt: string; pestecStatus: string; firstVisitDay: string; unreviewed: number; hasComplaint: boolean };
 /** `late` counts a request once when it is overdue, not confirmed or both. */
 export type RequestCounts = { overdue: number; notConfirmed: number; late: number; couldNotTreat: number; withoutComplaint: number };
-/** `missedPlaces` counts treated requests with a place Pestec didn't bait, not the places. */
-export type WaitingCounts = { toReview: number; failures: number; missedPlaces: number } & Omit<RequestCounts, 'withoutComplaint'>;
 
 export function countRequests(rows: readonly CountedRequest[], now: Date): RequestCounts {
   const counts: RequestCounts = { overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0, withoutComplaint: 0 };
@@ -16,7 +14,7 @@ export function countRequests(rows: readonly CountedRequest[], now: Date): Reque
     const { overdue, acknowledgementLate } = pestecTiming({ ...row, pestecVisits: row.firstVisitDay ? [{ dateResponded: row.firstVisitDay }] : [] }, now);
     const sent = Boolean(row.sentToPestecAt);
     const done = row.pestecStatus === 'Treated' || row.pestecStatus === 'Closed';
-    // The lines in the email are only about requests Pestec has and hasn't finished.
+    // These counts are only about requests Pestec has and hasn't finished.
     const open = sent && !done;
     const late = open && (overdue || acknowledgementLate);
     const couldNotTreat = open && row.pestecStatus === 'Could not treat';

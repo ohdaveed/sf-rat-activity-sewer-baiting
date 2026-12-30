@@ -28,6 +28,10 @@
   - PUR Log: the "To do in PUR" button is gone. Each report still says whether it is in PUR, and old links with `pur=todo` open the full list.
   - The "Hide demo and test records" switch is gone from Review, Locations and the PUR Log. Every record always shows, and the numbers in the menu count them all. No record was deleted, and locations named DEMO or TEST keep their Demo or Test tag.
   - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
+- **The code for the two scheduled emails is gone** (David asked). Not live until the staff app is published. David removed the **Monthly SF Pesticide Report** and the **Weekday waiting summary** from Zite, so neither is sent any more.
+  - Settings: the **Daily summary** list is gone, because it only said who got the weekday email. No addresses were saved on it.
+  - Email samples: the two emails are gone, so there are 13 samples.
+  - The PUR Log's **Monthly summary** and the number beside **Review** work as before.
 
 ## 2026-12-29
 - **Review can be filtered by level, and the menu counts what is left for PUR** (#243). Live in the staff app.
