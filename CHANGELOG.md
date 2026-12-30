@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-30
+- **Follow-ups keep every finding, and sites that look the same can be told apart.** Not live until the staff app is published.
+  - If findings for one follow-up are sent from two devices at the same moment, both are kept in the note. Before, the later one replaced the earlier one. Sending findings now takes about 2 seconds.
+  - Assign a follow-up: sites with the same description, type and structure ID also show their GPS pin.
+  - The chosen site and each follow-up have a **Map** link to the site's pin.
 - **Activity map: Request baiting, without "at map center"** (from the Dec 29 design critique). Not live until the staff app is published.
   - Nothing showed where the center was. The button now opens the request page with no spot chosen, and the supervisor picks one there, or an area. **Request baiting here** on a pin or grid cell still starts at that spot.
   - Request baiting: until everything is filled in, **Send to Pestec** is outlined and the page says what is missing, as Log activity does.

@@ -3,10 +3,10 @@ import { zite, archiveTablesOn, type TreatmentSiteFollowUpsRecordType, type Trea
 import { isSupervisor, requireSupervisor, requireTeamMember } from './access.server';
 import { APP_ID } from './app-id';
 import { sfToday } from './complaint-status.server';
-import { activeFollowUp, allowedFollowUpAction, followUpFingerprint, ids, overdueFollowUp, readyForReview, type FollowUpAction, type FollowUpDashboard, type FollowUpPriority } from './site-follow-ups';
+import { activeFollowUp, allowedFollowUpAction, followUpFingerprint, hasFindings, ids, joinFindings, overdueFollowUp, readyForReview, type FollowUpAction, type FollowUpDashboard, type FollowUpPriority } from './site-follow-ups';
 type Actor = {id:string;email:string};
 const fields = ['followUpId','treatmentSite','reason','assignedTechnician','priority','dueDate','status','completionNotes','createdBy','completedBy','createdAt','completedAt'] as const;
-const siteFields = ['siteReference','addressOrDescription','siteType','externalStructureId','identityStatus'] as const;
+const siteFields = ['siteReference','addressOrDescription','siteType','externalStructureId','identityStatus','latitude','longitude'] as const;
 const pagination=(offset:number)=>({offset,limit:250,sort:[{field:'id' as const,direction:'asc' as const}]});
 async function readAll<T extends {id:string}>(fetch:(offset:number)=>Promise<{records:T[];hasMore?:boolean}>) {
   const rows:T[]=[];const seen=new Set<string>();
@@ -44,9 +44,9 @@ export async function loadFollowUps(user:Actor):Promise<FollowUpDashboard> {
   const views=visible.map(row=>{
     const siteId=ids(row.treatmentSite)[0]??'',assigneeId=ids(row.assignedTechnician)[0]??'',site=siteById.get(siteId);
     const actor={id:user.id,supervisor};
-    return {id:row.id,reference:row.followUpId!=null?'FU-'+row.followUpId:'Follow-up',siteId,siteName:site?.addressOrDescription||site?.siteReference||'Site not recorded',siteType:site?.siteType??'',structureId:site?.externalStructureId??'',assigneeId,assigneeName:!supervisor?'You':names.get(assigneeId)||'Staff member not found',reason:row.reason??'',priority:row.priority??'',dueDate:row.dueDate??'',status:row.status??'',notes:row.completionNotes??'',createdAt:row.createdAt??'',completedAt:row.completedAt??'',completedBy:supervisor?names.get(ids(row.completedBy)[0]??'')||'': '',fingerprint:followUpFingerprint(row),overdue:overdueFollowUp(row,today),ready:readyForReview(row),canStart:allowedFollowUpAction(row,'start',actor),canSubmit:allowedFollowUpAction(row,'findings',actor),canComplete:allowedFollowUpAction(row,'complete',actor),canCancel:allowedFollowUpAction(row,'cancel',actor)};
+    return {id:row.id,reference:row.followUpId!=null?'FU-'+row.followUpId:'Follow-up',siteId,siteName:site?.addressOrDescription||site?.siteReference||'Site not recorded',siteType:site?.siteType??'',structureId:site?.externalStructureId??'',latitude:site?.latitude??null,longitude:site?.longitude??null,assigneeId,assigneeName:!supervisor?'You':names.get(assigneeId)||'Staff member not found',reason:row.reason??'',priority:row.priority??'',dueDate:row.dueDate??'',status:row.status??'',notes:row.completionNotes??'',createdAt:row.createdAt??'',completedAt:row.completedAt??'',completedBy:supervisor?names.get(ids(row.completedBy)[0]??'')||'': '',fingerprint:followUpFingerprint(row),overdue:overdueFollowUp(row,today),ready:readyForReview(row),canStart:allowedFollowUpAction(row,'start',actor),canSubmit:allowedFollowUpAction(row,'findings',actor),canComplete:allowedFollowUpAction(row,'complete',actor),canCancel:allowedFollowUpAction(row,'cancel',actor)};
   }).sort((a,b)=>Number(b.overdue)-Number(a.overdue)||Number(b.ready)-Number(a.ready)||Number(activeFollowUp(b.status))-Number(activeFollowUp(a.status))||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||a.id.localeCompare(b.id));
-  return {supervisor,today,rows:views,sites:supervisor?siteRows.map(site=>({id:site.id,name:site.addressOrDescription||site.siteReference||'Site not recorded',type:site.siteType??'',structureId:site.externalStructureId??'',status:site.identityStatus??''})).sort((a,b)=>a.name.localeCompare(b.name)):[],staff:supervisor?users.map(u=>({id:u.id,name:u.name||u.email})).sort((a,b)=>a.name.localeCompare(b.name)):[]};
+  return {supervisor,today,rows:views,sites:supervisor?siteRows.map(site=>({id:site.id,name:site.addressOrDescription||site.siteReference||'Site not recorded',type:site.siteType??'',structureId:site.externalStructureId??'',latitude:site.latitude??null,longitude:site.longitude??null,status:site.identityStatus??''})).sort((a,b)=>a.name.localeCompare(b.name)):[],staff:supervisor?users.map(u=>({id:u.id,name:u.name||u.email})).sort((a,b)=>a.name.localeCompare(b.name)):[]};
 }
 type Assignment={siteId:string;technicianId:string;reason:string;priority:FollowUpPriority;dueDate:string;confirmed:true};
 export async function assignFollowUp(input:Assignment,user:Actor) {
@@ -66,7 +66,24 @@ export async function assignFollowUp(input:Assignment,user:Actor) {
   await zite.treatmentSiteFollowUps.create({record:{treatmentSite:[site.id],reason,assignedTechnician:[input.technicianId],priority:input.priority,dueDate:input.dueDate,status:'Open',createdBy:[user.id]}});
   return {ok:true,alreadyExists:false};
 }
-export async function actOnFollowUp(input:{id:string;action:FollowUpAction;fingerprint:string;notes?:string;confirmed:true},user:Actor) {
+// Zite has no conditional write, so two submissions that both read the record before either one writes
+// would each pass the checks, and the later one would replace the earlier. After writing, wait longer than
+// that overlap lasts, look again, and put these findings back beside the others if they were replaced.
+const OVERLAP_MS=1500;
+const overlapPause=()=>new Promise<void>(resolve=>setTimeout(resolve,OVERLAP_MS));
+async function keepFindings(id:string,notes:string,pause:()=>Promise<void>) {
+  for(let tries=0;tries<4;tries++){
+    await pause();
+    let saved:TreatmentSiteFollowUpsRecordType|undefined|null;
+    try{saved=await zite.treatmentSiteFollowUps.findOne({id,fields:['id','status','completionNotes']});}
+    catch(error){console.warn('Findings were saved, but could not be checked afterwards.',error);return;}
+    if(hasFindings(saved?.completionNotes,notes))return;
+    if(!saved||!activeFollowUp(saved.status))throw new ZiteError('CONFLICT','This follow-up was closed before your findings were saved. Copy your findings and tell a supervisor.');
+    await zite.treatmentSiteFollowUps.update({id,record:{completionNotes:joinFindings(saved.completionNotes,notes)}});
+  }
+  throw new ZiteError('CONFLICT','Other findings were saved at the same time. Copy your findings, then refresh to check what was saved.');
+}
+export async function actOnFollowUp(input:{id:string;action:FollowUpAction;fingerprint:string;notes?:string;confirmed:true},user:Actor,pause=overlapPause) {
   const supervisor=await isSupervisor(user.email);
   activeDatabase();
   if(input.confirmed!==true)throw new ZiteError('BAD_REQUEST','Confirm the action first.');
@@ -83,5 +100,6 @@ export async function actOnFollowUp(input:{id:string;action:FollowUpAction;finge
   }else if(input.action==='complete')record={status:'Completed',completedBy:[user.id],completedAt:new Date().toISOString()};
   else record={status:'Cancelled'};
   await zite.treatmentSiteFollowUps.update({id:row.id,record});
+  if(record.completionNotes)await keepFindings(row.id,record.completionNotes,pause);
   return {ok:true};
 }
