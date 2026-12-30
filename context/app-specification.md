@@ -213,8 +213,9 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
   - Privacy rule: NEVER include complainant name, phone, email or address, the Complaint ID, complaint details, complaint notes, staff notes, technician names or source documents in any email to Pestec. Supporting activity is sent only as a count and the highest level.
 - Settings (/settings). Everyone can see it; only supervisors can change anything except their own profile:
   - My profile: name, email, work phone.
-  - Pestec email recipients.
-  - Pestec replies and report copies: the one @sfdph.org address that gets Pestec's replies and a copy of every treatment report.
+  - Who gets which email: one card with a row for each of the four lists below. The email box shows only after Add or Change is tapped (also in Supervisors).
+  - Pestec recipients.
+  - Pestec replies: the one @sfdph.org address that gets Pestec's replies and a copy of every treatment report.
   - Mosquito alerts: @sfdph.org addresses told when staff or Pestec report mosquitoes. Pestec rates mosquitoes only as Low, Moderate or High: no dip counts or species.
   - Technician emails: @sfdph.org addresses told when a request goes to Pestec, when Pestec confirms receipt, when Pestec reports treatment, and when staff or Pestec find mosquitoes.
   - Pestec map link: create, copy, replace or turn off the one shared link to Pestec's map. Replacing it or turning it off stops the old link at once.
