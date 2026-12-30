@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search Bars — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Search Bars</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 full-pill Search Bars (`rounded-full`, `min-h-[48px]`) for filtering complaints, locations, and PUR log entries. Uses `border-0 focus:ring-0` on the inner input so focus rings wrap the pill container cleanly.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Outlined &amp; Tonal Container Variants</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use the outlined search bar on white surfaces (`bg-surface border-input`) for sunlight contrast, or the tonal container (`bg-surface-container-high`) inside filter toolbars.
+    </p>
+    <div class="flex flex-col gap-lg bg-surface-container-low border border-border rounded-lg p-xl max-w-xl">
+      <div>
+        <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground mb-xs">Outlined (default)</span>
+        <!-- COMPONENT: searchbar-outlined -->
+        <div
+          data-component-id="searchbar-outlined"
+          data-component-type="searchbar"
+          data-component-variant="outlined"
+          class="flex items-center gap-sm min-h-[48px] rounded-full bg-surface border border-input px-lg focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+        >
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          <input
+            type="search"
+            aria-label="Search location, EPA number, or product"
+            placeholder="Location, EPA no., or product"
+            class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
+          >
+        </div>
+      </div>
+
+      <div>
+        <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground mb-xs">Tonal container with active value &amp; clear button</span>
+        <!-- COMPONENT: searchbar-tonal -->
+        <div
+          data-component-id="searchbar-tonal"
+          data-component-type="searchbar"
+          data-component-variant="tonal"
+          class="flex items-center gap-sm min-h-[48px] rounded-full bg-surface-container-high pl-lg pr-xs focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+        >
+          <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          <input
+            type="search"
+            value="Mission Creek"
+            aria-label="Search records"
+            placeholder="Search records"
+            class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
+          >
+          <button
+            type="button"
+            aria-label="Clear search"
+            class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-muted-foreground hover:text-foreground hover:bg-primary/[0.08] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+          >
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

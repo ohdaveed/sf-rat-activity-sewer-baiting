@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tooltips — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Tooltips</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Plain and Rich Tooltips explain icon buttons, copy chips, and compliance rules on hover or keyboard focus (`aria-describedby`).
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Plain Tooltip</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Short, single-line inverse surface (`bg-inverse-surface text-inverse-on-surface`, `rounded` 4px) label for icon buttons and copy chips.
+    </p>
+    <div class="flex flex-wrap items-center gap-2xl bg-surface-container-low border border-border rounded-lg p-xl">
+      <!-- COMPONENT: tooltip-plain -->
+      <div
+        data-component-id="tooltip-plain"
+        data-component-type="tooltip"
+        data-component-variant="plain"
+        class="inline-flex flex-col items-start gap-sm"
+      >
+        <button
+          type="button"
+          aria-describedby="specimen-plain-tip"
+          class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-full border border-input bg-surface text-foreground hover:bg-primary/[0.08] font-mono text-mono-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span>2724-375</span>
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+        </button>
+        <span
+          id="specimen-plain-tip"
+          role="tooltip"
+          data-design-text-token="label-sm"
+          class="rounded bg-inverse-surface px-sm py-xs font-label text-label-sm text-inverse-on-surface whitespace-nowrap shadow-sm"
+        >
+          Copy EPA Reg. No. for CalAgPermits
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Rich Tooltip</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Elevated surface container (`bg-surface border border-border rounded-xl shadow-md`) for multi-line guidance, subheads, and an optional text action.
+    </p>
+    <div class="flex flex-wrap items-start gap-2xl bg-surface-container-low border border-border rounded-lg p-xl">
+      <!-- COMPONENT: tooltip-rich -->
+      <div
+        data-component-id="tooltip-rich"
+        data-component-type="tooltip"
+        data-component-variant="rich"
+        role="tooltip"
+        class="w-full max-w-[320px] rounded-xl border border-border bg-surface p-lg shadow-md"
+      >
+        <p data-design-text-token="label-md" class="font-label text-label-md text-foreground mb-xs">
+          Monthly summary (PR-ENF-060)
+        </p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground mb-sm">
+          Totals are grouped by EPA registration number and formulation for California CDPR county reporting.
+        </p>
+        <button
+          type="button"
+          class="inline-flex items-center min-h-[36px] px-sm -ml-sm rounded-full font-label text-label-md text-primary hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-state-change"
+        >
+          <span data-design-text-token="label-md">View summary tab</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

@@ -3,8 +3,8 @@ import { describe, it } from 'node:test';
 import { addDays, calendarDay, noticeMessage, noticeNumberFor, repeatBanner, sortFailures, type TreatmentFailure } from './treatment-failures';
 
 const failure: TreatmentFailure = {
-  activityId: '11111111-2222-3333-4444-5555abcdef01', recordId: '', noticeNumber: 'TF-261222-CDEF01', status: 'Waiting', location: '100 Test St', crossStreet: 'Mission St', zipCode: '94103', exactSpot: 'NW corner',
-  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
+  activityId: '11111111-2222-3333-4444-5555abcdef01', recordId: '', locationRecordId: '', noticeNumber: 'TF-261222-CDEF01', status: 'Waiting', location: '100 Test St', crossStreet: 'Mission St', zipCode: '94103', exactSpot: 'NW corner',
+  latitude: 37.76, longitude: -122.42, dateObserved: '2026-12-22', backdated: false, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: 'FourStar Briquet, 1 briquet', photos: [{ url: 'https://example.com/a.jpg', filename: 'a.jpg' }], photoSkipped: false,
   technicianName: 'Test Technician', sentDay: '', resolutionNote: 'Staff only note', stillFailure: true, correctedAfterSending: false,
 };
 
@@ -21,21 +21,21 @@ describe('treatment failures', () => {
   });
   it('is an FYI: no request to treat again, no due date', () => {
     const { subject, heading, summary, note } = noticeMessage(failure);
-    assert.equal(subject, 'Mosquito Activity Detected in Catch Basin at 100 Test St');
-    assert.equal(heading, 'Mosquito Activity Detected in Catch Basin at 100 Test St, Northwest corner');
+    assert.equal(subject, 'Mosquito activity notice: 100 Test St, Northwest corner');
+    assert.equal(heading, 'Mosquito activity notice: 100 Test St, Northwest corner');
     const said = [subject, heading, summary, note].join('|');
-    assert.ok(said.includes('for your records, and no reply is needed'));
-    assert.ok(said.includes('in a catch basin at the northwest corner near 100 Test St on Dec 22, 2026. This catch basin is on your monthly treatment route.'));
-    assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).summary.startsWith('Our staff found live mosquito pupae in a catch basin near 100 Test St. This'));
-    assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).summary.includes('These catch basins are on'));
+    assert.ok(said.includes('This is for your records. You don’t need to reply.'));
+    assert.ok(said.includes('On Dec 22, 2026, our staff found live mosquito larvae and pupae in the catch basin below. It is on your monthly treatment route.'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: '', dateObserved: '', lifeStages: ['Pupae'] }).summary.startsWith('Our staff found live mosquito pupae in the catch basin below. It is on'));
+    assert.ok(noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' }).summary.includes('in the catch basins below. They are on'));
     const several = noticeMessage({ ...failure, exactSpot: 'NW corner, NE corner' });
-    assert.equal(several.subject, 'Mosquito Activity Detected in Catch Basins at 100 Test St');
-    assert.equal(noticeMessage({ ...failure, location: '', exactSpot: '' }).heading, 'Mosquito Activity Detected in Catch Basin');
+    assert.equal(several.subject, 'Mosquito activity notice: 100 Test St, Northwest corner, northeast corner');
+    assert.equal(noticeMessage({ ...failure, location: '', exactSpot: '' }).heading, 'Mosquito activity notice');
     assert.doesNotMatch(said, /re-?treat|please|again|due|failure/i);
   });
   it('tells Pestec when a catch basin is a repeat', () => {
     assert.deepEqual(repeatBanner([]), []);
-    assert.deepEqual(repeatBanner(['NW corner: found 2 times']), ['Repeat catch basin — Northwest corner: found 2 times']);
+    assert.deepEqual(repeatBanner(['NW corner: found 2 times']), ['Repeat detection — Northwest corner catch basin: Live mosquitoes found 2 times.']);
   });
   it('puts the oldest waiting and the oldest sent first', () => {
     const make = (activityId: string, extra: Partial<TreatmentFailure>) => ({ ...failure, activityId, ...extra });

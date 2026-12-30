@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Font Pairing Comparison — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <!-- Current baseline fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600&family=Roboto+Flex:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Option 1: Civic Editorial -->
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&family=PT+Sans:wght@400;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Option 2: Modern Field Ops -->
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600&family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Option 3: Crisp Technical -->
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .pair-1-headline { font-family: 'Crimson Pro', Georgia, serif; }
+    .pair-1-body     { font-family: 'PT Sans', system-ui, sans-serif; }
+    .pair-1-mono     { font-family: 'Source Code Pro', monospace; }
+
+    .pair-2-headline { font-family: 'Red Hat Display', system-ui, sans-serif; }
+    .pair-2-body     { font-family: 'Commissioner', system-ui, sans-serif; }
+    .pair-2-mono     { font-family: 'Source Code Pro', monospace; }
+
+    .pair-3-headline { font-family: 'Wix Madefor Display', system-ui, sans-serif; }
+    .pair-3-body     { font-family: 'Instrument Sans', system-ui, sans-serif; }
+    .pair-3-mono     { font-family: 'Red Hat Mono', monospace; }
+  </style>
+</head>
+<body class="bg-background text-foreground font-body p-xl">
+  <div class="mx-auto max-w-[1060px] flex flex-col gap-lg">
+
+    <header class="border-b border-border pb-md flex flex-wrap items-end justify-between gap-md">
+      <div class="flex flex-col gap-xs">
+        <span class="font-label text-label-sm text-muted-foreground uppercase tracking-wide">SF.gov for Field Work · Typography Exploration</span>
+        <h1 class="font-headline text-headline-lg text-foreground">Font Pairing Comparison</h1>
+        <p class="font-body text-body-sm text-muted-foreground">
+          Three candidate triads tested on live Review Activity copy against the current baseline (<span class="font-mono text-mono-sm">Roboto Slab + Roboto Flex + Roboto Mono</span>).
+        </p>
+      </div>
+      <span class="inline-flex items-center gap-xs rounded-full bg-surface-container border border-border px-md py-xs font-label text-label-sm text-muted-foreground">
+        Light mode · 1px borders · Flat surfaces
+      </span>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg items-stretch">
+
+      <!-- Option 1: Civic Editorial -->
+      <section class="bg-surface border border-border rounded p-lg flex flex-col gap-md">
+        <div class="flex items-start justify-between gap-sm border-b border-border pb-sm">
+          <div>
+            <span class="font-label text-label-sm text-link uppercase tracking-wide">Option 1</span>
+            <h2 class="pair-1-headline text-[22px] leading-[28px] font-semibold text-foreground">Civic Editorial</h2>
+          </div>
+          <span class="rounded bg-surface-container px-sm py-xs font-mono text-[11px] text-muted-foreground">Serif + Sans</span>
+        </div>
+
+        <dl class="grid grid-cols-[68px_1fr] gap-y-1 text-[12px] leading-[18px] bg-surface-container-low border border-border rounded p-sm">
+          <dt class="font-label text-muted-foreground">Headline</dt>
+          <dd class="pair-1-headline font-semibold text-foreground text-[14px]">Crimson Pro (600)</dd>
+          <dt class="font-label text-muted-foreground">Body</dt>
+          <dd class="pair-1-body text-foreground">PT Sans (400 / 700)</dd>
+          <dt class="font-label text-muted-foreground">Mono</dt>
+          <dd class="pair-1-mono text-foreground">Source Code Pro</dd>
+        </dl>
+
+        <!-- Live Review Activity Specimen -->
+        <div class="bg-background border border-border rounded p-md flex flex-col gap-md flex-1 justify-between">
+          <div class="flex flex-col gap-sm">
+            <div>
+              <h3 class="pair-1-headline text-[24px] leading-[30px] font-semibold text-foreground">Review activity</h3>
+              <p class="pair-1-body text-[13px] leading-[18px] text-muted-foreground mt-0.5">2 ready to send · 1 needs a location</p>
+            </div>
+
+            <article class="bg-card border border-border rounded p-md flex flex-col gap-sm">
+              <div class="flex items-start justify-between gap-sm">
+                <a href="#option-1" class="pair-1-body text-[15px] leading-[20px] font-bold text-link underline underline-offset-4 hover:text-brand">
+                  Noriega St &amp; 46th Ave
+                </a>
+                <span class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-0.5 whitespace-nowrap shrink-0">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+                  <span class="pair-1-body text-[12px] leading-[16px] text-pill-foreground">High</span>
+                </span>
+              </div>
+              <p class="pair-1-body text-[14px] leading-[20px] text-foreground">
+                Rats: Live Rodent, Droppings
+              </p>
+              <p class="pair-1-body text-[12px] leading-[18px] text-muted-foreground">
+                Public street · 1 new pin
+              </p>
+              <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+                <span class="pair-1-mono text-[12px] leading-[16px] text-muted-foreground tabular-nums">EPA 83362-3</span>
+                <span class="pair-1-body text-[12px] leading-[16px] text-muted-foreground">FourStar Briquet</span>
+              </div>
+            </article>
+          </div>
+
+          <button type="button" class="pair-1-body w-full bg-primary text-on-primary rounded px-md py-sm text-[14px] leading-[20px] font-bold text-center">
+            Send selected to Pestec (2)
+          </button>
+        </div>
+
+        <div class="border-t border-border pt-sm flex flex-col gap-1 text-muted-foreground">
+          <p class="pair-1-headline text-[15px] text-foreground">Aa Bb Cc · 1234567890</p>
+          <p class="pair-1-body text-[12px] leading-[17px]">Authoritative civic serif headlines paired with crisp humanist body copy.</p>
+        </div>
+      </section>
+
+      <!-- Option 2: Modern Field Ops -->
+      <section class="bg-surface border border-border rounded p-lg flex flex-col gap-md">
+        <div class="flex items-start justify-between gap-sm border-b border-border pb-sm">
+          <div>
+            <span class="font-label text-label-sm text-link uppercase tracking-wide">Option 2</span>
+            <h2 class="pair-2-headline text-[22px] leading-[28px] font-semibold text-foreground">Modern Field Ops</h2>
+          </div>
+          <span class="rounded bg-surface-container px-sm py-xs font-mono text-[11px] text-muted-foreground">Sans + Sans</span>
+        </div>
+
+        <dl class="grid grid-cols-[68px_1fr] gap-y-1 text-[12px] leading-[18px] bg-surface-container-low border border-border rounded p-sm">
+          <dt class="font-label text-muted-foreground">Headline</dt>
+          <dd class="pair-2-headline font-semibold text-foreground text-[13px]">Red Hat Display (600)</dd>
+          <dt class="font-label text-muted-foreground">Body</dt>
+          <dd class="pair-2-body text-foreground">Commissioner (400 / 500)</dd>
+          <dt class="font-label text-muted-foreground">Mono</dt>
+          <dd class="pair-2-mono text-foreground">Source Code Pro</dd>
+        </dl>
+
+        <!-- Live Review Activity Specimen -->
+        <div class="bg-background border border-border rounded p-md flex flex-col gap-md flex-1 justify-between">
+          <div class="flex flex-col gap-sm">
+            <div>
+              <h3 class="pair-2-headline text-[22px] leading-[28px] font-semibold text-foreground">Review activity</h3>
+              <p class="pair-2-body text-[13px] leading-[18px] text-muted-foreground mt-0.5">2 ready to send · 1 needs a location</p>
+            </div>
+
+            <article class="bg-card border border-border rounded p-md flex flex-col gap-sm">
+              <div class="flex items-start justify-between gap-sm">
+                <a href="#option-2" class="pair-2-body text-[15px] leading-[20px] font-medium text-link underline underline-offset-4 hover:text-brand">
+                  Noriega St &amp; 46th Ave
+                </a>
+                <span class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-0.5 whitespace-nowrap shrink-0">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+                  <span class="pair-2-body text-[12px] leading-[16px] font-medium text-pill-foreground">High</span>
+                </span>
+              </div>
+              <p class="pair-2-body text-[14px] leading-[20px] text-foreground">
+                Rats: Live Rodent, Droppings
+              </p>
+              <p class="pair-2-body text-[12px] leading-[18px] text-muted-foreground">
+                Public street · 1 new pin
+              </p>
+              <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+                <span class="pair-2-mono text-[12px] leading-[16px] text-muted-foreground tabular-nums">EPA 83362-3</span>
+                <span class="pair-2-body text-[12px] leading-[16px] text-muted-foreground">FourStar Briquet</span>
+              </div>
+            </article>
+          </div>
+
+          <button type="button" class="pair-2-body w-full bg-primary text-on-primary rounded px-md py-sm text-[14px] leading-[20px] font-medium text-center">
+            Send selected to Pestec (2)
+          </button>
+        </div>
+
+        <div class="border-t border-border pt-sm flex flex-col gap-1 text-muted-foreground">
+          <p class="pair-2-headline text-[15px] text-foreground">Aa Bb Cc · 1234567890</p>
+          <p class="pair-2-body text-[12px] leading-[17px]">Open-aperture geometric headers with durable, high-legibility field UI text.</p>
+        </div>
+      </section>
+
+      <!-- Option 3: Crisp Technical -->
+      <section class="bg-surface border border-border rounded p-lg flex flex-col gap-md">
+        <div class="flex items-start justify-between gap-sm border-b border-border pb-sm">
+          <div>
+            <span class="font-label text-label-sm text-link uppercase tracking-wide">Option 3</span>
+            <h2 class="pair-3-headline text-[22px] leading-[28px] font-semibold text-foreground">Crisp Technical</h2>
+          </div>
+          <span class="rounded bg-surface-container px-sm py-xs font-mono text-[11px] text-muted-foreground">Neo-Grotesque</span>
+        </div>
+
+        <dl class="grid grid-cols-[68px_1fr] gap-y-1 text-[12px] leading-[18px] bg-surface-container-low border border-border rounded p-sm">
+          <dt class="font-label text-muted-foreground">Headline</dt>
+          <dd class="pair-3-headline font-semibold text-foreground text-[13px]">Wix Madefor Display (600)</dd>
+          <dt class="font-label text-muted-foreground">Body</dt>
+          <dd class="pair-3-body text-foreground">Instrument Sans (400 / 500)</dd>
+          <dt class="font-label text-muted-foreground">Mono</dt>
+          <dd class="pair-3-mono text-foreground">Red Hat Mono</dd>
+        </dl>
+
+        <!-- Live Review Activity Specimen -->
+        <div class="bg-background border border-border rounded p-md flex flex-col gap-md flex-1 justify-between">
+          <div class="flex flex-col gap-sm">
+            <div>
+              <h3 class="pair-3-headline text-[22px] leading-[28px] font-semibold text-foreground">Review activity</h3>
+              <p class="pair-3-body text-[13px] leading-[18px] text-muted-foreground mt-0.5">2 ready to send · 1 needs a location</p>
+            </div>
+
+            <article class="bg-card border border-border rounded p-md flex flex-col gap-sm">
+              <div class="flex items-start justify-between gap-sm">
+                <a href="#option-3" class="pair-3-body text-[15px] leading-[20px] font-medium text-link underline underline-offset-4 hover:text-brand">
+                  Noriega St &amp; 46th Ave
+                </a>
+                <span class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-0.5 whitespace-nowrap shrink-0">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+                  <span class="pair-3-body text-[12px] leading-[16px] font-medium text-pill-foreground">High</span>
+                </span>
+              </div>
+              <p class="pair-3-body text-[14px] leading-[20px] text-foreground">
+                Rats: Live Rodent, Droppings
+              </p>
+              <p class="pair-3-body text-[12px] leading-[18px] text-muted-foreground">
+                Public street · 1 new pin
+              </p>
+              <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+                <span class="pair-3-mono text-[12px] leading-[16px] text-muted-foreground tabular-nums">EPA 83362-3</span>
+                <span class="pair-3-body text-[12px] leading-[16px] text-muted-foreground">FourStar Briquet</span>
+              </div>
+            </article>
+          </div>
+
+          <button type="button" class="pair-3-body w-full bg-primary text-on-primary rounded px-md py-sm text-[14px] leading-[20px] font-medium text-center">
+            Send selected to Pestec (2)
+          </button>
+        </div>
+
+        <div class="border-t border-border pt-sm flex flex-col gap-1 text-muted-foreground">
+          <p class="pair-3-headline text-[15px] text-foreground">Aa Bb Cc · 1234567890</p>
+          <p class="pair-3-body text-[12px] leading-[17px]">Compact neo-grotesque clarity tuned for dense tables, IDs, and form controls.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</body>
+</html>

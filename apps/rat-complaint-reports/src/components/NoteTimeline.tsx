@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
-import { buildNoteTimeline, isLongNote, noteParagraphs } from '../lib/note-timeline';
+import { Spinner } from '@project/components/ui/spinner';
+import { MAX_NOTE_LENGTH, buildNoteTimeline, isLongNote, noteParagraphs } from '../lib/note-timeline';
 import type { NoteView } from '../lib/reports.types';
 
 const monthDay = (value: string) => {
@@ -25,6 +26,8 @@ export function NoteComposer({ count, value, onChange, onSave, saving, disabled,
   const [open, setOpen] = useState(() => Boolean(value.trim()));
   // Put focus back on the button after the box closes, but not when the section first opens.
   const wasOpen = useRef(false);
+  const errorId = useId();
+  const over = value.trim().length - MAX_NOTE_LENGTH;
   const close = () => { wasOpen.current = true; setOpen(false); };
   if (!open) {
     return (
@@ -38,11 +41,12 @@ export function NoteComposer({ count, value, onChange, onSave, saving, disabled,
   }
   return (
     <div className="space-y-2">
-      <Textarea autoFocus aria-label="New field note" value={value} onChange={event => onChange(event.target.value)} rows={3} disabled={disabled || saving} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
+      <Textarea autoFocus aria-label="New field note" aria-invalid={over > 0} aria-describedby={over > 0 ? errorId : undefined} value={value} onChange={event => onChange(event.target.value)} rows={3} disabled={disabled || saving} className="text-base sm:text-sm" placeholder="Add an internal field note. Do not enter complainant contact details." />
+      {over > 0 && <p id={errorId} role="alert" className="text-sm font-medium text-destructive">This note is too long. Shorten it by {over.toLocaleString('en-US')} {over === 1 ? 'character' : 'characters'}, or split it into two notes.</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" className="h-11" disabled={saving} onClick={() => { onChange(''); close(); }}>Cancel</Button>
-        <Button type="button" className="h-11" disabled={disabled || saving || !value.trim()} onClick={() => void onSave().then(saved => { if (saved) close(); })}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+        <Button type="button" className="h-11" disabled={disabled || saving || !value.trim() || over > 0} onClick={() => void onSave().then(saved => { if (saved) close(); })}>
+          {saving && <Spinner />}
           {saving ? 'Saving...' : saveLabel}
         </Button>
       </div>
@@ -56,7 +60,7 @@ export function NoteTimeline({ notes }: { notes: NoteView[] }) {
     <div className="space-y-6">
       {buildNoteTimeline(notes).map(({ year, notes: yearNotes }) => (
         <section key={year} aria-label={`Notes, ${year}`}>
-          <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{year}</h3>
+          <h3 className="mb-3 font-label text-label-lg font-semibold">{year}</h3>
           <ol className="ml-1 border-l border-border">
             {yearNotes.map(note => (
               <li key={note.id} className="pb-6 last:pb-0">
@@ -80,7 +84,7 @@ function NoteBody({ note }: { note: NoteView }) {
   const long = isLongNote(note.note);
   return (
     <div className="min-w-0 max-w-prose">
-      {note.noteType && note.noteType !== 'Field Note' && <Badge variant="secondary" className="mb-1 shadow-none">{note.noteType}</Badge>}
+      {note.noteType && note.noteType !== 'Field Note' && <Badge tone="quiet" className="mb-1 text-xs font-medium">{note.noteType}</Badge>}
       <div id={bodyId} className="break-words text-sm leading-6">
         {long && !expanded
           ? <p className="line-clamp-3">{note.note}</p>

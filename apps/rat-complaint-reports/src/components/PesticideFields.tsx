@@ -1,7 +1,8 @@
 import { Input } from '@project/components/ui/input';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { PESTICIDE_UNITS } from '../lib/pest-details';
 import { PESTICIDES, type PesticideAnswer } from '../lib/pesticide';
-import { Field, fieldInputClass, nativeSelectClass } from './field-controls';
+import { Field, fieldInputClass } from './field-controls';
 
 const UNIT_LABELS: Partial<Record<(typeof PESTICIDE_UNITS)[number], string>> = { 'fl oz': 'fluid ounces', Briquets: 'briquets' };
 
@@ -17,10 +18,10 @@ export function PesticideFields({ item, id, onChange }: { item: PesticideAnswer;
       <div className="grid grid-cols-[2fr_3fr] gap-3">
         {amount('Amount')}
         <Field label="Unit" htmlFor={`${id}-unit`}>
-          <select id={`${id}-unit`} className={nativeSelectClass} value={item.unit ?? ''} onChange={event => onChange({ unit: PESTICIDE_UNITS.find(unit => unit === event.target.value) })}>
+          <NativeSelect id={`${id}-unit`} value={item.unit ?? ''} onChange={event => onChange({ unit: PESTICIDE_UNITS.find(unit => unit === event.target.value) })}>
             <option value="" disabled>Choose…</option>
             {PESTICIDE_UNITS.map(unit => <option key={unit} value={unit}>{unit}</option>)}
-          </select>
+          </NativeSelect>
         </Field>
       </div>
     </>

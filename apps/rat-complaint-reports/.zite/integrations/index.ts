@@ -17,11 +17,12 @@ import type { Connected, NeedsConnect } from 'zitejs/runtime';
 
 export type { Connected, NeedsConnect };
 
-export type IntegrationName = 'anthropic' | 'gemini' | 'notion';
+export type IntegrationName = 'anthropic' | 'gemini' | 'github' | 'notion';
 
 export type IntegrationByName = {
   'anthropic': Connected;
   'gemini': Connected;
+  'github': Connected;
   'notion': Connected;
 };
 

@@ -7,6 +7,9 @@ import {
   classifyParsedPdfItem,
   createEmptyDraftFields,
   createQueuedBatchItem,
+  nextToCheck,
+  restoreSkippedItem,
+  uploadFileName,
   detectBatchFileKind,
   draftFieldsFromParsedPdf,
   matchInspectorFromPdf,
@@ -155,6 +158,12 @@ describe('draftFieldsFromParsedPdf & classifyParsedPdfItem', () => {
     assert.equal(keys.includes('complainant'), false);
   });
 
+  it('leaves the complaint type blank unless the PDF names one', () => {
+    assert.equal(createEmptyDraftFields().complaintType, '');
+    assert.equal(draftFieldsFromParsedPdf({ complaintId: '9-112569', address: '1234 Mission St' }, [], '2026-12-24').draftFields.complaintType, '');
+    assert.equal(draftFieldsFromParsedPdf({ complaintType: 'Animals and Pests / Mice' }, [], '2026-12-24').draftFields.complaintType, 'Mice');
+  });
+
   it('flags an existing Complaint ID in the app as duplicate regardless of case or whitespace', () => {
     const { draftFields } = draftFieldsFromParsedPdf(
       {
@@ -251,7 +260,7 @@ describe('reclassifyBatchQueue, summarizeBatchQueue & batchStatusLabel', () => {
     assert.equal(classified[0]?.status, 'ready');
     assert.equal(classified[1]?.status, 'duplicate');
     assert.equal(classified[1]?.duplicateSource, 'batch');
-    assert.equal(batchStatusLabel(classified[1]!), 'Duplicate in queue');
+    assert.equal(batchStatusLabel(classified[1]!), 'Duplicate in batch');
 
     // Skipping the first file allows the second copy to become ready.
     const afterSkip = reclassifyBatchQueue(
@@ -300,5 +309,33 @@ describe('reclassifyBatchQueue, summarizeBatchQueue & batchStatusLabel', () => {
     for (const label of labels) {
       assert.equal(label.includes('\u2014'), false, `Unexpected em dash in label: ${label}`);
     }
+  });
+});
+
+describe('files waiting for their check', () => {
+  const waiting = (id: string) => createQueuedBatchItem({ id, fileName: `${id}.pdf`, fileKind: 'pdf', fileSizeBytes: 10 });
+
+  it('never counts one as ready, even with every field filled in', () => {
+    const filled = { ...waiting('a'), draftFields: { ...createEmptyDraftFields(), complaintId: 'T-1', address: '1 Fable St', assignedInspectorId: 'u1', complaintDetails: 'Rats' } };
+    const items = reclassifyBatchQueue([filled], {});
+    assert.equal(items[0]?.status, 'queued');
+    assert.deepEqual(summarizeBatchQueue(items).readyIds, []);
+    assert.equal(batchStatusLabel(items[0]!), 'Check before upload');
+  });
+  it('sends a restored file back to its check unless it was already checked', () => {
+    const skipped = { ...waiting('a'), status: 'skipped' as const };
+    assert.equal(restoreSkippedItem(skipped, true).status, 'queued');
+    assert.equal(restoreSkippedItem(skipped, false).status, 'needs_review');
+  });
+  it('uploads under a plain name of its own', () => {
+    assert.match(uploadFileName('pdf'), /^complaint-[0-9a-f-]{36}\.pdf$/);
+    assert.match(uploadFileName('image'), /^complaint-[0-9a-f-]{36}\.jpg$/);
+    assert.notEqual(uploadFileName('pdf'), uploadFileName('pdf'));
+  });
+  it('goes on to the next file to check, then back to earlier ones', () => {
+    const items = [waiting('a'), { ...waiting('b'), status: 'reviewing' as const }, waiting('c')];
+    assert.equal(nextToCheck(items, 'b'), 'c');
+    assert.equal(nextToCheck(items, 'c'), 'a');
+    assert.equal(nextToCheck([waiting('a')], 'a'), null);
   });
 });

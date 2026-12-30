@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PUR Log — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-2xl">
+    <!-- SF.gov Navy Header -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="flex items-center justify-between gap-md px-lg py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-on-brand truncate">SF Vector Activity &amp; Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings-mobile/SettingsMobile.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-lg pb-2xl">
+      <!-- Page Title & Progress -->
+      <div class="flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">PUR Log</h1>
+              <span id="pur-todo-badge" class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">
+                <span data-design-text-token="label-sm">2 to do</span>
+              </span>
+            </div>
+            <span id="pur-progress-label" data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">10/12 entered</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-secondary overflow-hidden" role="progressbar" aria-valuenow="83" aria-valuemin="0" aria-valuemax="100" aria-label="PUR entry progress">
+            <div id="pur-progress-bar" class="h-full bg-primary rounded-full transition-all duration-state-change" style="width: 83.3%"></div>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">All technician mosquito pesticide applications. Copy values into state PUR, then mark entered.</p>
+        </div>
+      </div>
+
+      <!-- M3 Primary Tabs: By application vs Monthly (PR-ENF-060) -->
+      <div
+        role="tablist"
+        aria-label="PUR Log views"
+        class="grid w-full grid-cols-2 border-b border-border bg-surface rounded-t-lg"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-pur-tab="applications"
+          class="relative inline-flex items-center justify-center gap-xs min-h-[48px] px-sm text-primary hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">By application (12)</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-sm bottom-0 h-1 rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-pur-tab="monthly"
+          class="relative inline-flex items-center justify-center gap-xs min-h-[48px] px-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Monthly (PR-ENF-060)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-1 rounded-t-full bg-primary"></span>
+        </button>
+      </div>
+
+      <div id="mobile-pur-filters" class="flex flex-col gap-md">
+      <!-- Search -->
+      <div data-component-id="searchbar-outlined" data-component-type="searchbar" data-component-variant="outlined" class="flex items-center gap-sm min-h-[48px] rounded-full bg-surface border border-input px-lg focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change">
+        <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+        <label for="mobile-pur-search" class="sr-only">Search mosquito reports</label>
+        <input
+          type="search"
+          id="mobile-pur-search"
+          placeholder="Location, EPA no., or product"
+          class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
+        >
+      </div>
+
+      <!-- Filter Row -->
+      <div class="flex flex-wrap items-center justify-between gap-sm">
+        <div class="inline-flex flex-wrap items-center gap-xs" role="group" aria-label="Filter by PUR status">
+          <button type="button" data-pur-filter="all" data-component-id="chip" data-component-type="chip" aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-brand-soft font-label text-label-md tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">All (12)</span>
+          </button>
+          <button type="button" data-pur-filter="todo" data-component-id="chip" data-component-type="chip" aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md tabular-nums transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <i data-lucide="check" data-chip-check class="w-4 h-4 shrink-0 hidden" aria-hidden="true"></i>
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-md">To do (2)</span>
+          </button>
+        </div>
+
+        <label class="relative inline-flex min-h-tap items-center gap-xs rounded border border-input bg-surface px-sm hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Tech:</span>
+          <span id="mobile-pur-tech-label" data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">All</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          <select id="mobile-pur-tech-filter" aria-label="Filter by technician" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-body-md">
+            <option value="all" selected>All technicians</option>
+            <option value="Marcus Vance">Marcus Vance</option>
+            <option value="Elena Rostova">Elena Rostova</option>
+            <option value="David Chen">David Chen</option>
+          </select>
+        </label>
+
+        <span class="relative inline-flex items-center">
+          <select
+            id="mobile-pur-date-filter"
+            aria-label="Filter by date applied"
+            class="min-h-tap appearance-none pl-md pr-9 rounded border border-input bg-surface text-foreground font-body text-body-md tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          >
+            <option value="all">All dates</option>
+            <option value="2026-12-26">Dec 26, 2026</option>
+            <option value="2026-12-25">Dec 25, 2026</option>
+            <option value="2026-12-22">Dec 22, 2026</option>
+          </select>
+          <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </span>
+        </span>
+
+        <div class="inline-flex rounded border border-input bg-surface p-xs gap-xs ml-auto" role="group" aria-label="View mode">
+          <button type="button" data-pur-view="cards" aria-pressed="true" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <i data-lucide="layout-list" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Cards</span>
+          </button>
+          <button type="button" data-pur-view="compact" aria-pressed="false" class="inline-flex items-center gap-xs min-h-tap px-sm rounded-full text-foreground hover:bg-muted font-label text-label-sm">
+            <i data-lucide="rows-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Compact</span>
+          </button>
+        </div>
+      </div>
+      </div>
+
+      <!-- Mobile PUR Cards -->
+      <ul id="mobile-pur-list" class="flex flex-col gap-sm" aria-label="Mosquito reports">
+        <!-- Card 1: Not in PUR yet -->
+        <li data-pur-state="todo" data-pur-date="2026-12-26" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0 flex-1 flex flex-col gap-xs">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Golden Gate Park · Elk Glen Lake</h2>
+              <div>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not in PUR yet</span>
+                </span>
+              </div>
+            </div>
+            <button type="button" data-copy="Golden Gate Park · Elk Glen Lake, West shore basin, Near 25th Ave & Fulton St, 94121, Standing water" data-copy-label="address" class="copy-data-btn inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-muted-foreground hover:text-foreground font-label text-label-sm shrink-0">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Copy site</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-xs text-muted-foreground rounded bg-muted/40 px-sm py-xs border border-border">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">West shore basin · Near 25th Ave &amp; Fulton St · 94121</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Standing water · Mosquitoes · Dec 26, 9:15 AM · Marcus Vance</span>
+          </div>
+
+          <ul aria-label="Pesticide applied" class="flex flex-col gap-xs">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <div class="flex flex-col">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">FourStar Briquet</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">4 briquets · EPA 83362-3</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-xs">
+                <button type="button" data-copy="83362-3" data-copy-label="EPA 83362-3" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-mono text-mono-sm tabular-nums">
+                  <span>83362-3</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-copy="4 briquets" data-copy-label="quantity (4 briquets)" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm tabular-nums">
+                  <span>4 briquets</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-copy="2026-12-26 09:15 | Marcus Vance | Golden Gate Park · Elk Glen Lake (94121) | FourStar Briquet | EPA 83362-3 | 4 briquets" data-copy-label="FourStar Briquet PUR row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm">
+                  <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span>Copy row</span>
+                </button>
+              </div>
+            </li>
+
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <div class="flex flex-col">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">CocoBear Oil</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">12 fl oz · EPA 8329-93</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-xs">
+                <button type="button" data-copy="8329-93" data-copy-label="EPA 8329-93" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-mono text-mono-sm tabular-nums">
+                  <span>8329-93</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-copy="12 fl oz" data-copy-label="quantity (12 fl oz)" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm tabular-nums">
+                  <span>12 fl oz</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-copy="2026-12-26 09:15 | Marcus Vance | Golden Gate Park · Elk Glen Lake (94121) | CocoBear Oil | EPA 8329-93 | 12 fl oz" data-copy-label="CocoBear Oil PUR row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm">
+                  <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span>Copy row</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <button type="button" class="mark-pur-btn inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md">
+            <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Mark entered in PUR</span>
+          </button>
+        </li>
+
+        <!-- Card 2: PUR needs updating -->
+        <li data-pur-state="todo" data-pur-date="2026-12-25" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0 flex-1 flex flex-col gap-xs">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Mission Creek Channel · 7th St Outfall</h2>
+              <div>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">PUR needs updating</span>
+                </span>
+              </div>
+            </div>
+            <button type="button" data-copy="Mission Creek Channel · 7th St Outfall, South bank grate, Near Berry St, 94107, Storm drain" data-copy-label="address" class="copy-data-btn inline-flex items-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-muted-foreground hover:text-foreground font-label text-label-sm shrink-0">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Copy site</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-xs text-muted-foreground rounded bg-muted/40 px-sm py-xs border border-border">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">South bank grate · Near Berry St · 94107</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Storm drain · Mosquitoes · Dec 25, 2:40 PM · Elena Rostova</span>
+          </div>
+
+          <div class="rounded-lg bg-warning px-md py-xs text-on-warning flex items-start gap-sm">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">What to change in PUR</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Update FourStar Briquet from 2 briquets to 3 briquets.</span>
+            </div>
+          </div>
+
+          <ul aria-label="Pesticide applied" class="flex flex-col gap-xs">
+            <li class="rounded border border-border bg-background p-sm flex flex-col gap-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">FourStar Briquet</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">3 briquets · EPA 83362-3</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-xs">
+                <button type="button" data-copy="83362-3" data-copy-label="EPA 83362-3" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-mono text-mono-sm tabular-nums">
+                  <span>83362-3</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-copy="3 briquets" data-copy-label="quantity (3 briquets)" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm tabular-nums">
+                  <span>3 briquets</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-copy="2026-12-25 14:40 | Elena Rostova | Mission Creek Channel · 7th St Outfall (94107) | FourStar Briquet | EPA 83362-3 | 3 briquets" data-copy-label="FourStar Briquet PUR row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-surface text-foreground font-label text-label-sm">
+                  <i data-lucide="clipboard-copy" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span>Copy row</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+
+          <button type="button" class="mark-pur-btn inline-flex items-center justify-center gap-xs min-h-tap w-full px-md rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md">
+            <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Mark updated in PUR</span>
+          </button>
+        </li>
+
+        <!-- Card 3: Entered in PUR -->
+        <li data-pur-state="done" data-pur-date="2026-12-22" class="rounded-lg border border-border bg-surface p-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0 flex-1 flex flex-col gap-xs">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Islais Creek · Third St Bridge</h2>
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Dec 22 · David Chen · CocoBear Oil (8 fl oz)</span>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Backdated</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-sm pt-xs border-t border-border">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-success shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground flex-1">Entered by Sarah Jenkins · Dec 23</span>
+            <button type="button" class="inline-flex items-center min-h-tap font-label text-label-sm text-link underline underline-offset-2">
+              <span data-design-text-token="label-sm">Undo</span>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <!-- Mobile Compact List View -->
+      <ul id="mobile-pur-compact" hidden class="divide-y divide-border rounded-lg border border-border bg-surface" aria-label="Compact mosquito reports">
+        <li data-pur-state="todo" data-pur-date="2026-12-26" class="p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">Dec 26, 9:15 AM · Marcus Vance</span>
+            <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+              <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Not in PUR</span>
+            </span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Golden Gate Park · Elk Glen Lake (94121)</span>
+          <div class="flex flex-wrap items-center justify-between gap-xs">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">FourStar Briquet, 4 briquets · CocoBear Oil, 12 fl oz</span>
+            <div class="flex items-center gap-xs">
+              <button type="button" data-copy="83362-3" data-copy-label="EPA 83362-3" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+                <span>83362-3</span>
+                <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+              </button>
+              <button type="button" data-copy="2026-12-26 09:15 | Marcus Vance | Golden Gate Park · Elk Glen Lake (94121) | FourStar Briquet 4 briquets | CocoBear Oil 12 fl oz" data-copy-label="PUR row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-label text-label-sm shrink-0">
+                <i data-lucide="clipboard-copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                <span>Row</span>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="mark-pur-btn inline-flex items-center justify-center gap-xs min-h-tap w-full px-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Mark entered</span>
+          </button>
+        </li>
+
+        <li data-pur-state="todo" data-pur-date="2026-12-25" class="p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">Dec 25, 2:40 PM · Elena Rostova</span>
+            <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap">
+              <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">Needs update</span>
+            </span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mission Creek Channel · 7th St Outfall (94107)</span>
+          <div class="flex flex-wrap items-center justify-between gap-xs">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">FourStar Briquet, 3 briquets (was 2)</span>
+            <div class="flex items-center gap-xs">
+              <button type="button" data-copy="83362-3" data-copy-label="EPA 83362-3" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+                <span>83362-3</span>
+                <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+              </button>
+              <button type="button" data-copy="2026-12-25 14:40 | Elena Rostova | Mission Creek Channel (94107) | FourStar Briquet 3 briquets" data-copy-label="PUR row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-label text-label-sm shrink-0">
+                <i data-lucide="clipboard-copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                <span>Row</span>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="mark-pur-btn inline-flex items-center justify-center gap-xs min-h-tap w-full px-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Mark updated</span>
+          </button>
+        </li>
+
+        <li data-pur-state="done" data-pur-date="2026-12-22" class="p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">Dec 22, 10:30 AM · David Chen</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-success">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-sm">Entered</span>
+            </span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Islais Creek · Third St Bridge (94124)</span>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">CocoBear Oil, 8 fl oz</span>
+            <button type="button" data-copy="8329-93" data-copy-label="EPA 8329-93" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums shrink-0">
+              <span>8329-93</span>
+              <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <!-- Monthly Summary (PR-ENF-060) Mobile Sheet View -->
+      <section id="pur-monthly-summary" hidden aria-label="Monthly Summary PR-ENF-060" class="flex flex-col gap-sm">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <label class="relative inline-flex min-h-tap items-center gap-xs rounded border border-input bg-surface px-sm hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Month:</span>
+            <span id="pur-month-label" data-design-text-token="label-sm" class="font-label text-label-sm text-foreground tabular-nums">December 2026</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+            <select id="pur-month-select" aria-label="Reporting month" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-body-md">
+              <option value="December 2026" selected>December 2026</option>
+              <option value="November 2026">November 2026</option>
+              <option value="October 2026">October 2026</option>
+            </select>
+          </label>
+          <span class="inline-flex items-center rounded-full bg-secondary px-sm py-xs font-label text-label-sm text-on-secondary">Public Health</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <button
+            type="button"
+            data-copy="Product,Manufacturer,EPA Reg. No.,Total Amount,Unit,Applications,Category&#10;FourStar Briquet,Central Life Sciences,83362-3,18.60,OZ,7,Public Health&#10;CocoBear Oil,Clarke Mosquito Control,8329-93,34.00,FL OZ,5,Public Health"
+            data-copy-label="PR-ENF-060 CSV"
+            class="copy-data-btn inline-flex items-center justify-center gap-xs min-h-tap px-sm rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-sm"
+          >
+            <i data-lucide="sheet" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Copy CSV</span>
+          </button>
+          <button
+            type="button"
+            data-copy="PR-ENF-060 · December 2026 · Public Health / Vector Control&#10;1. FourStar Briquet | EPA 83362-3 | 18.60 OZ (9 briquets) | 7 apps&#10;2. CocoBear Oil | EPA 8329-93 | 34.00 FL OZ (0.27 GAL) | 5 apps"
+            data-copy-label="all PR-ENF-060 rows"
+            class="copy-data-btn inline-flex items-center justify-center gap-xs min-h-tap px-sm rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-sm"
+          >
+            <i data-lucide="clipboard-copy" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Copy all rows</span>
+          </button>
+        </div>
+
+        <!-- Mobile Sheet Table -->
+        <div class="rounded-lg border border-border bg-surface overflow-hidden">
+          <div class="bg-muted/60 border-b border-border px-sm py-xs flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Product &amp; EPA Reg. No.</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Apps · PUR amt</span>
+          </div>
+          <ul class="divide-y divide-border">
+            <li class="p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <div class="min-w-0">
+                  <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground">FourStar Briquet</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground">Central Life Sciences</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground tabular-nums">18.60 OZ</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground tabular-nums">7 apps · 9 briq</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+                <div class="flex items-center gap-xs">
+                  <button type="button" data-copy="83362-3" data-copy-label="EPA 83362-3" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums">
+                    <span>83362-3</span>
+                    <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-copy="18.60 OZ" data-copy-label="18.60 OZ" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-label text-label-sm tabular-nums">
+                    <span>18.60 OZ</span>
+                    <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <button type="button" data-copy="FourStar Briquet&#9;Central Life Sciences&#9;83362-3&#9;18.60&#9;OZ&#9;7&#9;Public Health" data-copy-label="FourStar Briquet PR-ENF-060 row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-label text-label-sm">
+                  <i data-lucide="clipboard-copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                  <span>Row</span>
+                </button>
+              </div>
+            </li>
+
+            <li class="p-sm flex flex-col gap-xs">
+              <div class="flex items-start justify-between gap-sm">
+                <div class="min-w-0">
+                  <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground">CocoBear Oil</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground">Clarke Mosquito Control</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground tabular-nums">34.00 FL OZ</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground tabular-nums">5 apps · 0.27 GAL</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+                <div class="flex items-center gap-xs">
+                  <button type="button" data-copy="8329-93" data-copy-label="EPA 8329-93" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-mono text-mono-sm tabular-nums">
+                    <span>8329-93</span>
+                    <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-copy="34.00 FL OZ" data-copy-label="34.00 FL OZ" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-label text-label-sm tabular-nums">
+                    <span>34.00 FL OZ</span>
+                    <i data-lucide="copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <button type="button" data-copy="CocoBear Oil&#9;Clarke Mosquito Control&#9;8329-93&#9;34.00&#9;FL OZ&#9;5&#9;Public Health" data-copy-label="CocoBear Oil PR-ENF-060 row" class="copy-data-btn inline-flex items-center gap-xs min-h-[36px] px-sm rounded-full border border-input bg-background text-foreground font-label text-label-sm">
+                  <i data-lucide="clipboard-copy" class="w-3 h-3 text-muted-foreground" aria-hidden="true"></i>
+                  <span>Row</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+          <div class="bg-muted/40 border-t border-border px-sm py-sm flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Total · 2 products</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground tabular-nums">12 apps · 18.60 OZ · 34.00 FL OZ</span>
+          </div>
+        </div>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">
+          FourStar Briquets are converted to label net weight in OZ; CocoBear Oil is reported in FL OZ for CalAgPermits / PR-ENF-060 entry.
+        </p>
+      </section>
+
+      <div class="h-16" aria-hidden="true"></div>
+    </main>
+
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/30" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-20 z-30 rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden">
+      <div class="flex justify-center pt-sm pb-xs" aria-hidden="true"><span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span></div>
+      <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" aria-current="page" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm bg-secondary text-on-secondary">
+            <span class="flex items-center gap-md">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+            </span>
+            <span id="pur-nav-badge" class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">2</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="mail" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- M3 Snackbar (positioned above bottom nav) -->
+    <div id="pur-snackbar" data-component-id="snackbar-with-action" data-component-type="snackbar" data-component-variant="with-action" hidden role="status" aria-live="polite" class="fixed bottom-24 inset-x-4 z-40 flex items-center gap-md min-h-[48px] rounded bg-foreground text-surface pl-lg pr-sm py-xs shadow-md">
+      <span id="pur-snackbar-msg" data-design-text-token="body-sm" class="font-body text-body-sm flex-1">Copied to clipboard</span>
+      <button type="button" id="pur-snackbar-undo" hidden class="inline-flex items-center justify-center min-h-[36px] px-sm rounded-full font-label text-label-md text-secondary hover:bg-surface/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface">Undo</button>
+      <button type="button" id="pur-snackbar-close" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-surface/80 hover:text-surface hover:bg-surface/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface">
+        <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Mobile Bottom Navigation (M3 Navigation Bar) -->
+    <nav aria-label="Mobile navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-20">
+        <li class="flex">
+          <a href="../activity-queue/ActivityQueue.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../map/Map.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../log-activity/LogActivity.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+          </a>
+        </li>
+        <li class="flex">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
+              <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">More</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const filterButtons = Array.from(document.querySelectorAll('[data-pur-filter]'));
+      const viewButtons = Array.from(document.querySelectorAll('[data-pur-view]'));
+      const techSelect = document.getElementById('mobile-pur-tech-filter');
+      const techLabel = document.getElementById('mobile-pur-tech-label');
+      const dateSelect = document.getElementById('mobile-pur-date-filter');
+      const searchInput = document.getElementById('mobile-pur-search');
+      const cardList = document.getElementById('mobile-pur-list');
+      const compactList = document.getElementById('mobile-pur-compact');
+      const cards = Array.from(document.querySelectorAll('#mobile-pur-list > li'));
+      const compactItems = Array.from(document.querySelectorAll('#mobile-pur-compact > li'));
+      const snackbar = document.getElementById('pur-snackbar');
+      const snackbarMsg = document.getElementById('pur-snackbar-msg');
+      const snackbarUndo = document.getElementById('pur-snackbar-undo');
+      const snackbarClose = document.getElementById('pur-snackbar-close');
+      let currentStatus = 'all';
+      let snackbarTimer = null;
+
+      function showSnackbar(msg, showUndo) {
+        if (!snackbar || !snackbarMsg) return;
+        snackbarMsg.textContent = msg;
+        if (snackbarUndo) snackbarUndo.hidden = !showUndo;
+        snackbar.hidden = false;
+        clearTimeout(snackbarTimer);
+        snackbarTimer = setTimeout(() => { snackbar.hidden = true; }, 3500);
+      }
+      if (snackbarClose) snackbarClose.addEventListener('click', () => { snackbar.hidden = true; });
+
+      function applyFilters() {
+        const selectedDate = dateSelect ? dateSelect.value : 'all';
+        const selectedTech = techSelect ? techSelect.value : 'all';
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        if (techLabel) techLabel.textContent = selectedTech === 'all' ? 'All' : selectedTech;
+        [...cards, ...compactItems].forEach(item => {
+          const state = item.getAttribute('data-pur-state');
+          const date = item.getAttribute('data-pur-date');
+          const text = item.textContent.toLowerCase();
+          const matchesStatus = currentStatus !== 'todo' || state === 'todo';
+          const matchesDate = selectedDate === 'all' || date === selectedDate;
+          const matchesTech = selectedTech === 'all' || text.includes(selectedTech.toLowerCase());
+          const matchesQuery = !query || text.includes(query);
+          item.hidden = !(matchesStatus && matchesDate && matchesTech && matchesQuery);
+        });
+      }
+
+      filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStatus = btn.getAttribute('data-pur-filter') || 'all';
+          filterButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('border-transparent', active);
+            other.classList.toggle('bg-secondary', active);
+            other.classList.toggle('text-on-secondary', active);
+            other.classList.toggle('hover:bg-brand-soft', active);
+            other.classList.toggle('border-input', !active);
+            other.classList.toggle('bg-surface', !active);
+            other.classList.toggle('text-foreground', !active);
+            other.classList.toggle('hover:bg-foreground/[0.08]', !active);
+            const check = other.querySelector('[data-chip-check]');
+            if (check) check.classList.toggle('hidden', !active);
+          });
+          applyFilters();
+        });
+      });
+
+      let currentView = 'cards';
+      viewButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const view = btn.getAttribute('data-pur-view');
+          currentView = view || 'cards';
+          viewButtons.forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('bg-primary', active);
+            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('text-foreground', !active);
+            other.classList.toggle('hover:bg-muted', !active);
+          });
+          if (cardList && compactList) {
+            const showCompact = view === 'compact';
+            cardList.hidden = showCompact;
+            compactList.hidden = !showCompact;
+          }
+        });
+      });
+
+      const tabButtons = Array.from(document.querySelectorAll('[data-pur-tab]'));
+      const mobileFilters = document.getElementById('mobile-pur-filters');
+      const monthlySummary = document.getElementById('pur-monthly-summary');
+      const monthSelect = document.getElementById('pur-month-select');
+      const monthLabel = document.getElementById('pur-month-label');
+
+      tabButtons.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-pur-tab');
+          const showMonthly = target === 'monthly';
+          tabButtons.forEach(other => {
+            const active = other === tab;
+            other.setAttribute('aria-selected', String(active));
+            other.classList.toggle('text-primary', active);
+            other.classList.toggle('text-muted-foreground', !active);
+            other.classList.toggle('hover:text-foreground', !active);
+            const indicator = other.querySelector('[data-tab-indicator]');
+            if (indicator) indicator.hidden = !active;
+          });
+          if (mobileFilters) mobileFilters.hidden = showMonthly;
+          if (monthlySummary) monthlySummary.hidden = !showMonthly;
+          if (showMonthly) {
+            if (cardList) cardList.hidden = true;
+            if (compactList) compactList.hidden = true;
+          } else if (cardList && compactList) {
+            cardList.hidden = currentView === 'compact';
+            compactList.hidden = currentView !== 'compact';
+          }
+        });
+      });
+
+      if (new URLSearchParams(window.location.search).get('tab') === 'monthly') {
+        const mTab = tabButtons.find(t => t.getAttribute('data-pur-tab') === 'monthly');
+        if (mTab) mTab.click();
+      }
+
+      if (monthSelect && monthLabel) {
+        monthSelect.addEventListener('change', () => {
+          monthLabel.textContent = monthSelect.value;
+        });
+      }
+
+      if (techSelect) techSelect.addEventListener('change', applyFilters);
+      if (dateSelect) dateSelect.addEventListener('change', applyFilters);
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+      document.querySelectorAll('.copy-data-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const text = btn.getAttribute('data-copy') || '';
+          const what = btn.getAttribute('data-copy-label') || text;
+          if (navigator.clipboard && text) navigator.clipboard.writeText(text).catch(() => {});
+          const label = btn.querySelector('span');
+          if (label) {
+            const orig = label.textContent;
+            label.textContent = 'Copied';
+            setTimeout(() => { label.textContent = orig; }, 1500);
+          }
+          showSnackbar(`Copied ${what}`, false);
+        });
+      });
+
+      const navBadge = document.getElementById('pur-nav-badge');
+      const todoBadge = document.getElementById('pur-todo-badge');
+      const progressLabel = document.getElementById('pur-progress-label');
+      const progressBar = document.getElementById('pur-progress-bar');
+      const todoFilterLabel = document.querySelector('[data-pur-filter="todo"] span:last-child');
+      const totalEntries = 12;
+      let lastMarked = [];
+
+      function syncPendingCounts() {
+        const todoCount = cards.filter(c => c.getAttribute('data-pur-state') === 'todo').length;
+        const enteredCount = totalEntries - todoCount;
+        if (navBadge) {
+          navBadge.textContent = String(todoCount);
+          navBadge.hidden = todoCount === 0;
+        }
+        if (todoBadge) {
+          const span = todoBadge.querySelector('span');
+          if (span) span.textContent = `${todoCount} to do`;
+          todoBadge.hidden = todoCount === 0;
+        }
+        if (progressLabel) progressLabel.textContent = `${enteredCount}/${totalEntries} entered`;
+        if (progressBar) progressBar.style.width = `${Math.round((enteredCount / totalEntries) * 1000) / 10}%`;
+        if (todoFilterLabel) todoFilterLabel.textContent = `To do (${todoCount})`;
+      }
+
+      if (snackbarUndo) {
+        snackbarUndo.addEventListener('click', () => {
+          lastMarked.forEach(item => {
+            if (item) item.setAttribute('data-pur-state', 'todo');
+          });
+          lastMarked = [];
+          snackbar.hidden = true;
+          syncPendingCounts();
+          applyFilters();
+        });
+      }
+
+      document.querySelectorAll('.mark-pur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('li');
+          const changed = [];
+          if (row) {
+            row.setAttribute('data-pur-state', 'done');
+            changed.push(row);
+            const idx = cards.indexOf(row);
+            const sibling = idx >= 0 ? compactItems[idx] : cards[compactItems.indexOf(row)];
+            if (sibling) {
+              sibling.setAttribute('data-pur-state', 'done');
+              changed.push(sibling);
+            }
+          }
+          lastMarked = changed;
+          syncPendingCounts();
+          showSnackbar('Marked entered in state PUR', true);
+          applyFilters();
+        });
+      });
+
+      document.querySelectorAll('.undo-pur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('li');
+          if (row) {
+            row.setAttribute('data-pur-state', 'todo');
+            const idx = cards.indexOf(row);
+            const sibling = idx >= 0 ? compactItems[idx] : cards[compactItems.indexOf(row)];
+            if (sibling) sibling.setAttribute('data-pur-state', 'todo');
+          }
+          syncPendingCounts();
+          showSnackbar('Moved back to To do', false);
+          applyFilters();
+        });
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>

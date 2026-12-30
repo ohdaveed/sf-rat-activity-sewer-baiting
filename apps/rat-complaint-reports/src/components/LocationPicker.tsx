@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
-import { MapPin, Search } from 'lucide-react';
-import { Input } from '@project/components/ui/input';
+import { MapPin } from 'lucide-react';
+import { toast } from 'sonner';
+import { SearchBar } from '@project/components/ui/search-bar';
+import { isInSf, OUTSIDE_SF } from '../lib/sf-bounds';
+import { MAP_COLORS } from '../lib/map-pins';
+import { findPhone, PICKER_BLOCK_ZOOM, pickerAutoTarget, type NearMePlace } from '../lib/map-start';
+import { BUSINESS_TYPES, isCityOwnerProperty, isNamedPlace, locationTypeForTypes, type LocationType } from '../lib/place-type';
 
-type LocationType = 'Residential' | 'Business' | 'Park' | 'City Owned Property' | 'Street / Sidewalk' | 'Other';
 export type PickedPoint = {
   latitude: number;
   longitude: number;
@@ -16,7 +20,7 @@ export type PickedPoint = {
   facilityWebsite: string;
   locationType: LocationType;
 };
-export type MapPinItem = { id: string; label: string; latitude: number; longitude: number };
+export type MapPinItem = { id: string; label: string; latitude: number; longitude: number; /** Can't be dragged. */ locked?: boolean };
 type Props = {
   value?: { latitude?: number | null; longitude?: number | null };
   /** The single pin was placed or moved. Not used with `pins`. */
@@ -30,6 +34,8 @@ type Props = {
   onPinDescribe?: (id: string, point: PickedPoint) => void;
   /** Where the map opens when there is no pin yet. */
   center?: { latitude?: number | null; longitude?: number | null };
+  /** Zooms to block level around the user in San Francisco when opening with no pin or center. Never drops a pin. */
+  autoLocate?: boolean;
   /** Filled with a function that looks up the address for a GPS position, or null while the map isn't loaded. */
   lookupRef?: { current: ((latitude: number, longitude: number) => Promise<PickedPoint>) | null };
   hint?: string;
@@ -44,7 +50,6 @@ type GeocoderLike = { geocode: (request: { location: unknown }) => Promise<{ res
 type PlaceDetailsLike = { name?: string; formatted_phone_number?: string; website?: string };
 type PlacesServiceLike = { getDetails: (request: { placeId: string; fields: string[] }, callback: (place: PlaceDetailsLike | null) => void) => void };
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
-const BUSINESS_TYPES = ['establishment', 'point_of_interest', 'store', 'restaurant', 'food', 'shopping_mall', 'department_store', 'bank', 'hospital', 'school', 'university', 'lodging', 'museum'];
 
 function streetFields(components: AddressComponent[] = [], resultTypes: string[] = []) {
   const routes = components.filter(component => component.types.includes('route')).map(component => component.long_name);
@@ -60,24 +65,8 @@ function businessResult(results: GeocodeResult[]) {
   return results.find(result => result.place_id && result.types?.some(type => BUSINESS_TYPES.includes(type)));
 }
 
-function isCityOwnerProperty(types: string[] = [], placeName = '') {
-  const cityOwnerTypes = ['athletic_field', 'sports_complex', 'recreational_area', 'school', 'university', 'primary_school', 'secondary_school', 'preschool'];
-  const recreationFieldName = /\b(?:playing\s+fields?|playfields?|recreation(?:al)?\s+fields?|athletic\s+fields?|sports?\s+fields?|(?:soccer|baseball|softball|football|cricket|lacrosse|rugby)\s+fields?)\b/i;
-  const schoolName = /\b(?:school|academy|university|college)\b/i;
-  return types.some(type => cityOwnerTypes.includes(type)) || recreationFieldName.test(placeName) || schoolName.test(placeName);
-}
-
-function locationTypeForTypes(types: string[] = [], placeName = ''): LocationType {
-  if (isCityOwnerProperty(types, placeName)) return 'City Owned Property';
-  if (types.includes('park') || types.includes('campground') || /\bpark$/i.test(placeName.trim())) return 'Park';
-  if (types.some(type => BUSINESS_TYPES.includes(type))) return 'Business';
-  if (types.includes('route') || types.includes('intersection')) return 'Street / Sidewalk';
-  return 'Residential';
-}
-
-/** A street address ("123 College Ave") is not a place name, so only a place's own result is checked by name. */
-const placeNameOf = (result: GeocodeResult | undefined) =>
-  (result?.types?.some(type => type === 'establishment' || type === 'point_of_interest') ? result.formatted_address : '');
+/** Only a place's own result is checked by name: see isNamedPlace. */
+const placeNameOf = (result: GeocodeResult | undefined) => (isNamedPlace(result?.types) ? result?.formatted_address : '');
 
 function locationTypeFor(results: GeocodeResult[]): LocationType {
   if (results.some(result => isCityOwnerProperty(result.types, placeNameOf(result)))) return 'City Owned Property';
@@ -87,13 +76,26 @@ function locationTypeFor(results: GeocodeResult[]): LocationType {
   return locationTypeForTypes(results[0]?.types, placeNameOf(results[0]));
 }
 
+/** Says so when the point is outside the city, where no pin can go. */
+function refused(latitude: number, longitude: number) {
+  if (isInSf(latitude, longitude)) return false;
+  toast.error(OUTSIDE_SF, { id: 'outside-sf' });
+  return true;
+}
+
+/** Runs once when signal returns. Returns a way to stop waiting. A map that already loaded never waits, so a dropped signal can't reload it. */
+function whenBackOnline(run: () => void) {
+  window.addEventListener('online', run, { once: true });
+  return () => window.removeEventListener('online', run);
+}
+
 function getPlaceDetails(service: PlacesServiceLike, placeId: string) {
   return new Promise<PlaceDetailsLike | null>(resolve => {
     service.getDetails({ placeId, fields: ['name', 'formatted_phone_number', 'website'] }, resolve);
   });
 }
 
-export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onPinDescribe, center, lookupRef, hint }: Props) {
+export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onPinDescribe, center, autoLocate = false, lookupRef, hint }: Props) {
   const multiple = pins !== undefined;
   const mapElement = useRef<HTMLDivElement>(null);
   const searchElement = useRef<HTMLInputElement>(null);
@@ -102,7 +104,15 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
   const onChangeRef = useRef(onChange);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  /** Goes up when signal returns to a page that opened without it, so the map loads then. */
+  const [attempt, setAttempt] = useState(0);
   onChangeRef.current = onChange;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const pinsRef = useRef(pins);
+  pinsRef.current = pins;
+  const centerRef = useRef(center);
+  centerRef.current = center;
   const pinHandlers = useRef({ onPinAdd, onPinMove, onPinDescribe });
   pinHandlers.current = { onPinAdd, onPinMove, onPinDescribe };
   const describeRef = useRef<((latitude: number, longitude: number) => Promise<PickedPoint>) | null>(null);
@@ -116,24 +126,87 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setLoading(false);
-      setError('Offline mode: map tiles need a connection. Use phone GPS or enter the location below.');
-      return;
+      setError('No map without signal. It will load when you’re back online. Until then, use your phone’s location.');
+      return whenBackOnline(() => setAttempt(count => count + 1));
     }
+    setLoading(true);
+    setError('');
     let mounted = true;
     let selectionSequence = 0;
+    let userMoved = false;
+    let earlyPlace: NearMePlace | null = null;
+    let meMarker: MarkerLike | null = null;
+    const phonePromise = autoLocate ? findPhone() : null;
+    if (phonePromise) {
+      void phonePromise.then(result => {
+        if (result.ok) earlyPlace = result.place;
+      });
+    }
+    const hasPointNow = () =>
+      (valueRef.current?.latitude != null && valueRef.current.longitude != null)
+      || Boolean(pinsRef.current?.length)
+      || (centerRef.current?.latitude != null && centerRef.current.longitude != null);
     const loader = new Loader({ apiKey, version: 'weekly' });
     loader.importLibrary('maps').then(async ({ Map }) => {
       if (!mounted || !mapElement.current) return;
-      const open = value?.latitude != null && value.longitude != null ? value : pins?.[0] ?? center;
-      const start = open?.latitude != null && open.longitude != null ? { lat: open.latitude, lng: open.longitude } : SF_CENTER;
-      const instance = new Map(mapElement.current, { center: start, zoom: start !== SF_CENTER ? 17 : 12, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
+      const open = valueRef.current?.latitude != null && valueRef.current.longitude != null
+        ? valueRef.current
+        : pinsRef.current?.[0] ?? centerRef.current;
+      const initialAuto = !hasPointNow() && !userMoved && earlyPlace ? earlyPlace : null;
+      const start = open?.latitude != null && open.longitude != null
+        ? { lat: open.latitude, lng: open.longitude }
+        : initialAuto ?? SF_CENTER;
+      const instance = new Map(mapElement.current, { center: start, zoom: start !== SF_CENTER ? PICKER_BLOCK_ZOOM : 12, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
       map.current = instance;
-      const mapsApi = (window as unknown as { google: { maps: { Marker: new (options: Record<string, unknown>) => MarkerLike } } }).google.maps;
+      const mapsApi = (window as unknown as {
+        google: {
+          maps: {
+            Marker: new (options: Record<string, unknown>) => MarkerLike;
+            SymbolPath?: { CIRCLE: unknown };
+            event?: { addListenerOnce: (target: unknown, eventName: string, handler: () => void) => void };
+          };
+        };
+      }).google.maps;
+      instance.addListener('dragstart', () => { userMoved = true; });
+      if (mapsApi.event?.addListenerOnce) {
+        // Ignore zoom events fired during initial map setup.
+        mapsApi.event.addListenerOnce(instance, 'idle', () => {
+          instance.addListener('zoom_changed', () => { userMoved = true; });
+        });
+      }
+      if (phonePromise) {
+        void phonePromise.then(result => {
+          if (!mounted) return;
+          if (result.ok && mapsApi.SymbolPath) {
+            meMarker?.setMap(null);
+            meMarker = new mapsApi.Marker({
+              map: instance,
+              position: result.place,
+              title: 'You are here',
+              clickable: false,
+              zIndex: 3000,
+              icon: {
+                path: mapsApi.SymbolPath.CIRCLE,
+                scale: 7,
+                fillColor: MAP_COLORS.me,
+                fillOpacity: 1,
+                strokeColor: MAP_COLORS.stroke,
+                strokeWeight: 2.5,
+              },
+            });
+          }
+          const target = pickerAutoTarget({ autoLocate, hasInitialPoint: hasPointNow(), userMoved, result });
+          if (target && (!initialAuto || target.lat !== initialAuto.lat || target.lng !== initialAuto.lng)) {
+            instance.setCenter(target);
+            instance.setZoom(PICKER_BLOCK_ZOOM);
+          }
+        });
+      }
       const [{ Geocoder }, places] = await Promise.all([loader.importLibrary('geocoding'), loader.importLibrary('places')]);
       if (!mounted) return;
       const geocoder = new Geocoder() as GeocoderLike;
       const placesService = new places.PlacesService(instance) as unknown as PlacesServiceLike;
-      if (!multiple) marker.current = new mapsApi.Marker({ map: instance, position: value?.latitude != null && value.longitude != null ? start : undefined, draggable: true });
+      if (!multiple) marker.current = new mapsApi.Marker({ map: instance, position: valueRef.current?.latitude != null && valueRef.current.longitude != null ? start : undefined, draggable: true });
       const describe = async (lat: number, lng: number): Promise<PickedPoint> => {
         let streets: { address: string; street: string; crossStreet: string; zipCode: string } = { address: '', street: '', crossStreet: '', zipCode: '' };
         let locationType: LocationType = 'Residential';
@@ -163,6 +236,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       };
       describeRef.current = describe;
       if (lookupRef) lookupRef.current = (lat, lng) => {
+        userMoved = true;
         instance.setCenter({ lat, lng });
         instance.setZoom(18);
         return describe(lat, lng);
@@ -179,17 +253,22 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
         if (mounted && sequence === selectionSequence) onChangeRef.current?.(point);
       };
       instance.addListener('click', event => {
-        if (event.latLng) void commit(event.latLng.lat(), event.latLng.lng());
+        userMoved = true;
+        if (event.latLng && !refused(event.latLng.lat(), event.latLng.lng())) void commit(event.latLng.lat(), event.latLng.lng());
       });
       marker.current?.addListener('dragend', event => {
-        if (event.latLng) void commit(event.latLng.lat(), event.latLng.lng());
+        if (!event.latLng) return;
+        if (!refused(event.latLng.lat(), event.latLng.lng())) return void commit(event.latLng.lat(), event.latLng.lng());
+        const { latitude, longitude } = valueRef.current ?? {};
+        if (latitude != null && longitude != null) marker.current?.setPosition({ lat: latitude, lng: longitude });
       });
       if (searchElement.current) {
         const autocomplete = new places.Autocomplete(searchElement.current, { fields: ['name', 'formatted_address', 'formatted_phone_number', 'website', 'geometry', 'address_components', 'types'], componentRestrictions: { country: 'us' } });
         autocomplete.addListener('place_changed', () => {
           const place = autocomplete.getPlace();
           const point = place.geometry?.location;
-          if (!point) return;
+          if (!point || refused(point.lat(), point.lng())) return;
+          userMoved = true;
           selectionSequence += 1;
           instance.setCenter(point);
           instance.setZoom(17);
@@ -207,16 +286,17 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       setLoading(false);
     }).catch(error => {
       console.error('Google Maps failed to load.', error);
-      if (mounted) { setLoading(false); setError('Could not load the map. You can still enter the address manually.'); }
+      if (mounted) { setLoading(false); setError(pins ? 'Could not load the map. Tap Use my location, then check the pin’s address.' : 'Could not load the map. You can still enter the address manually.'); }
     });
     return () => {
       mounted = false;
+      meMarker?.setMap(null);
       describeRef.current = null;
       if (lookupRef) lookupRef.current = null;
     };
-  }, [apiKey]);
+  }, [apiKey, attempt]);
 
-  const pinKey = pins?.map(pin => `${pin.id}:${pin.label}:${pin.latitude}:${pin.longitude}`).join('|');
+  const pinKey = pins?.map(pin => `${pin.id}:${pin.label}:${pin.latitude}:${pin.longitude}:${pin.locked ?? false}`).join('|');
   useEffect(() => {
     if (!pins || loading || !map.current) return;
     const mapsApi = (window as unknown as { google: { maps: { Marker: new (options: Record<string, unknown>) => MarkerLike } } }).google.maps;
@@ -224,13 +304,14 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
       const item = new mapsApi.Marker({
         map: map.current,
         position: { lat: pin.latitude, lng: pin.longitude },
-        draggable: true,
+        draggable: !pin.locked,
         title: `Pin ${pin.label}`,
         label: { text: pin.label, color: 'white', fontWeight: '600' },
       });
       item.addListener('dragend', event => {
         const { latLng } = event;
         if (!latLng) return;
+        if (refused(latLng.lat(), latLng.lng())) return item.setPosition({ lat: pin.latitude, lng: pin.longitude });
         pinHandlers.current.onPinMove?.(pin.id, latLng.lat(), latLng.lng());
         void describeRef.current?.(latLng.lat(), latLng.lng()).then(point => pinHandlers.current.onPinDescribe?.(pin.id, point));
       });
@@ -248,10 +329,7 @@ export function LocationPicker({ value, onChange, pins, onPinAdd, onPinMove, onP
 
   return (
     <div className="space-y-2">
-      <label className="relative block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input ref={searchElement} className="h-11 pl-9" placeholder="Search a San Francisco address" aria-label="Search a map address" />
-      </label>
+      <SearchBar ref={searchElement} placeholder="Search a San Francisco address" aria-label="Search a map address" />
       <div className="relative h-64 overflow-hidden rounded-xl border bg-muted sm:h-72">
         <div ref={mapElement} className="h-full w-full" />
         {loading && <div className="absolute inset-0 grid place-items-center bg-background/75 text-sm text-muted-foreground">Loading map…</div>}

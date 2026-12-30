@@ -1,17 +1,17 @@
 import type { SewerBaitingRequestsRecordType } from 'zitejs/db';
 import { formatFullDay } from './dates';
-import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from './email-layout';
-import { mapLines, spotInWords } from './email-map';
-import { mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
+import { APP_URL } from '../../../rat-complaint-reports/src/lib/app-id';
+import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from '../../../rat-complaint-reports/src/lib/email-layout';
+import { mapLines, spotInWords } from '../../../rat-complaint-reports/src/lib/email-map';
+import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
-// The two emails staff get when Pestec sends a report. Only the place and the findings: never complaint details.
+// The emails staff get when Pestec confirms receipt or sends a report. Only the place and the findings: never complaint details.
 
 type EmailRequest = Pick<SewerBaitingRequestsRecordType, 'id' | 'locationOfSewer' | 'crossStreet' | 'zipCode' | 'latitude' | 'longitude'>;
 type Loc = Submission['locations'][number];
 
-export const INTERNAL_APP_ID = '4zm1c9duzo';
 /** Opens one baiting request in the staff app. Staff sign in first. */
-const staffButton = (requestId: string) => emailButton(`https://${INTERNAL_APP_ID}.zite.so/baiting-requests/${encodeURIComponent(requestId)}`, 'Open this request');
+const staffButton = (requestId: string) => emailButton(`${APP_URL}/baiting-requests/${encodeURIComponent(requestId)}`, 'Open this request');
 
 /**
  * Where the map links go. Each place uses its own pin, or the request's when it has none. When every place has the
@@ -47,7 +47,7 @@ function baitText(loc: Loc) {
   return [
     loc.baitProduct === OTHER_PRODUCT ? `Other: ${loc.baitProductOther}` : loc.baitProduct,
     loc.baitPlaced !== null ? `placed ${loc.baitPlaced} ${loc.baitUnit ?? ''}`.trim() : '',
-    loc.baitConsumed !== null ? `consumed ${loc.baitConsumed} ${loc.baitUnit ?? ''}`.trim() : '',
+    loc.baitConsumed !== null ? `${loc.baitConsumed} ${loc.baitUnit ?? ''}`.trim() + ' eaten' : '',
   ].filter(Boolean).join(', ');
 }
 
@@ -61,7 +61,8 @@ const locationCard = (loc: Loc, index: number, map: { html: string }) => placeCa
     ['Activity', loc.evidence.join(', ')],
     ['Obstructed', loc.obstructed ? `${loc.obstructionTypes.join(', ')}${loc.obstructionNotes ? ` (${loc.obstructionNotes})` : ''}` : ''],
     ['Missing', loc.missingHardware.length && !loc.missingHardware.includes('None') ? `${loc.missingHardware.join(', ')}${loc.hardwareReplaced ? ' (replaced)' : ''}` : ''],
-    ['Standing water', loc.standingWater ?? 'Not answered'],
+    // Pestec isn't asked about water at a burrow, so the line is left out there.
+    ['Standing water', isBurrow(loc.structureType) ? '' : loc.standingWater ?? 'Not answered'],
     ['Mosquitoes', mosquitoFound(loc) ? mosquitoLine(loc) : ''],
     ['Notes', loc.notes ?? ''],
     ['Map', map],
@@ -74,8 +75,25 @@ export const treatmentReportSubject = (request: EmailRequest, number: string, { 
   `${update ? 'Updated ' : ''}Pestec ${visit.visitType.toLowerCase()} report - ${subjectPlace(request, number)}`;
 export const pestecMosquitoSubject = (request: EmailRequest, number: string) => `Mosquito activity reported by Pestec - ${subjectPlace(request, number)}`;
 
+export const receiptSubject = (request: EmailRequest, number: string) => `Pestec confirmed receipt - ${subjectPlace(request, number)}`;
+
+/** `due` is the day Pestec should report by, or '' when the request was never sent for real. */
+export function receiptEmail(request: EmailRequest, number: string, due: string): string {
+  return emailPage({
+    preview: `Pestec has ${number}${due ? ` and should report by ${due}` : ''}.`,
+    title: 'Pestec confirmed receipt',
+    subtitle: 'You will get another email when Pestec reports the treatment.',
+    banner: banner(html(`<strong>Pestec has this request.</strong>${due ? ` They should treat and report by ${strong(due)}.` : ''}`)),
+    body: infoGrid([
+      ...placeCells({ location: request.locationOfSewer, crossStreet: request.crossStreet, zipCode: request.zipCode, latitude: request.latitude, longitude: request.longitude }),
+      ['Request Number', number],
+    ]) + staffButton(request.id),
+    footer: ['For staff only.', 'You get this email because you sent the request or are on the Technician emails list in Settings.'],
+  });
+}
+
 /** `mapImage` is the signed map picture for panelPin(request, locations), from emailMapImage. */
-export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null): string {
+export function treatmentReportEmail(request: EmailRequest, number: string, { visit, locations }: Submission, mapImage: string | null = null, update = false): string {
   const maps = mapsFor(request, locations, mapImage);
   const baited = locations.filter(loc => loc.treated === 'Baited').length;
   const photoCount = visit.photos.length + locations.reduce((sum, loc) => sum + loc.photos.length, 0);
@@ -83,8 +101,8 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
   const day = formatFullDay(visit.dateResponded);
   return emailPage({
     preview: `${headline} on ${day} for ${number}.`,
-    title: `Pestec treatment report — ${number}`,
-    subtitle: `Pestec sent a treatment report${request.locationOfSewer ? ` for ${request.locationOfSewer}` : ''}. Please open the request to review it. It stays marked Unreviewed until someone does.`,
+    title: treatmentReportSubject(request, number, { visit, locations }, update),
+    subtitle: `Pestec ${update ? 'changed its' : 'sent a'} report for this request. Please open the request and review it. It stays Unreviewed until someone does.`,
     banner: banner(html(`<strong>${escapeEmail(`${visit.visitType} visit on ${day}`)}</strong> — ${escapeEmail(headline)}.`
       + (locations.some(mosquitoFound) ? '<br><strong>&#9888; Pestec also reported mosquito activity.</strong>' : ''))),
     body: infoGrid([
@@ -92,7 +110,7 @@ export function treatmentReportEmail(request: EmailRequest, number: string, { vi
       ['Request Number', html(`${strong(number)}<br>${pill('Unreviewed', 'info')}`)],
       ['Pestec Technician', visit.pestecTechnician],
       ['Visit Type', `${visit.visitType} visit`],
-      ['Photos', photoCount ? `${photoCount} attached in the app` : 'None'],
+      ['Photos', photoCount ? `${count(photoCount, 'photo')} in the app` : 'None'],
       ['Visit Notes', visit.overallNotes ?? ''],
     ])
       + sectionHeading('What Pestec did')
@@ -111,8 +129,8 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
   return emailPage({
     preview: `Pestec saw mosquitoes at ${count(found.length, 'location')} on ${day}.`,
     title: 'Mosquito activity reported by Pestec',
-    subtitle: `${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}.`,
-    banner: banner(html(`<strong>Mosquitoes detected at ${count(found.length, 'location')}</strong> — Seen on ${escapeEmail(day)}${where ? ` at ${escapeEmail(where)}` : ''}.`), 'amber'),
+    subtitle: `${visit.pestecTechnician} from Pestec found mosquito activity during a visit on ${day}, for ${number}. This is for your information.`,
+    banner: banner(html(`<strong>Mosquitoes found at ${count(found.length, 'location')}</strong> — Seen on ${escapeEmail(day)}${where ? ` at ${escapeEmail(where)}` : ''}.`), 'amber'),
     body: infoGrid([...maps.panel, ['Request Number', number], ['Pestec Technician', visit.pestecTechnician]])
       + sectionHeading('What Pestec saw')
       + found.map((loc, index) => placeCard({
@@ -120,7 +138,7 @@ export function pestecMosquitoEmail(request: EmailRequest, number: string, { vis
         rows: [
           ['Found', loc.mosquitoesSeen ?? ''],
           ['Standing water', loc.standingWater ?? 'Not answered'],
-          ['Mosquito level', loc.mosquitoLevel ? html(`${strong(loc.mosquitoLevel)} ${levelPill(loc.mosquitoLevel)}`) : ''],
+          ['Mosquito level', loc.mosquitoLevel ? (/^high/i.test(loc.mosquitoLevel) ? html(levelPill(loc.mosquitoLevel)) : loc.mosquitoLevel) : ''],
           ['Map', maps.cards[index]!],
         ],
       })).join('')

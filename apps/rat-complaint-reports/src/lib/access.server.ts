@@ -1,5 +1,6 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type ComplaintsRecordType } from 'zitejs/db';
+import { APP_ID } from './app-id';
+import { zite, type ComplaintsRecordType } from './db.server';
 
 // Who may do what (spec section 2). Supervisors are listed by email in the Supervisors table;
 // the match ignores case and spaces. Every check runs on the server: hiding a button is not a control.
@@ -39,6 +40,6 @@ export async function loadVisibleComplaint<T extends { archived?: boolean | null
 
 /** The person must be a member of this app, so a complaint is never assigned to a stranger's id. */
 export async function requireTeamMember(userId: string) {
-  const { records } = await zite.auth.findAllUsers({ appIds: ['4zm1c9duzo'], filters: { id: userId }, limit: 1 });
+  const { records } = await zite.auth.findAllUsers({ appIds: [APP_ID], filters: { id: userId }, limit: 1 });
   if (!records.length) throw new ZiteError('BAD_REQUEST', 'Pick an inspector from the team list.');
 }

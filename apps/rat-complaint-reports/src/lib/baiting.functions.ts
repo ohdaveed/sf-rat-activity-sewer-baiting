@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn } from 'zitejs/start';
 import {
   deleteBaitingRequestRecord,
@@ -11,6 +12,7 @@ import {
   updateBaitingRequestRecord,
 } from './baiting.server';
 import { signLevelsInput } from './sign-levels.server';
+import { AREA_FEET } from './source-request';
 import {
   BAITING_LEVELS,
   BAITING_PESTEC_STATUS_FILTERS,
@@ -35,7 +37,7 @@ const listFilterSchema = z.object({
   page: z.number().int().min(0).max(500).default(0),
 });
 
-const attachmentSchema = z.array(z.object({ url: z.string().url(), filename: z.string().min(1) })).max(3).optional();
+const attachmentSchema = z.array(z.object({ url: z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD), filename: z.string().min(1) })).max(3).optional();
 
 const baitingPayloadSchema = z.object({
   locationOfSewer: z.string().trim().min(1, 'Enter the location.').max(500),
@@ -100,7 +102,7 @@ export const updateBaitingRequest = signedInFn({
   method: 'POST',
   description: 'Updates a baiting request (creator or supervisor only) and flags Needs Resend when previously sent',
 })
-  .validator(baitingPayloadSchema.extend({ id: z.string().min(1) }))
+  .validator(baitingPayloadSchema.extend({ id: z.string().min(1), exactSpot: z.string().trim().max(320).optional(), areaFeet: z.number().int().min(1).max(Math.max(...AREA_FEET)).optional() }))
   .handler(async ({ data, context }) => updateBaitingRequestRecord(data, context.user));
 
 export const deleteBaitingRequest = signedInFn({

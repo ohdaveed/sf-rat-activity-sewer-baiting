@@ -6,6 +6,8 @@ export type TreatmentFailure = {
   activityId: string;
   /** '' until a supervisor acts on it. */
   recordId: string;
+  /** The location it is filed under. '' while it still needs one. */
+  locationRecordId: string;
   noticeNumber: string;
   status: FailureStatus;
   location: string;
@@ -16,6 +18,8 @@ export type TreatmentFailure = {
   longitude: number | null;
   /** YYYY-MM-DD */
   dateObserved: string;
+  /** The technician entered it after the visit, with the time it was seen. */
+  backdated: boolean;
   lifeStages: string[];
   level: string;
   pesticide: string;
@@ -47,6 +51,9 @@ export const addDays = (day: string, days: number) => {
 export const noticeNumberFor = (activityId: string, dateObserved: string) =>
   `TF-${dateObserved.replace(/\D/g, '').slice(2) || '000000'}-${activityId.replace(/-/g, '').slice(-6).toUpperCase()}`;
 
+/** Still a failure that Pestec hasn't been told about. The number beside Review and on the Review page. */
+export const stillToSend = (item: Pick<TreatmentFailure, 'status' | 'stillFailure'>) => item.status === 'Waiting' && item.stillFailure;
+
 /** Waiting first, then sent with the oldest first, then the settled ones. */
 export function sortFailures(failures: readonly TreatmentFailure[]) {
   const pick = (status: FailureStatus) => failures.filter(item => item.status === status);
@@ -65,15 +72,17 @@ export function noticeMessage(failure: Pick<TreatmentFailure, 'lifeStages' | 'lo
   const day = formatFullDay(failure.dateObserved);
   const corner = spotInWords(failure.exactSpot);
   const several = place.startsWith('catch basins');
-  const name = `Mosquito Activity Detected in Catch Basin${several ? 's' : ''}`;
-  const at = (where: string) => (where ? `${name} at ${where}` : name);
+  const name = 'Mosquito activity notice';
+  const at = (where: string) => (where ? `${name}: ${where}` : name);
   return {
-    subject: at(failure.location.trim()),
+    // The plainer wording David approved on Dec 26, 2026. The subject names the corner too, as the title does.
+    subject: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
     heading: at([failure.location.trim(), corner].filter(Boolean).join(', ')),
-    summary: `Our staff found live mosquito ${stagesFound(failure)} in ${place}${day ? ` on ${day}` : ''}. ${several ? 'These catch basins are' : 'This catch basin is'} on your monthly treatment route.`,
-    note: 'This is for your records, and no reply is needed.',
+    summary: `${day ? `On ${day}, our` : 'Our'} staff found live mosquito ${stagesFound(failure)} in the catch ${several ? 'basins below. They are' : 'basin below. It is'} on your monthly treatment route.`,
+    note: 'This is for your records. You don’t need to reply.',
   };
 }
 
 /** The repeat strip: one line for each repeat catch basin, corners and dates only. */
-export const repeatBanner = (repeats: readonly string[]) => repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`);
+export const repeatBanner = (repeats: readonly string[]) => repeats.map(line =>
+  `Repeat detection — ${spotInWords(line).replace(': found ', ' catch basin: Live mosquitoes found ').replace(' in 12 months', ' in the past 12 months')}.`);

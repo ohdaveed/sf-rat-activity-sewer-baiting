@@ -22,6 +22,9 @@ describe('the monthly pesticide report', () => {
     const { html } = pesticideReportEmail('December 2026', [item, { ...item, registrationNumber: '', amount: null, crossStreet: null, zipCode: null }]);
     for (const part of ['2 applications', 'EPA Reg. No. not recorded', 'Amount not recorded', 'No ZIP recorded']) expect(words(html)).toContain(part);
   });
+  it('says what is left out, in one sentence', () => {
+    expect(words(pesticideReportEmail('December 2026', [item]).html)).toContain('This report leaves out entries marked as mistakes, test and demo locations, and records whose ZIP code and map pin are both outside San Francisco.');
+  });
   it('still sends when nothing was applied, and escapes what people type', () => {
     expect(words(pesticideReportEmail('December 2026', []).html)).toContain('None were recorded in San Francisco');
     expect(pesticideReportEmail('December 2026', [{ ...item, location: '<img src=x>' }]).html).not.toContain('<img');

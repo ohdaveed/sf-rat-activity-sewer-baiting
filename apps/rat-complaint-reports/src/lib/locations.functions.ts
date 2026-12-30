@@ -1,16 +1,20 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
 import { canChangeTreatment } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
-import { LOCATION_KINDS, TREATMENT_POINTS } from './locations';
+import { ACTIVITY_SIGNS } from './case-file-logic';
+import { LOCATION_KINDS, SAVED_LOCATION_TYPES, TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
 import {
   assignActivityToLocation, createLocationForComplaint, linkComplaintToLocation, listLocationsWithCounts, loadLocationPage, loadLocations,
-  mergeLocations, resolveLocation, setLocationArchived, suggestForComplaint, updateLocationRecord,
+  mergeLocations, resolveLocation, saveInspectionNumber, setLocationArchived, suggestForComplaint, updateLocationRecord,
 } from './locations.server';
+import { saveLoggedActivity } from './logged-activity.server';
 import { isOtherPestsOnly } from './pest-details';
+import { SIGN_LEVELS } from './sign-levels';
 
 const id = z.string().min(1).max(64);
 
@@ -24,13 +28,14 @@ export const getLocation = signedInFn({ method: 'GET', description: 'Loads one l
   .validator(z.object({ id }))
   .handler(async ({ data, context }) => {
     const supervisor = await isSupervisor(context.user.email);
-    return { ...(await loadLocationPage(data.id, supervisor)), isSupervisor: supervisor, userId: context.user.id };
+    return { ...(await loadLocationPage(data.id, { id: context.user.id, isSupervisor: supervisor })), isSupervisor: supervisor, userId: context.user.id };
   });
 
-export const updateLocation = signedInFn({ method: 'POST', description: 'Corrects a location’s address, pin or nearby addresses' })
+export const updateLocation = signedInFn({ method: 'POST', description: 'Corrects a location’s address, pin or nearby addresses (whoever added or visited it, or a supervisor)' })
   .validator(z.object({
     id,
     kind: z.enum(LOCATION_KINDS),
+    type: z.enum(SAVED_LOCATION_TYPES).optional(),
     address: z.string().trim().min(1, 'Enter an address or describe the spot.').max(300),
     crossStreet: z.string().max(200).optional(),
     zipCode: z.string().max(20).optional(),
@@ -40,7 +45,7 @@ export const updateLocation = signedInFn({ method: 'POST', description: 'Correct
     nearbyIds: z.array(id).max(50),
     otherNearbyAddresses: z.string().max(2000).optional(),
   }))
-  .handler(async ({ data }) => updateLocationRecord(data));
+  .handler(async ({ data, context }) => updateLocationRecord(data, { id: context.user.id, isSupervisor: await isSupervisor(context.user.email) }));
 
 export const mergeLocation = signedInFn({ method: 'POST', description: 'Moves everything from one location into another (supervisors only)' })
   .validator(z.object({ fromId: id, intoId: id }))
@@ -73,12 +78,21 @@ export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corr
     await zite.activityAreas.update({ id: data.activityId, record: { treatmentPoint: data.treatmentPoint } });
   });
 
-export const setInspectionNumber = signedInFn({ method: 'POST', description: 'Saves the number an inspection has in the separate inspections database' })
+export const editLoggedActivity = signedInFn({ method: 'POST', description: 'Corrects the signs, exact spot, note and photos of activity that is on no baiting request, and keeps the old answers (whoever logged it, or a supervisor)' })
+  .validator(z.object({
+    activityId: id,
+    seen: z.number().int().min(0),
+    signs: z.array(z.enum(ACTIVITY_SIGNS)).max(ACTIVITY_SIGNS.length),
+    signLevels: z.record(z.string().max(40), z.enum(SIGN_LEVELS)),
+    exactSpot: z.string().trim().max(320),
+    details: z.string().trim().max(10_000),
+    photos: z.array(z.object({ url: z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD), filename: z.string().min(1) })).max(10),
+  }))
+  .handler(async ({ data, context }) => saveLoggedActivity(data, context.user));
+
+export const setInspectionNumber = signedInFn({ method: 'POST', description: 'Saves the number an inspection has in the separate inspections database (whoever made the visit, or a supervisor)' })
   .validator(z.object({ inspectionId: id, externalNumber: z.string().trim().max(60) }))
-  .handler(async ({ data }) => {
-    if (!(await zite.inspections.findOne({ id: data.inspectionId }))) throw new ZiteError('NOT_FOUND', 'That visit no longer exists.');
-    await zite.inspections.update({ id: data.inspectionId, record: { externalInspectionNumber: data.externalNumber || null } });
-  });
+  .handler(async ({ data, context }) => saveInspectionNumber(data.inspectionId, data.externalNumber, { id: context.user.id, isSupervisor: await isSupervisor(context.user.email) }));
 
 export const suggestComplaintLocations = signedInFn({ method: 'GET', description: 'Suggests which location a complaint belongs to' })
   .validator(z.object({ complaintId: id }))

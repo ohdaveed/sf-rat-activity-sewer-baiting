@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { areaInstruction, canCoverTogether, mainPoint, recentlyBaited, sendKey, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportProblem, supportSummary, type SupportLink } from './source-request';
+import { areaInstruction, canCoverTogether, findSources, mainPoint, recentlyBaited, sendKey, sourceBlock, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportInReach, supportProblem, supportSummary, type SupportLink } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -10,20 +10,20 @@ const area = (id: string, over: Partial<MapActivityAreaItem> = {}) => ({
   id, kind: 'areas', dateDay: '2026-12-20', ...center, state: 'unsent', noActivityObserved: false, otherPestsOnly: false, treatmentPoint: '', ...over,
 }) as MapActivityAreaItem;
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
-  id, locationId: id, kind: 'Property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', ...center, ...over,
+  id, locationId: id, legacyId: '', kind: 'Property', type: 'Private property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', ...center, ...over,
 });
 const bait = (dateDay: string, over: Partial<MapPestecLocationItem> = {}) => ({
   id: dateDay, kind: 'pestec', dateDay, treated: 'Baited', ...center, ...over,
 }) as MapPestecLocationItem;
 
 describe('suggestedSources', () => {
-  it('offers catch basins and manholes only, nearest first', () => {
+  it('offers anything Pestec can treat, nearest first', () => {
     const areas = [
       area('far', { treatmentPoint: 'Sewer manhole', latitude: 37.7905 }), area('near', { treatmentPoint: 'Catch basin' }),
-      area('b', { treatmentPoint: 'Burrow' }), area('n', { treatmentPoint: 'None' }),
+      area('burrow', { treatmentPoint: 'Burrow', latitude: 37.7902 }), area('n', { treatmentPoint: 'None' }),
     ];
-    assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'far']);
-    assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near']);
+    assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'burrow', 'far']);
+    assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near', 'burrow']);
   });
   it('leaves out one another request covers', () => {
     assert.deepEqual(suggestedSources([area('done', { treatmentPoint: 'Catch basin', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })], center, 300), []);
@@ -33,6 +33,61 @@ describe('suggestedSources', () => {
   });
   it('leaves out one without rats, such as a basin with larvae', () => {
     assert.deepEqual(suggestedSources([area('larvae', { treatmentPoint: 'Catch basin', otherPestsOnly: true })], center, 300), []);
+  });
+});
+
+describe('findSources', () => {
+  const basin = (id: string, over: Partial<MapActivityAreaItem> = {}) => area(id, { treatmentPoint: 'Catch basin', location: '', crossStreet: '', zipCode: '', complaintId: '', locationId: '', ...over });
+  it('finds activity across the city, nearest first', () => {
+    const areas = [basin('across town', { latitude: 37.72 }), basin('here')];
+    assert.deepEqual(findSources(areas, center).map(item => item.id), ['here', 'across town']);
+  });
+  it('lists the newest first when there is no pin', () => {
+    const areas = [basin('old', { dateDay: '2026-11-01' }), basin('new', { dateDay: '2026-12-19' })];
+    assert.deepEqual(findSources(areas, null).map(item => item.id), ['new', 'old']);
+  });
+  it('leaves out what a request cannot start from, with or without a pin on the page', () => {
+    const areas = [basin('sent', { state: 'sent' }), basin('none', { treatmentPoint: 'None' }), basin('no pin', { latitude: null }), basin('larvae', { otherPestsOnly: true }), basin('covered', { coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })];
+    assert.deepEqual(findSources(areas, center), []);
+    assert.deepEqual(findSources(areas, null), []);
+  });
+  it('matches every word against the address, cross street, ZIP, Complaint ID and what to treat', () => {
+    const areas = [
+      basin('a', { location: '1455 Golden Gate Ave', crossStreet: 'Steiner St', zipCode: '94115', complaintId: '9-108001' }),
+      basin('b', { location: '20 Golden Gate Ave', treatmentPoint: 'Sewer manhole' }),
+    ];
+    const ids = (search: string) => findSources(areas, null, search).map(item => item.id);
+    assert.deepEqual(ids('golden gate'), ['a', 'b']);
+    assert.deepEqual(ids(' STEINER  golden '), ['a']);
+    assert.deepEqual(ids('94115'), ['a']);
+    assert.deepEqual(ids('108001'), ['a']);
+    assert.deepEqual(ids('pg&e'), ['b']);
+    assert.deepEqual(ids('valencia'), []);
+  });
+});
+
+describe('sourceBlock', () => {
+  const basin = (over: Partial<MapActivityAreaItem> = {}) => area('a', { treatmentPoint: 'Catch basin', locationRecordId: 'l1', ...over });
+  const reason = (over: Partial<MapActivityAreaItem>) => sourceBlock(basin(over))?.reason;
+  it('lets activity that can be sent through', () => assert.equal(sourceBlock(basin()), null));
+  it('says why the rest cannot be sent', () => {
+    assert.match(reason({ noActivityObserved: true })!, /No activity was found/);
+    assert.match(reason({ otherPestsOnly: true })!, /no rats or mice/);
+    assert.equal(reason({ coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), 'SBR-1 already covers it.');
+    assert.equal(reason({ state: 'sent', requestNumber: '' }), 'It is already on a baiting request.');
+    assert.match(reason({ treatmentPoint: 'None' })!, /nothing for Pestec to treat/);
+    assert.match(reason({ latitude: null })!, /no pin/);
+  });
+  it('points to Review for what Review can fix', () => {
+    assert.equal(sourceBlock(basin({ locationRecordId: '' }))?.fix, 'Choose its location in Review');
+    assert.equal(sourceBlock(basin({ treatmentPoint: '' }))?.fix, 'Choose what to treat in Review');
+  });
+});
+
+describe('supportInReach', () => {
+  it('drops ticks more than a quarter mile from the source and keeps ones the map no longer has', () => {
+    const areas = [area('near'), area('far', { latitude: 37.80 })];
+    assert.deepEqual(supportInReach(['near', 'far', 'gone'], areas, center), ['near', 'gone']);
   });
 });
 

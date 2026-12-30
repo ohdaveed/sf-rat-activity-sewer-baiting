@@ -1,7 +1,9 @@
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { Banner } from '@project/components/ui/banner';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
 import { z } from 'zod';
 import { getPestecRequest, markPestecLinkOpened } from '../../lib/pestec.functions';
 import type { LinkParams } from '../../lib/pestec-form';
@@ -38,7 +40,7 @@ export const Route = createFileRoute('/respond/$requestId')({
     if (link) await context.queryClient.query(requestQuery(link));
   },
   component: RespondPage,
-  pendingComponent: () => <PageShell><div className="animate-pulse space-y-4"><div className="h-40 rounded-2xl bg-muted" /><div className="h-64 rounded-2xl bg-muted" /></div></PageShell>,
+  pendingComponent: () => <PageShell><Loading label="Loading your baiting request"><Skeleton className="h-40" /><Skeleton className="h-64" /></Loading></PageShell>,
 });
 
 function RespondPage() {
@@ -46,7 +48,7 @@ function RespondPage() {
   const search = Route.useSearch();
   const link = toLink(requestId, search);
   if (!link) return <PageShell><LinkProblem kind="invalid" /></PageShell>;
-  return <PageShell><LoadedForm link={link} confirm={search.confirm === 1} /></PageShell>;
+  return <PageShell wide="computer"><LoadedForm link={link} confirm={search.confirm === 1} /></PageShell>;
 }
 
 function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
@@ -70,14 +72,11 @@ function LoadedForm({ link, confirm }: { link: LinkParams; confirm: boolean }) {
   const acknowledged = confirm && opened.data?.acknowledged;
   return (
     <div className="space-y-5">
-      {confirm && opened.isPending && <div className="h-11 animate-pulse rounded-lg bg-muted" />}
+      {confirm && opened.isPending && <Loading label="Confirming receipt"><Skeleton className="h-14" /></Loading>}
       {acknowledged && (
-        <section role="status" className="flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
-          <p className="min-w-0 font-semibold">Receipt confirmed — DPH knows you have {data.request.requestNumber}.</p>
-        </section>
+        <Banner tone="success" className="font-semibold">Receipt confirmed. DPH knows you have {data.request.requestNumber}.</Banner>
       )}
-      {confirm && opened.isError && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</p>}
+      {confirm && opened.isError && <Banner tone="error">Your receipt could not be recorded. Try the Confirm receipt button again, or reply to the email.</Banner>}
       <TreatmentForm link={link} request={data.request} baitProducts={data.baitProducts} visits={data.visits} allVisits={data.allVisits} onRefresh={refresh} />
     </div>
   );

@@ -11,9 +11,9 @@ const FILE_NAME = /(?:\.\/|_zite\/immutable\/)([\w.$-]+-[\w-]{8}\.(?:m?js|css|wo
 const STORED_AT = 'x-stored-at';
 /** The stored page opens for this long after the last signed-in visit. */
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
-/** With a weak signal a page load can hang, so the stored page opens after this long. The home page gets longer, because it opens a different page instead. */
+/** With a weak signal a page load can hang, so the stored page opens after this long. The home page would open a different page, so it waits until the network has clearly stopped answering. */
 const LOG_WAIT_MS = 4000;
-const HOME_WAIT_MS = 8000;
+const HOME_WAIT_MS = 30000;
 
 const NEEDS_SIGNAL = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No signal</title>
 <body style="font:16px/1.5 system-ui;margin:2rem auto;max-width:30rem;padding:0 1rem"><h1>This page needs a signal</h1><p>Anything you saved is still on this device.</p><p><a href="${PAGE}">Log activity</a></p>`;
@@ -93,7 +93,9 @@ async function openPage(event, url) {
     if (!usable) return await loading;
     let timer;
     const slow = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('slow')), isLog ? LOG_WAIT_MS : HOME_WAIT_MS); });
-    return await Promise.race([loading, slow]).finally(() => clearTimeout(timer));
+    const response = await Promise.race([loading, slow]).finally(() => clearTimeout(timer));
+    // The stored page can still save activity on the phone while the server is down.
+    return isLog && response.status >= 500 ? stored.page : response;
   } catch {
     if (usable) return isLog ? stored.page : Response.redirect(PAGE);
     return html(stored ? EXPIRED : NEEDS_SIGNAL);

@@ -1,6 +1,5 @@
 import { addDays } from './pestec-timing';
-import { hasValidCoordinates } from './map-filters';
-import { hasRats } from './pest-details';
+import { DEFAULT_MAP_FILTERS, hasValidCoordinates } from './map-filters';
 import { SF_NEIGHBORHOODS } from './sf-neighborhoods';
 import type { MapLayer, MapRange, MapRecord } from './activity-map.types';
 
@@ -18,28 +17,47 @@ export const AREA_MEASURES = ['areas', 'complaints', 'requests'] as const satisf
 export type AreaMeasure = (typeof AREA_MEASURES)[number];
 export const DEFAULT_AREA_MEASURE: AreaMeasure = 'areas';
 
-export const AREA_MEASURE_LABELS: Record<AreaMeasure, { option: string; plural: string; one: string }> = {
-  areas: { option: 'Rat activity', plural: 'rat activity records', one: 'rat activity record' },
+export type AreaMeasureLabels = { option: string; plural: string; one: string };
+const AREA_MEASURE_LABELS: Record<AreaMeasure, AreaMeasureLabels> = {
+  areas: { option: 'Activity', plural: 'activity records', one: 'activity record' },
   complaints: { option: 'Complaints', plural: 'complaints', one: 'complaint' },
   requests: { option: 'Baiting requests', plural: 'baiting requests', one: 'baiting request' },
 };
 
-/**
- * The records an area view counts. Activity counts only when rats or their signs were found, and with a `level` filter,
- * only when the rats were at that level. The filter itself also lets in a matching mosquito level.
- */
-export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure, level = ''): MapRecord[] {
-  return records.filter(record => record.kind === measure
-    && (record.kind !== 'areas' || (!record.noActivityObserved && hasRats(record.pests, record.signsObserved) && (!level || record.activityLevel === level))));
+const PEST_WORDS: Record<string, string> = { Rats: 'rat', Mosquitoes: 'mosquito', Cockroaches: 'cockroach' };
+
+/** What to call the records an area view counts. Activity takes the name of the picked pest. */
+export function areaMeasureLabels(measure: AreaMeasure, pest: string): AreaMeasureLabels {
+  const labels = AREA_MEASURE_LABELS[measure];
+  const word = measure === 'areas' && PEST_WORDS[pest];
+  return word ? { ...labels, plural: `${word} ${labels.plural}`, one: `${word} ${labels.one}` } : labels;
+}
+
+/** The records an area view counts, out of those that match the filters. A visit that found nothing isn't activity. */
+export function recordsForMeasure(records: MapRecord[], measure: AreaMeasure): MapRecord[] {
+  return records.filter(record => record.kind === measure && !(record.kind === 'areas' && record.noActivityObserved));
+}
+
+/** How many days a view opens with. One month is too few records for an area to say much, but plenty of pins. */
+export const defaultRangeFor = (view: MapView): MapRange => (view === 'pins' ? DEFAULT_MAP_FILTERS.range : '90');
+
+/** The range to save in the address. Without one, each view opens with its own, so only a range someone picked is saved. */
+export function rangeForLink({ view, nextView, range, nextRange, inLink }: {
+  view: MapView; nextView: MapView; range: MapRange; nextRange: MapRange; inLink: MapRange | undefined;
+}): MapRange | undefined {
+  if (nextView === view && nextRange === range) return inLink;
+  return nextRange === defaultRangeFor(nextView) ? undefined : nextRange;
 }
 
 /**
  * The first day whose records are all loaded. The map loads only the newest records of each kind, so when a kind was
  * cut off, the oldest day may be part-loaded and days before it are missing. Null when nothing was cut off.
+ * Activity not yet sent loads first, however old it is, so for activity the cut is among what was sent.
  */
-export function completeSince(records: { dateDay: string }[], truncated: boolean): string | null {
+export function completeSince(records: { dateDay: string; state?: string }[], truncated: boolean): string | null {
   if (!truncated) return null;
-  const days = records.map(record => record.dateDay).filter(Boolean).sort();
+  const sent = records.filter(record => record.state === 'sent');
+  const days = (sent.length ? sent : records).map(record => record.dateDay).filter(Boolean).sort();
   return days.length ? addDays(days[0], 1) : null;
 }
 
@@ -185,13 +203,18 @@ export function previousWindow(today: string, range: MapRange): { from: string; 
   return { from: addDays(today, -(2 * days - 1)), to: addDays(today, -days) };
 }
 
-/** Lower bounds of the five color classes for a cell count. Fixed per range so a color keeps its meaning. */
+/**
+ * Lower bounds of the five color classes for a cell count. Fixed per range so a color keeps its meaning.
+ * Set from a year of public 311 cases about rodents and insects (DataSF vw6y-z8j6, "infestation_rodent_insect", 845 cases
+ * to Dec 2026), because the app had no real records yet. Most cells hold one case, and 2 to 10 cells reach the two darkest
+ * colors. `all` had no data to go by. Check them against real records once there are a few months of those.
+ */
 const CELL_BREAKS: Record<MapRange, number[]> = {
-  '30': [1, 2, 3, 5, 8],
-  '90': [1, 3, 6, 11, 21],
-  '180': [1, 4, 9, 17, 31],
-  '365': [1, 6, 16, 31, 61],
-  all: [1, 11, 26, 51, 101],
+  '30': [1, 2, 3, 4, 6],
+  '90': [1, 2, 3, 5, 8],
+  '180': [1, 2, 4, 7, 12],
+  '365': [1, 3, 6, 11, 20],
+  all: [1, 4, 8, 16, 30],
 };
 
 export function cellBreaks(range: MapRange): number[] {
@@ -274,27 +297,38 @@ function weekIndex(today: string, day: string): number {
   return WEEKS - 1 - weeksAgo;
 }
 
+const LEVELS = ['High', 'Moderate', 'Low'] as const;
+
+/** The level a record counts under: the picked one, else the picked pest's own, else the worse of its rats and mosquitoes. */
+function levelOf(record: MapRecord, pest: string, level: string): keyof LevelCounts | undefined {
+  if (!('activityLevel' in record)) return undefined;
+  const mosquitoes = record.kind === 'areas' ? record.mosquitoLevel : '';
+  const found = level ? [level] : pest === 'Mosquitoes' ? [mosquitoes] : pest === 'Rats' ? [record.activityLevel] : [record.activityLevel, mosquitoes];
+  return LEVELS.find(item => found.includes(item));
+}
+
 /**
  * Counts records by grid cell or neighborhood for the range and the window before it.
- * `records` should already match the sign, level and technician filters, for all dates.
+ * `records` should already match the pest, level and technician filters, for all dates.
  */
 export function summarizeAreas(
   records: MapRecord[],
-  options: { today: string; range: MapRange; by: 'grid' | 'neighborhoods' },
+  options: { today: string; range: MapRange; by: 'grid' | 'neighborhoods'; pest?: string; level?: string },
 ): AreaSummary[] {
-  const { today, range, by } = options;
+  const { today, range, by, pest = '', level = '' } = options;
   const days = rangeDays(range);
   const from = days ? addDays(today, -(days - 1)) : null;
   const before = previousWindow(today, range);
   const weeksFrom = addDays(today, -(WEEKS * 7 - 1));
-  const byKey = new Map<string, AreaSummary & { places: Map<string, number>; streets: Map<string, number> }>();
+  type Counts = Map<string, number>;
+  const byKey = new Map<string, AreaSummary & { places: Counts; streets: Counts; placesBefore: Counts; streetsBefore: Counts }>();
 
   const entry = (key: string, center: { lat: number; lng: number }) => {
     let found = byKey.get(key);
     if (!found) {
       found = {
         key, name: key, neighborhood: '', now: 0, before: 0, levels: { Low: 0, Moderate: 0, High: 0 }, weeks: Array(WEEKS).fill(0), center,
-        places: new Map(), streets: new Map(),
+        places: new Map(), streets: new Map(), placesBefore: new Map(), streetsBefore: new Map(),
       };
       byKey.set(key, found);
     }
@@ -321,29 +355,30 @@ export function summarizeAreas(
     }
     if (isNow) {
       item.now += 1;
-      if ('activityLevel' in record && (record.activityLevel === 'Low' || record.activityLevel === 'Moderate' || record.activityLevel === 'High')) {
-        item.levels[record.activityLevel] += 1;
-      }
-      if (place) item.places.set(place, (item.places.get(place) ?? 0) + 1);
-      const street = 'crossStreet' in record ? record.crossStreet.trim() : '';
-      if (street) item.streets.set(street, (item.streets.get(street) ?? 0) + 1);
+      const found = levelOf(record, pest, level);
+      if (found) item.levels[found] += 1;
     }
+    // The name comes from this period. One with records only in the period before is named by those.
+    const [places, streets] = isNow ? [item.places, item.streets] : isBefore ? [item.placesBefore, item.streetsBefore] : [];
+    if (places && place) places.set(place, (places.get(place) ?? 0) + 1);
+    const street = 'crossStreet' in record ? record.crossStreet.trim() : '';
+    if (streets && street) streets.set(street, (streets.get(street) ?? 0) + 1);
     if (isBefore) item.before += 1;
     if (inWeeks) item.weeks[weekIndex(today, day)] += 1;
   }
 
   const results: AreaSummary[] = [];
   const most = (counts: Map<string, number>) => [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? '';
-  for (const { places, streets, ...item } of byKey.values()) {
+  for (const { places, streets, placesBefore, streetsBefore, ...item } of byKey.values()) {
     if (!item.now && !item.before) continue;
-    item.neighborhood = by === 'neighborhoods' ? item.key : most(places);
+    item.neighborhood = by === 'neighborhoods' ? item.key : most(item.now ? places : placesBefore);
     if (by === 'neighborhoods') {
       const shape = NEIGHBORHOODS.find(n => n.name === item.key);
       item.squareMiles = shape?.squareMiles ?? 0;
       item.rate = item.squareMiles ? item.now / item.squareMiles : 0;
       item.center = shape ? { lat: (shape.box.south + shape.box.north) / 2, lng: (shape.box.west + shape.box.east) / 2 } : item.center;
     } else {
-      const street = most(streets);
+      const street = most(item.now ? streets : streetsBefore);
       item.name = street ? `Near ${street}` : item.neighborhood ? `Part of ${item.neighborhood}` : 'Grid cell';
     }
     results.push(item);
@@ -351,8 +386,8 @@ export function summarizeAreas(
   return results.sort((a, b) => (b.rate ?? b.now) - (a.rate ?? a.now) || b.now - a.now || a.key.localeCompare(b.key));
 }
 
-/** Cells at the top two color classes for the range. */
-export function busyCellCount(summaries: AreaSummary[], range: MapRange): number {
+/** Cells at the top two color classes for the range, busiest first. */
+export function busyCells(summaries: AreaSummary[], range: MapRange): AreaSummary[] {
   const threshold = cellBreaks(range)[3];
-  return summaries.filter(s => s.now >= threshold).length;
+  return summaries.filter(s => s.now >= threshold).sort((a, b) => b.now - a.now || a.key.localeCompare(b.key));
 }

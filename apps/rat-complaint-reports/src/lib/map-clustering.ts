@@ -51,6 +51,8 @@ export type MapRenderNode = (
       /** The pest this pin pictures and counts. Null is everything else. */
       pest: PinPest | null;
       stackCount: number;
+      /** The middle of its own reports. A badge is drawn somewhere else, on the marker it would cover. */
+      center: { latitude: number; longitude: number };
       bounds: MapBounds;
       items: MapRecord[];
     }
@@ -267,11 +269,14 @@ export function opensAsList({ bounds }: { bounds: MapBounds }, zoom: number): bo
     || (Math.abs(bounds.north - bounds.south) < 0.00002 && Math.abs(bounds.east - bounds.west) < 0.00002);
 }
 
+/** What tapping a cluster lists, at the place its reports are. Directions and "Request baiting here" start from there. */
+export function listOf({ id, center, items }: Extract<MapRenderNode, { type: 'cluster' }>): GpsStack {
+  return { id, key: coordinateKey(center.latitude, center.longitude), ...center, items };
+}
+
 function groupToNode(group: Part[], pest: PinPest | null, id: string): MapRenderNode {
   if (group.length === 1) return partToNode(group[0], pest);
 
-  let latSum = 0;
-  let lngSum = 0;
   let totalCount = 0;
   let north = -90;
   let south = 90;
@@ -280,10 +285,7 @@ function groupToNode(group: Part[], pest: PinPest | null, id: string): MapRender
   const items: MapRecord[] = [];
 
   for (const { stack, items: counted } of group) {
-    const weight = counted.length;
-    latSum += stack.latitude * weight;
-    lngSum += stack.longitude * weight;
-    totalCount += weight;
+    totalCount += counted.length;
     if (stack.latitude > north) north = stack.latitude;
     if (stack.latitude < south) south = stack.latitude;
     if (stack.longitude > east) east = stack.longitude;
@@ -291,11 +293,12 @@ function groupToNode(group: Part[], pest: PinPest | null, id: string): MapRender
     items.push(...counted);
   }
 
+  const center = centerOf(group);
   return {
     type: 'cluster',
     id,
-    latitude: latSum / totalCount,
-    longitude: lngSum / totalCount,
+    ...center,
+    center,
     count: totalCount,
     pest,
     stackCount: group.length,

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  AlertTriangle,
   ArrowRight,
   Camera,
   CheckCircle2,
@@ -10,7 +9,6 @@ import {
   CopyX,
   ExternalLink,
   FileText,
-  Loader2,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -20,6 +18,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
+import { FilterChip } from '@project/components/ui/filter-chip';
+import { Banner } from '@project/components/ui/banner';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { DatePicker } from '@project/components/ui/date-picker';
@@ -27,7 +27,11 @@ import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Progress } from '@project/components/ui/progress';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import { checkExistingComplaintIds } from '../lib/batch-intake.functions';
+import { generateSubmissionKey } from '../lib/offline-queue';
+import type { BadgeTone } from '../lib/status';
 import {
   ACCEPTED_BATCH_ACCEPT_ATTR,
   BATCH_COMPLAINT_TYPES,
@@ -39,8 +43,11 @@ import {
   createQueuedBatchItem,
   draftFieldsFromParsedPdf,
   isValidComplaintId,
+  nextToCheck,
+  uploadFileName,
   normalizeComplaintIdKey,
   reclassifyBatchQueue,
+  restoreSkippedItem,
   summarizeBatchQueue,
   validateBatchFiles,
   type BatchDraftFields,
@@ -49,11 +56,11 @@ import {
   type ExistingComplaintMatch,
 } from '../lib/batch-pdf-intake';
 import { parseComplaintPdf } from '../lib/complaint-parser.functions';
-import { redactComplaintImage, redactComplaintPdfWithPreview } from '../lib/redactComplaintPdf';
+import { buildCoveredFile, releasePrepared, type PreparedFile } from '../lib/redactComplaintPdf';
 import { createComplaint } from '../lib/reports.functions';
 import type { TeamMember } from '../lib/reports.types';
+import { RedactionCheck, type FileCheck } from './RedactionCheck';
 
-const PARSE_CONCURRENCY = 2;
 const DUPLICATE_CHECK_CHUNK_SIZE = 100;
 
 type QueueFilter = 'all' | 'ready' | 'needs_review' | 'duplicate' | 'error' | 'done';
@@ -85,31 +92,23 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function statusBadgeClass(status: BatchQueueStatus): string {
+// A pill only where the file needs someone: it failed, looks like a duplicate, or has to be checked.
+function statusTone(status: BatchQueueStatus): BadgeTone {
   switch (status) {
-    case 'ready':
-      return 'border-transparent bg-primary/10 text-primary shadow-none';
-    case 'created':
-      return 'border-transparent bg-success-soft text-success shadow-none';
-    case 'duplicate':
-      return 'border-transparent bg-secondary text-secondary-foreground shadow-none';
-    case 'needs_review':
-      return 'border-transparent bg-accent text-accent-foreground shadow-none';
     case 'error':
-      return 'border-transparent bg-destructive-soft text-destructive shadow-none';
+      return 'danger';
+    case 'duplicate':
+    case 'needs_review':
+      return 'caution';
+    case 'ready':
     case 'reviewing':
-      return 'border-transparent bg-secondary text-secondary-foreground shadow-none';
+      return 'plain';
+    case 'created':
     case 'queued':
     case 'skipped':
     default:
-      return 'border-transparent bg-muted text-muted-foreground shadow-none';
+      return 'quiet';
   }
-}
-
-function redactedUploadFilename(originalName: string, kind: 'pdf' | 'image'): string {
-  if (kind === 'pdf') return originalName;
-  const stem = originalName.replace(/\.[^.]+$/, '');
-  return `${stem || 'complaint-scan'}-redacted.jpg`;
 }
 
 function pickNextActionableId(items: readonly BatchQueueItem[], afterId?: string): string | null {
@@ -117,7 +116,8 @@ function pickNextActionableId(items: readonly BatchQueueItem[], afterId?: string
     item.status === 'ready'
     || item.status === 'needs_review'
     || item.status === 'error'
-    || item.status === 'duplicate';
+    || item.status === 'duplicate'
+    || item.status === 'queued';
 
   if (afterId) {
     const startIdx = items.findIndex(item => item.id === afterId);
@@ -135,6 +135,7 @@ export function BatchPdfIntakeQueue({
   initialFiles,
   onInitialFilesConsumed,
   onComplaintsCreated,
+  onUnfinished,
   onBack,
 }: {
   staff: TeamMember[];
@@ -142,8 +143,10 @@ export function BatchPdfIntakeQueue({
   initialFiles?: File[] | null;
   onInitialFilesConsumed?: () => void;
   onComplaintsCreated?: (count: number) => void;
+  /** Told whenever that changes, so leaving by the menu can ask first. Pass a stable function. */
+  onUnfinished?: (unfinished: boolean) => void;
   /** `unfinished` is true while any file is still neither created nor skipped. */
-  onBack: (unfinished: boolean) => void;
+  onBack: () => void;
 }) {
   const { upload } = useUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -151,6 +154,8 @@ export function BatchPdfIntakeQueue({
 
   const [items, setItems] = useState<BatchQueueItem[]>([]);
   const itemsRef = useRef<BatchQueueItem[]>([]);
+  /** Files not uploaded yet. The uncovered pages live only here, in this tab. */
+  const checksRef = useRef(new Map<string, FileCheck>());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [existingInApp, setExistingInApp] = useState<Record<string, ExistingComplaintMatch>>({});
   const existingInAppRef = useRef<Record<string, ExistingComplaintMatch>>({});
@@ -181,12 +186,28 @@ export function BatchPdfIntakeQueue({
 
   // Revoke any local object URLs on unmount to avoid leaking memory for large batches.
   useEffect(() => {
+    const checks = checksRef.current;
     return () => {
+      for (const check of checks.values()) { check.closed = true; releasePrepared(check.prepared); }
       for (const item of itemsRef.current) {
         if (item.redactedBlobUrl) URL.revokeObjectURL(item.redactedBlobUrl);
       }
     };
   }, []);
+
+  // Files not saved yet live only in this tab, so the browser asks before a reload or close loses them.
+  const unfinished = items.some(item => item.status !== 'created' && item.status !== 'skipped');
+  useEffect(() => {
+    if (!unfinished) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unfinished]);
+
+  useEffect(() => {
+    onUnfinished?.(unfinished);
+    return () => onUnfinished?.(false);
+  }, [unfinished, onUnfinished]);
 
   const runDuplicateLookup = async (rawIds: string[]): Promise<Record<string, ExistingComplaintMatch>> => {
     const unique = Array.from(new Set(rawIds.map(id => id.trim()).filter(Boolean)));
@@ -211,65 +232,46 @@ export function BatchPdfIntakeQueue({
     }
   };
 
-  const processSingleFile = async (itemId: string, file: File, kind: 'pdf' | 'image') => {
-    updateItems(current =>
-      current.map(item => (item.id === itemId ? { ...item, status: 'reviewing', errorMessage: null } : item)),
-    );
+  /** Uploads a file staff have checked, then reads it. `prepared` is what they saw on screen. */
+  const uploadChecked = async (itemId: string, prepared: PreparedFile) => {
+    const check = checksRef.current.get(itemId);
+    if (!check) return;
+    const uploadName = uploadFileName(check.kind);
+    // Off the check screen first, so nobody can edit, skip or send it again while it uploads.
+    updateItems(current => current.map(item => (item.id === itemId ? { ...item, status: 'reviewing', errorMessage: null } : item)));
+    const next = nextToCheck(itemsRef.current, itemId);
+    if (next) setActiveId(next);
+    setProcessingCount(count => count + 1);
+    try { await uploadAndRead(itemId, prepared, uploadName); } finally { setProcessingCount(count => Math.max(0, count - 1)); }
+  };
 
-    let previewDataUrl: string | null = null;
-    let redactedBlobUrl: string | null = null;
-    let redactedBlob: Blob;
-
-    try {
-      const redacted = kind === 'pdf'
-        ? await redactComplaintPdfWithPreview(file)
-        : await redactComplaintImage(file);
-      redactedBlob = redacted.blob;
-      previewDataUrl = redacted.previewDataUrl;
-      redactedBlobUrl = URL.createObjectURL(redacted.blob);
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'This file could not be safely redacted on your device. It was not uploaded.';
-      updateItems(current =>
-        current.map(item =>
-          item.id === itemId
-            ? {
-                ...item,
-                status: 'error',
-                errorMessage: message,
-              }
-            : item,
-        ),
-      );
-      return;
-    }
-
-    const uploadName = redactedUploadFilename(file.name, kind);
+  const uploadAndRead = async (itemId: string, prepared: PreparedFile, uploadName: string) => {
+    let previewDataUrl: string;
+    let redactedBlobUrl: string;
     let redactedAttachment: { url: string; filename: string };
     try {
-      const saved = await upload(redactedBlob, uploadName);
+      const covered = await buildCoveredFile(prepared);
+      const saved = await upload(covered.blob, uploadName);
+      previewDataUrl = covered.previewDataUrl;
+      redactedBlobUrl = URL.createObjectURL(covered.blob);
       redactedAttachment = { url: saved.url, filename: uploadName };
     } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'The redacted file could not be uploaded. Try again or enter this complaint manually.';
-      updateItems(current =>
-        current.map(item =>
-          item.id === itemId
-            ? {
-                ...item,
-                status: 'error',
-                previewDataUrl,
-                redactedBlobUrl,
-                errorMessage: message,
-              }
-            : item,
-        ),
-      );
+      // Back to its check, boxes and all, so staff can try again.
+      const message = error instanceof Error ? error.message : 'The file could not be uploaded. Try again.';
+      updateItems(current => current.map(item => (item.id === itemId ? { ...item, status: 'queued', errorMessage: message } : item)));
       return;
     }
+    checksRef.current.delete(itemId);
+    releasePrepared(prepared);
+    await readUploaded(itemId, redactedAttachment, previewDataUrl, redactedBlobUrl);
+  };
 
+  const failCheck = (itemId: string, message: string) => {
+    checksRef.current.delete(itemId);
+    updateItems(current => current.map(item => (item.id === itemId ? { ...item, status: 'error', errorMessage: message } : item)));
+  };
+
+  const readUploaded = async (itemId: string, redactedAttachment: { url: string; filename: string }, previewDataUrl: string, redactedBlobUrl: string) => {
     try {
       const parsed = await parseComplaintPdf({ data: { url: redactedAttachment.url } });
       const { draftFields, matchedInspectorId, extractedFieldCount, parsedDatedNotes } = draftFieldsFromParsedPdf(
@@ -294,7 +296,7 @@ export function BatchPdfIntakeQueue({
             extractedFieldCount,
             matchedInspectorId,
             draftFields,
-            parsedDatedNotes,
+            parsedDatedNotes: parsedDatedNotes.map(entry => ({ ...entry, key: generateSubmissionKey() })),
             previewDataUrl,
             redactedBlobUrl,
             redactedAttachment,
@@ -324,7 +326,7 @@ export function BatchPdfIntakeQueue({
     }
   };
 
-  const enqueueFiles = async (incomingFiles: File[]) => {
+  const enqueueFiles = (incomingFiles: File[]) => {
     if (!incomingFiles.length) return;
     const { accepted, rejected } = validateBatchFiles(incomingFiles, itemsRef.current.length);
 
@@ -349,42 +351,15 @@ export function BatchPdfIntakeQueue({
       }),
     }));
 
+    for (const { item, file, kind } of queuedEntries) checksRef.current.set(item.id, { file, kind, prepared: null, seen: new Set() });
     updateItems(current => [...current, ...queuedEntries.map(entry => entry.item)]);
     setActiveId(current => current ?? queuedEntries[0]?.item.id ?? null);
-    setProcessingCount(count => count + queuedEntries.length);
-
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < queuedEntries.length) {
-        const currentIndex = cursor;
-        cursor += 1;
-        const entry = queuedEntries[currentIndex];
-        if (!entry) break;
-        try {
-          await processSingleFile(entry.item.id, entry.file, entry.kind);
-        } finally {
-          setProcessingCount(count => Math.max(0, count - 1));
-        }
-      }
-    };
-
-    const workerCount = Math.min(PARSE_CONCURRENCY, queuedEntries.length);
-    await Promise.all(Array.from({ length: workerCount }, () => worker()));
-
-    // Final duplicate sweep across all parsed Complaint IDs in this queue.
-    const allParsedIds = itemsRef.current
-      .filter(item => item.status !== 'created' && item.status !== 'skipped')
-      .map(item => item.draftFields.complaintId.trim())
-      .filter(Boolean);
-    if (allParsedIds.length > 0) {
-      await runDuplicateLookup(allParsedIds);
-    }
   };
 
   useEffect(() => {
     if (initialFiles && initialFiles.length > 0 && consumedInitialRef.current !== initialFiles) {
       consumedInitialRef.current = initialFiles;
-      void enqueueFiles(initialFiles);
+      enqueueFiles(initialFiles);
       onInitialFilesConsumed?.();
     }
   }, [initialFiles]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -451,7 +426,7 @@ export function BatchPdfIntakeQueue({
         const defaultDate = item.draftFields.dateReceived || todaySfIso();
         return {
           ...item,
-          parsedDatedNotes: [...item.parsedDatedNotes, { noteDate: defaultDate, note: '' }],
+          parsedDatedNotes: [...item.parsedDatedNotes, { key: generateSubmissionKey(), noteDate: defaultDate, note: '' }],
         };
       }),
     );
@@ -474,10 +449,7 @@ export function BatchPdfIntakeQueue({
       const updated = current.map(item => {
         if (item.id !== itemId) return item;
         if (item.status === 'created') return item;
-        return {
-          ...item,
-          status: skipped ? ('skipped' as const) : ('needs_review' as const),
-        };
+        return skipped ? { ...item, status: 'skipped' as const } : restoreSkippedItem(item, checksRef.current.has(item.id));
       });
       return reclassifyBatchQueue(updated, existingInAppRef.current);
     });
@@ -580,7 +552,20 @@ export function BatchPdfIntakeQueue({
     }
   };
 
+  /**
+   * The date boxes keep text they can't read, so the date behind them is not the one on screen. Checked before saving,
+   * and before anything that takes a box off the page, because its text and message would go with it.
+   */
+  const stoppedByBadDate = (within = '[data-batch-date]') => {
+    const box = document.querySelector<HTMLInputElement>(`${within} input:invalid`);
+    if (!box) return false;
+    toast.error(box.validationMessage);
+    box.focus();
+    return true;
+  };
+
   const handleCreateSingle = async (item: BatchQueueItem) => {
+    if (stoppedByBadDate()) return;
     const check = classifyParsedPdfItem({
       draftFields: item.draftFields,
       parseFailed: false,
@@ -614,6 +599,7 @@ export function BatchPdfIntakeQueue({
   };
 
   const handleCreateAllReady = async () => {
+    if (stoppedByBadDate()) return;
     const initialReady = itemsRef.current.filter(item => item.status === 'ready');
     if (!initialReady.length) return;
 
@@ -673,7 +659,8 @@ export function BatchPdfIntakeQueue({
     }
 
     const nextId = pickNextActionableId(itemsRef.current);
-    if (nextId) setActiveId(nextId);
+    // Don't pull staff out of a file they are checking.
+    if (nextId) setActiveId(current => (itemsRef.current.some(item => item.id === current && item.status === 'queued') ? current : nextId));
   };
 
   const handleCheckActiveIdBlur = () => {
@@ -687,7 +674,6 @@ export function BatchPdfIntakeQueue({
 
   const isBusy = Boolean(bulkProgress?.running);
   const canAddMore = items.length < MAX_BATCH_FILES;
-  const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm';
 
   return (
     <div className="space-y-6">
@@ -697,12 +683,12 @@ export function BatchPdfIntakeQueue({
           <div className="max-w-2xl space-y-1.5">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <h2 className="text-lg font-semibold text-foreground">Batch PDF and camera scan intake</h2>
+              <h2 className="font-headline text-headline-sm">Batch PDF and camera scan intake</h2>
             </div>
             <p className="text-sm text-muted-foreground">
-              Upload up to {MAX_BATCH_FILES} EH Complaint Form PDFs or phone camera photos (20 MB each). Complainant
-              contact fields are masked on your device before upload. For paper photos, fold or cover complainant
-              details before snapping.
+              Upload up to {MAX_BATCH_FILES} EH Complaint Form PDFs or phone camera photos (20 MB each). The app
+              covers the complainant’s details on your device, and you check every page before it uploads. For paper
+              photos, cover those details before you take the picture.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -731,27 +717,27 @@ export function BatchPdfIntakeQueue({
         <input
           ref={fileInputRef}
           type="file"
-          className="sr-only"
+          className="hidden"
           accept={ACCEPTED_BATCH_ACCEPT_ATTR}
           multiple
           disabled={!canAddMore || isBusy}
           onChange={event => {
             const list = event.target.files ? Array.from(event.target.files) : [];
             event.currentTarget.value = '';
-            void enqueueFiles(list);
+            enqueueFiles(list);
           }}
         />
         <input
           ref={cameraInputRef}
           type="file"
-          className="sr-only"
+          className="hidden"
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
           disabled={!canAddMore || isBusy}
           onChange={event => {
             const list = event.target.files ? Array.from(event.target.files) : [];
             event.currentTarget.value = '';
-            void enqueueFiles(list);
+            enqueueFiles(list);
           }}
         />
 
@@ -766,7 +752,7 @@ export function BatchPdfIntakeQueue({
             setIsDragging(false);
             if (!canAddMore || isBusy) return;
             const dropped = Array.from(event.dataTransfer.files ?? []);
-            void enqueueFiles(dropped);
+            enqueueFiles(dropped);
           }}
           className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-6 text-center transition-colors ${
             isDragging ? 'border-primary bg-secondary' : 'border-input bg-background'
@@ -779,15 +765,15 @@ export function BatchPdfIntakeQueue({
               : `Batch limit reached (${MAX_BATCH_FILES} files)`}
           </p>
           <p className="text-xs text-muted-foreground">
-            PDF, JPG, PNG, or WebP · Up to 20 MB each · {items.length} of {MAX_BATCH_FILES} queued
+            PDF, JPG, PNG, or WebP · Up to 20 MB each · {items.length} of {MAX_BATCH_FILES} added
           </p>
         </div>
 
         {(processingCount > 0 || checkingDuplicates) && (
           <p aria-live="polite" className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />
+            <Spinner className="text-primary" />
             {processingCount > 0
-              ? `Redacting on device and reading ${processingCount} file${processingCount === 1 ? '' : 's'}. Keep this tab open.`
+              ? `Uploading and reading ${processingCount} file${processingCount === 1 ? '' : 's'}. Keep this tab open.`
               : 'Checking Complaint IDs against existing records...'}
           </p>
         )}
@@ -806,7 +792,8 @@ export function BatchPdfIntakeQueue({
                 {summary.needsReview > 0 ? ` · ${summary.needsReview} needs review` : ''}
                 {summary.duplicate > 0 ? ` · ${summary.duplicate} duplicate` : ''}
                 {summary.error > 0 ? ` · ${summary.error} couldn't read` : ''}
-                {summary.reviewing + summary.queued > 0 ? ` · ${summary.reviewing + summary.queued} processing` : ''}
+                {summary.queued > 0 ? ` · ${summary.queued} to check before upload` : ''}
+                {summary.reviewing > 0 ? ` · ${summary.reviewing} uploading` : ''}
               </p>
             </div>
 
@@ -831,7 +818,7 @@ export function BatchPdfIntakeQueue({
               >
                 {bulkProgress?.running ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Spinner />
                     Creating {bulkProgress.completed} of {bulkProgress.total}...
                   </>
                 ) : (
@@ -854,7 +841,7 @@ export function BatchPdfIntakeQueue({
                 </span>
                 <span>{Math.round((bulkProgress.completed / Math.max(1, bulkProgress.total)) * 100)}%</span>
               </div>
-              <Progress value={(bulkProgress.completed / Math.max(1, bulkProgress.total)) * 100} />
+              <Progress aria-label="Complaints created" value={(bulkProgress.completed / Math.max(1, bulkProgress.total)) * 100} />
             </div>
           )}
         </section>
@@ -866,8 +853,8 @@ export function BatchPdfIntakeQueue({
           {/* Queue sidebar */}
           <aside className="flex flex-col rounded-lg border bg-card shadow-sm">
             <div className="border-b p-3 sm:p-4">
-              <h3 className="text-base font-semibold text-foreground">Review queue</h3>
-              <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Filter review queue">
+              <h3 className="font-label text-label-lg font-semibold">Files in this batch</h3>
+              <div className="mt-md flex flex-wrap gap-sm" role="group" aria-label="Filter files in this batch">
                 {(
                   [
                     { key: 'all', label: `All (${summary.total})` },
@@ -878,18 +865,7 @@ export function BatchPdfIntakeQueue({
                     { key: 'done', label: `Done (${summary.created + summary.skipped})` },
                   ] as const
                 ).map(tab => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setFilter(tab.key)}
-                    className={`min-h-9 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                      filter === tab.key
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
+                  <FilterChip key={tab.key} on={filter === tab.key} onClick={() => setFilter(tab.key)}>{tab.label}</FilterChip>
                 ))}
               </div>
             </div>
@@ -905,7 +881,7 @@ export function BatchPdfIntakeQueue({
                       <button
                         type="button"
                         aria-current={isActive ? 'true' : undefined}
-                        onClick={() => setActiveId(item.id)}
+                        onClick={() => { if (isActive || !stoppedByBadDate()) setActiveId(item.id); }}
                         className={`flex min-h-16 w-full flex-col gap-1.5 px-3.5 py-3 text-left transition-colors ${
                           isActive ? 'bg-secondary' : 'bg-card hover:bg-muted/50'
                         }`}
@@ -919,9 +895,9 @@ export function BatchPdfIntakeQueue({
                             )}
                             <span className="truncate text-sm font-medium text-foreground">{item.fileName}</span>
                           </span>
-                          <Badge className={`shrink-0 ${statusBadgeClass(item.status)}`}>
+                          <Badge tone={statusTone(item.status)} className="shrink-0">
                             {item.status === 'reviewing' && (
-                              <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
+                              <Spinner />
                             )}
                             {batchStatusLabel(item)}
                           </Badge>
@@ -949,8 +925,8 @@ export function BatchPdfIntakeQueue({
               <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-lg font-semibold text-foreground">{activeItem.fileName}</h3>
-                    <Badge className={statusBadgeClass(activeItem.status)}>{batchStatusLabel(activeItem)}</Badge>
+                    <h3 className="truncate font-label text-label-lg font-semibold">{activeItem.fileName}</h3>
+                    <Badge tone={statusTone(activeItem.status)}>{batchStatusLabel(activeItem)}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {activeItem.fileKind === 'pdf' ? 'PDF form' : 'Camera scan'} · {formatBytes(activeItem.fileSizeBytes)}
@@ -971,7 +947,7 @@ export function BatchPdfIntakeQueue({
                       <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
                       Restore to review
                     </Button>
-                  ) : activeItem.status !== 'created' && activeItem.status !== 'reviewing' && activeItem.status !== 'queued' ? (
+                  ) : activeItem.status !== 'created' && activeItem.status !== 'reviewing' ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -988,92 +964,68 @@ export function BatchPdfIntakeQueue({
 
               {/* Contextual status banners */}
               {activeItem.status === 'created' && activeItem.createdRecordId && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-success-soft p-3.5 text-sm text-success">
-                  <p className="flex items-center gap-2 font-medium">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Complaint {activeItem.createdComplaintId} created
-                    {activeItem.notesCreatedCount > 0
-                      ? ` with ${activeItem.notesCreatedCount} dated note${activeItem.notesCreatedCount === 1 ? '' : 's'}`
-                      : ''}
-                    .
-                  </p>
-                  <Link
-                    to="/complaints/$id"
-                    params={{ id: activeItem.createdRecordId }}
-                    className="inline-flex min-h-11 items-center gap-1 font-medium text-link underline underline-offset-2 sm:min-h-0"
-                  >
-                    Open complaint
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
+                <Banner
+                  tone="success"
+                  className="font-medium"
+                  action={<Button asChild variant="outline"><Link to="/complaints/$id" params={{ id: activeItem.createdRecordId }}>Open complaint<ArrowRight aria-hidden="true" /></Link></Button>}
+                >
+                  Complaint {activeItem.createdComplaintId} created
+                  {activeItem.notesCreatedCount > 0
+                    ? ` with ${activeItem.notesCreatedCount} dated note${activeItem.notesCreatedCount === 1 ? '' : 's'}`
+                    : ''}
+                  .
+                </Banner>
               )}
 
               {activeItem.status === 'duplicate' && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-secondary p-3.5 text-sm text-secondary-foreground">
-                  <p className="flex items-start gap-2 font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      {activeItem.duplicateSource === 'batch'
-                        ? `Complaint ID ${activeItem.duplicateComplaintId} already appears earlier in this queue. Skip this duplicate or update the ID.`
-                        : `Complaint ID ${activeItem.duplicateComplaintId} is already in the app. Skip this file or enter a different Complaint ID.`}
-                    </span>
-                  </p>
-                  {activeItem.duplicateRecordId && (
-                    <Link
-                      to="/complaints/$id"
-                      params={{ id: activeItem.duplicateRecordId }}
-                      className="inline-flex min-h-11 items-center gap-1 font-medium text-link underline underline-offset-2 sm:min-h-0"
-                    >
-                      View existing
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
+                <Banner
+                  announce="now"
+                  className="font-medium"
+                  action={activeItem.duplicateRecordId && <Button asChild variant="outline"><Link to="/complaints/$id" params={{ id: activeItem.duplicateRecordId }}>View existing<ExternalLink aria-hidden="true" /></Link></Button>}
+                >
+                  {activeItem.duplicateSource === 'batch'
+                    ? `Complaint ID ${activeItem.duplicateComplaintId} already appears earlier in this batch. Skip this duplicate or update the ID.`
+                    : `Complaint ID ${activeItem.duplicateComplaintId} is already in the app. Skip this file or enter a different Complaint ID.`}
+                </Banner>
               )}
 
               {activeItem.status === 'error' && (
-                <div role="alert" className="rounded-md bg-destructive-soft p-3.5 text-sm text-destructive">
-                  <p className="flex items-start gap-2 font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{activeItem.errorMessage || 'Could not read this file automatically.'}</span>
-                  </p>
+                <Banner tone="error" title={activeItem.errorMessage || 'Could not read this file automatically.'}>
                   {activeItem.redactedAttachment && (
-                    <p className="mt-1 pl-6 text-xs">
+                    <p>
                       The redacted document is attached below. Enter the 4 required fields to create this complaint, or skip this file.
                     </p>
                   )}
-                </div>
+                </Banner>
               )}
 
               {activeItem.status === 'needs_review' && activeItem.missingRequired.length > 0 && (
-                <div role="status" className="rounded-md bg-warning p-3.5 text-sm text-warning-foreground">
-                  <p className="flex items-start gap-2 font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Missing required fields: {activeItem.missingRequired.join(', ')}.</span>
-                  </p>
+                <Banner title={<>Missing required fields: {activeItem.missingRequired.join(', ')}.</>}>
                   {activeItem.draftFields.parsedInspectorName && !activeItem.draftFields.assignedInspectorId && (
-                    <p className="mt-1 pl-6 text-xs">
+                    <p>
                       Form listed inspector &ldquo;{activeItem.draftFields.parsedInspectorName}&rdquo;, which did not match a signed-up account. Pick the inspector below.
                     </p>
                   )}
-                </div>
+                </Banner>
               )}
 
               {activeItem.errorMessage && activeItem.status !== 'error' && (
-                <div role="alert" className="rounded-md bg-destructive-soft p-3 text-sm text-destructive">
-                  {activeItem.errorMessage}
-                </div>
+                <Banner tone="error">{activeItem.errorMessage}</Banner>
               )}
 
               {/* Side-by-side preview + editable form */}
-              {activeItem.status === 'queued' || activeItem.status === 'reviewing' ? (
+              {activeItem.status === 'queued' && checksRef.current.has(activeItem.id) ? (
+                <RedactionCheck
+                  key={activeItem.id}
+                  check={checksRef.current.get(activeItem.id)!}
+                  fileName={activeItem.fileName}
+                  onApprove={prepared => uploadChecked(activeItem.id, prepared)}
+                  onFailed={message => failCheck(activeItem.id, message)}
+                />
+              ) : activeItem.status === 'reviewing' ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-md border bg-muted/40 p-8 text-center">
-                  <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-                  <p className="text-sm font-medium text-foreground">
-                    {activeItem.status === 'queued'
-                      ? 'Waiting in queue for on-device redaction...'
-                      : 'Masking complainant fields on device and extracting form data...'}
-                  </p>
+                  <Spinner className="size-6 text-primary" />
+                  <p className="text-sm font-medium text-foreground">Uploading and reading the form...</p>
                 </div>
               ) : (
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -1110,7 +1062,7 @@ export function BatchPdfIntakeQueue({
                         <FileText className="h-6 w-6" aria-hidden="true" />
                         <p className="font-medium text-foreground">No preview available</p>
                         <p className="max-w-xs text-xs">
-                          Because on-device redaction did not complete, the original file was not uploaded.
+                          This file couldn’t be opened on your device, so it was not uploaded.
                         </p>
                       </div>
                     )}
@@ -1123,7 +1075,7 @@ export function BatchPdfIntakeQueue({
                       className="space-y-4"
                     >
                       <div className="space-y-3">
-                        <h4 className="text-sm font-semibold text-foreground">Required fields</h4>
+                        <h4 className="font-label text-label-md font-semibold">Required fields</h4>
 
                         {/* Complaint ID */}
                         <div className="space-y-1.5">
@@ -1173,11 +1125,10 @@ export function BatchPdfIntakeQueue({
                         {/* Assigned Inspector */}
                         <div className="space-y-1.5">
                           <Label htmlFor="batch-inspector">Assigned inspector *</Label>
-                          <select
+                          <NativeSelect
                             id="batch-inspector"
                             value={activeItem.draftFields.assignedInspectorId}
                             onChange={event => updateDraftField(activeItem.id, 'assignedInspectorId', event.target.value)}
-                            className={selectClass}
                           >
                             <option value="">Select assigned inspector</option>
                             {inspectorOptions.map(member => (
@@ -1186,7 +1137,7 @@ export function BatchPdfIntakeQueue({
                                 {member.id === currentUser.id ? ' (Me)' : ''}
                               </option>
                             ))}
-                          </select>
+                          </NativeSelect>
                           {activeItem.draftFields.parsedInspectorName && !activeItem.draftFields.assignedInspectorId && (
                             <p className="text-xs text-warning-foreground">
                               Parsed from form: &ldquo;{activeItem.draftFields.parsedInspectorName}&rdquo; (no matching account).
@@ -1218,7 +1169,7 @@ export function BatchPdfIntakeQueue({
                       <div className="rounded-md border bg-background p-3.5">
                         <button
                           type="button"
-                          onClick={() => setShowOptionalFields(open => !open)}
+                          onClick={() => { if (!showOptionalFields || !stoppedByBadDate('[data-optional-fields] [data-batch-date]')) setShowOptionalFields(open => !open); }}
                           className="flex min-h-9 w-full items-center justify-between text-left text-sm font-semibold text-foreground"
                         >
                           <span>Optional form fields (311 #, dates, location, facility)</span>
@@ -1230,7 +1181,7 @@ export function BatchPdfIntakeQueue({
                         </button>
 
                         {showOptionalFields && (
-                          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          <div data-optional-fields className="mt-4 grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-case-number">311 Case #</Label>
                               <Input
@@ -1249,17 +1200,19 @@ export function BatchPdfIntakeQueue({
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div role="group" aria-labelledby="batch-date-received" className="space-y-1.5">
+                            <div role="group" data-batch-date aria-labelledby="batch-date-received" className="space-y-1.5">
                               <Label id="batch-date-received">Date received</Label>
                               <DatePicker
+                                key={activeItem.id}
                                 value={dateFromIso(activeItem.draftFields.dateReceived)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateReceived', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
                               />
                             </div>
-                            <div role="group" aria-labelledby="batch-date-closed" className="space-y-1.5">
+                            <div role="group" data-batch-date aria-labelledby="batch-date-closed" className="space-y-1.5">
                               <Label id="batch-date-closed">Date closed (sets Closed)</Label>
                               <DatePicker
+                                key={activeItem.id}
                                 value={dateFromIso(activeItem.draftFields.dateClosed)}
                                 onChange={date => updateDraftField(activeItem.id, 'dateClosed', isoFromDate(date))}
                                 className="h-11 text-base sm:text-sm"
@@ -1267,7 +1220,7 @@ export function BatchPdfIntakeQueue({
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-location-type">Location type</Label>
-                              <select
+                              <NativeSelect
                                 id="batch-location-type"
                                 value={activeItem.draftFields.locationType}
                                 onChange={event =>
@@ -1277,17 +1230,16 @@ export function BatchPdfIntakeQueue({
                                     event.target.value as BatchDraftFields['locationType'],
                                   )
                                 }
-                                className={selectClass}
                               >
                                 <option value="">Leave blank</option>
                                 {BATCH_LOCATION_TYPES.map(choice => (
                                   <option key={choice} value={choice}>{choice}</option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-complaint-type">Complaint type</Label>
-                              <select
+                              <NativeSelect
                                 id="batch-complaint-type"
                                 value={activeItem.draftFields.complaintType}
                                 onChange={event =>
@@ -1297,17 +1249,16 @@ export function BatchPdfIntakeQueue({
                                     event.target.value as BatchDraftFields['complaintType'],
                                   )
                                 }
-                                className={selectClass}
                               >
                                 <option value="">Leave blank</option>
                                 {BATCH_COMPLAINT_TYPES.map(choice => (
                                   <option key={choice} value={choice}>{choice}</option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-method">Method received</Label>
-                              <select
+                              <NativeSelect
                                 id="batch-method"
                                 value={activeItem.draftFields.methodReceived}
                                 onChange={event =>
@@ -1317,13 +1268,12 @@ export function BatchPdfIntakeQueue({
                                     event.target.value as BatchDraftFields['methodReceived'],
                                   )
                                 }
-                                className={selectClass}
                               >
                                 <option value="">Leave blank</option>
                                 {BATCH_METHODS_RECEIVED.map(choice => (
                                   <option key={choice} value={choice}>{choice}</option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             <div className="space-y-1.5">
                               <Label htmlFor="batch-zip">ZIP code</Label>
@@ -1417,7 +1367,7 @@ export function BatchPdfIntakeQueue({
                       <div className="space-y-3 rounded-md border bg-background p-3.5">
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <h4 className="text-sm font-semibold text-foreground">
+                            <h4 className="font-label text-label-md font-semibold">
                               Dated Complaint Notes ({activeItem.parsedDatedNotes.length})
                             </h4>
                             <p className="text-xs text-muted-foreground">
@@ -1439,9 +1389,9 @@ export function BatchPdfIntakeQueue({
                         {activeItem.parsedDatedNotes.length > 0 && (
                           <div className="space-y-3">
                             {activeItem.parsedDatedNotes.map((entry, idx) => (
-                              <div key={`${activeItem.id}-note-${idx}`} className="space-y-2 rounded-md border bg-card p-3">
+                              <div key={entry.key ?? `${activeItem.id}-note-${idx}`} className="space-y-2 rounded-md border bg-card p-3">
                                 <div className="flex items-center justify-between gap-2">
-                                  <div role="group" aria-label={`Note ${idx + 1} date`} className="w-44">
+                                  <div role="group" data-batch-date aria-label={`Note ${idx + 1} date`} className="w-44">
                                     <DatePicker
                                       value={dateFromIso(entry.noteDate)}
                                       onChange={date => updateDatedNote(activeItem.id, idx, { noteDate: isoFromDate(date) })}
@@ -1476,7 +1426,7 @@ export function BatchPdfIntakeQueue({
 
                     {/* Item action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <Button type="button" variant="outline" className="h-11" onClick={() => onBack(items.some(item => item.status !== 'created' && item.status !== 'skipped'))}>
+                      <Button type="button" variant="outline" className="h-11" onClick={onBack}>
                         Done / Back to complaints
                       </Button>
                       <div className="flex flex-wrap items-center gap-2">
@@ -1493,7 +1443,7 @@ export function BatchPdfIntakeQueue({
                           >
                             {savingItemId === activeItem.id ? (
                               <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                                <Spinner />
                                 Creating...
                               </>
                             ) : (

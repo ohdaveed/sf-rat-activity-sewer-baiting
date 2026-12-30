@@ -1,9 +1,12 @@
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
-import { zite } from 'zitejs/db';
+import { maybeNum, text } from './row-values';
+import { zite } from './db.server';
 import { activityState, isRodentActivity, type ReviewSpot } from './activity-groups';
+import { wasBackdated } from './activity-row';
 import { APP_ID } from './app-id';
 import { sfDayOf } from './pestec-timing';
 import { cleanAttachments } from './attachments';
+import { readCorrections } from './pesticide';
 import { parseSignLevels } from './sign-levels';
 import { supportByActivity } from './source-request';
 import { loadSupportLinks } from './support-links.server';
@@ -12,12 +15,10 @@ import { staffPestDetails } from './baiting-logic';
 
 // Logged activity as supervisors review it, with its inspection, location and request.
 
-const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value));
 const iso = (value: unknown) => {
   const time = value ? Date.parse(text(value)) : Number.NaN;
   return Number.isFinite(time) ? new Date(time).toISOString() : '';
 };
-const num = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 const parsed = (value: unknown): unknown => {
   if (typeof value !== 'string') return value;
   try { return JSON.parse(value); } catch { return null; }
@@ -68,6 +69,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
           a."treatmentPoint" AS "treatmentPoint",
           a."exactSpot" AS "exactSpot",
           a."photoSkipped" AS "photoSkipped",
+          a."activityEdits" AS "activityEdits",
           MIN(ai."inspectionsId"::text) AS "inspectionId",
           MIN(il."locationsId"::text) AS "locationRecordId",
           a.details AS details,
@@ -111,18 +113,20 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
     const noActivity = Boolean(row.noActivityObserved);
     if (!(includeNone && noActivity) && !isRodentActivity({ noActivityObserved: noActivity, groupKey, signs, pests })) return [];
     const loggedAt = iso(row.loggedAt) || iso(row.createdAt);
+    const dateObserved = text(row.dateObserved) || (loggedAt ? sfDayOf(loggedAt) : '');
     const requestId = text(row.openRequestId);
     const addedBy = Array.isArray(parsed(row.addedBy)) ? strings(row.addedBy)[0] : text(row.addedBy);
     return [{
       id: text(row.id),
       groupKey,
       loggedAt,
-      dateObserved: text(row.dateObserved) || (loggedAt ? sfDayOf(loggedAt) : ''),
+      dateObserved,
+      backdated: wasBackdated({ dateObserved, loggedAt, reportType: text(row.mosquitoReportType) }),
       location: text(row.location),
       crossStreet: text(row.crossStreet),
       zipCode: text(row.zipCode),
-      latitude: num(row.latitude),
-      longitude: num(row.longitude),
+      latitude: maybeNum(row.latitude),
+      longitude: maybeNum(row.longitude),
       signs,
       signLevels: parseSignLevels(row.signLevels),
       activityLevel: text(row.activityLevel),
@@ -131,8 +135,8 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       otherActivity: text(row.otherActivity),
       foodAndGarbageSources: text(row.foodAndGarbageSources),
       harborageSitesObserved: text(row.harborageSitesObserved),
-      treeWellsWithActivity: num(row.treeWellsWithActivity),
-      catchBasinsWithActivity: num(row.catchBasinsWithActivity),
+      treeWellsWithActivity: maybeNum(row.treeWellsWithActivity),
+      catchBasinsWithActivity: maybeNum(row.catchBasinsWithActivity),
       details: text(row.details),
       photos: cleanAttachments(list(row.photos) as Parameters<typeof cleanAttachments>[0]).map(({ url, filename }) => ({ url, filename: filename || 'photo' })),
       technicianId: addedBy ?? '',
@@ -148,6 +152,7 @@ export async function loadReviewSpots(filter?: SpotFilter): Promise<ReviewSpot[]
       exactSpot: text(row.exactSpot),
       photoSkipped: Boolean(row.photoSkipped),
       noActivity,
+      edits: readCorrections(row.activityEdits),
       supports: support.get(text(row.id))?.supports ?? [],
       coveredBy: support.get(text(row.id))?.coveredBy ?? null,
     }];

@@ -49,6 +49,8 @@ export type RequiredBatchField =
 export type BatchFileKind = 'pdf' | 'image';
 
 export type ParsedPdfDatedNote = {
+  /** Tells notes apart on the page, so removing one takes its own date box away. Never saved. */
+  key?: string;
   noteDate: string;
   note: string;
 };
@@ -205,7 +207,7 @@ export function validateBatchFiles<T extends { name: string; type: string; size:
     if (accepted.length >= remainingSlots) {
       rejected.push({
         fileName: file.name,
-        reason: `Batch queue limit is ${MAX_BATCH_FILES} files.`,
+        reason: `A batch can hold ${MAX_BATCH_FILES} files.`,
       });
       continue;
     }
@@ -223,7 +225,8 @@ export function createEmptyDraftFields(): BatchDraftFields {
     dateReceived: '',
     dateClosed: '',
     locationType: '',
-    complaintType: 'Rats',
+    // Blank until the PDF or a person says: a guess here would file a mouse complaint as rats.
+    complaintType: '',
     methodReceived: '',
     address: '',
     crossStreet: '',
@@ -411,7 +414,7 @@ export function draftFieldsFromParsedPdf(
   draft.dateReceived = parseFlexibleDate(cleanScalar(parsed.dateReceived)) ?? '';
   draft.dateClosed = parseFlexibleDate(cleanScalar(parsed.dateClosed)) ?? '';
   draft.locationType = normalizeParsedLocationType(parsed.locationType);
-  draft.complaintType = normalizeParsedComplaintType(parsed.complaintType) || 'Rats';
+  draft.complaintType = normalizeParsedComplaintType(parsed.complaintType);
   draft.methodReceived = normalizeMethodReceived(cleanScalar(parsed.methodReceived));
   draft.address = cleanAddressValue(cleanScalar(parsed.address));
   draft.crossStreet = cleanAddressValue(cleanScalar(parsed.crossStreet));
@@ -589,6 +592,18 @@ export function reclassifyBatchQueue(
   });
 }
 
+/** File names can hold the complainant's name, so uploads get a plain one. */
+export const uploadFileName = (kind: BatchFileKind) => `complaint-${crypto.randomUUID()}.${kind === 'pdf' ? 'pdf' : 'jpg'}`;
+
+/** The next file staff still have to check, after this one if there is one. */
+export function nextToCheck(items: readonly BatchQueueItem[], afterId: string): string | null {
+  const from = items.findIndex(item => item.id === afterId) + 1;
+  return [...items.slice(from), ...items.slice(0, from)].find(item => item.status === 'queued' && item.id !== afterId)?.id ?? null;
+}
+
+/** A file skipped before its check still has to be checked, so restoring it never leads around the check. */
+export const restoreSkippedItem = (item: BatchQueueItem, unchecked: boolean): BatchQueueItem => ({ ...item, status: unchecked ? 'queued' : 'needs_review' });
+
 export function summarizeBatchQueue(items: readonly BatchQueueItem[]): BatchQueueSummary {
   const summary: BatchQueueSummary = {
     total: items.length,
@@ -641,7 +656,7 @@ export function summarizeBatchQueue(items: readonly BatchQueueItem[]): BatchQueu
 export function batchStatusLabel(item: Pick<BatchQueueItem, 'status' | 'extractedFieldCount' | 'duplicateSource'>): string {
   switch (item.status) {
     case 'queued':
-      return 'Queued';
+      return 'Check before upload';
     case 'reviewing':
       return 'Reviewing';
     case 'ready':
@@ -649,7 +664,7 @@ export function batchStatusLabel(item: Pick<BatchQueueItem, 'status' | 'extracte
         ? `Ready - ${item.extractedFieldCount} field${item.extractedFieldCount === 1 ? '' : 's'}`
         : 'Ready';
     case 'duplicate':
-      return item.duplicateSource === 'batch' ? 'Duplicate in queue' : 'Already in app';
+      return item.duplicateSource === 'batch' ? 'Duplicate in batch' : 'Already in app';
     case 'needs_review':
       return 'Needs review';
     case 'error':

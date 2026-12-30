@@ -1,11 +1,15 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NormalizedPestecVisitImport } from './pestec-csv';
+import { sfDayOf } from './pestec-timing';
 
 // Runs the real Pestec CSV import against a pretend database. Nothing leaves this file.
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
 let failNoteOnce = false;
+let failEmail = false;
+let sent: Row[] = [];
+let requestNumbers: string[] = [];
 
 const matches = (row: Row, filters: Row = {}) => Object.entries(filters).every(([key, value]) => {
   const saved = row[key];
@@ -32,18 +36,20 @@ const table = (name: string) => {
 };
 const zite = new Proxy({} as Row, {
   get: (_, name: string) => (name === 'sql'
-    ? async ({ query }: { query: string }) => ({ rows: query.includes('"Supervisors"') ? [{ '?column?': 1 }] : query.includes('"requestNumber"') ? [{ id: 'r1' }] : [] })
+    ? async ({ query, params = [] }: { query: string; params?: unknown[] }) => ({ rows: query.includes('"Supervisors"') ? [{ '?column?': 1 }] : query.includes('AS "requestNumber"') ? requestNumbers.slice(Number(params[0]), Number(params[0]) + 1_500).map(requestNumber => ({ requestNumber }))
+        : query.includes('"requestNumber"') ? [{ id: 'r1' }] : [] })
     : table(name)),
 });
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructor(public code: string, message: string) { super(message); } } }));
-const { importPestecVisitsBatchServer } = await import('./pestec-csv.server');
+mock.module('zitejs/email', () => ({ Email: { send: async (email: Row) => { sent.push(email); return { success: !failEmail, warnings: [] }; } } }));
+const { importPestecVisitsBatchServer, loadPestecCsvImportContext } = await import('./pestec-csv.server');
 
 const supervisor = { id: 'u1', email: 'boss@sfdph.org' };
 const location = {
   location: '100 Main St', structureType: 'Catch basin', structureId: '', latitude: 37.76, longitude: -122.42, treated: 'Baited', baitProduct: 'Blocks',
   baitPlaced: 2, baitConsumed: 1, baitUnit: 'Blocks', baitEaten: '1-25%', obstructed: false, obstructionTypes: [], standingWater: 'No', mosquitoesSeen: 'None',
-  mosquitoLevel: null, notes: '',
+  mosquitoLevel: null, notes: '', obstructionNotes: '', evidenceOfActivity: ['Droppings'], missingHardware: ['Wire'], hardwareReplaced: true,
 };
 const visit = {
   submissionKey: 'csv-1', requestNumber: 'SBR-1', dateResponded: '2026-12-20', visitType: 'Initial baiting', pestecTechnician: 'Tech',
@@ -53,6 +59,8 @@ const visit = {
 beforeEach(() => {
   tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', complaint: ['c1'], pestecStatus: 'Awaiting Pestec' }] };
   failNoteOnce = false;
+  failEmail = false;
+  sent = [];
 });
 
 describe('importing a Pestec CSV', () => {
@@ -76,5 +84,99 @@ describe('importing a Pestec CSV', () => {
     expect(tables.pestecTreatmentVisits).toHaveLength(1);
     expect(tables.pestecTreatmentLocations).toHaveLength(2);
     expect(tables.complaintNotes).toHaveLength(1);
+  });
+
+  it('dates the request by when Pestec visited, not by when the file was uploaded', async () => {
+    const day = (value: unknown) => sfDayOf(String(value));
+    const request = () => tables.sewerBaitingRequests![0]!;
+    await importPestecVisitsBatchServer(supervisor, [visit]);
+    for (const field of ['firstPestecResponseAt', 'lastPestecVisitAt', 'acknowledgedAt', 'emailFirstOpenedAt']) expect(day(request()[field])).toBe('2026-12-20');
+    // An older visit imported later doesn't pass for the latest one.
+    await importPestecVisitsBatchServer(supervisor, [{ ...visit, submissionKey: 'csv-0', dateResponded: '2026-12-10' }]);
+    expect([request().firstPestecResponseAt, request().lastPestecVisitAt].map(day)).toEqual(['2026-12-10', '2026-12-20']);
+  });
+
+  it('knows every request number, however many there are', async () => {
+    requestNumbers = Array.from({ length: 3_200 }, (_, index) => `SBR-${index}`);
+    expect((await loadPestecCsvImportContext(supervisor)).knownRequestNumbers).toHaveLength(3_200);
+  });
+
+  it('saves hardware and evidence', async () => {
+    await importPestecVisitsBatchServer(supervisor, [visit]);
+    expect(tables.pestecTreatmentLocations?.[0]).toMatchObject({ evidenceOfActivity: ['Droppings'], missingHardware: ['Wire'], hardwareReplaced: true });
+  });
+
+  it('adds only the fixed row when a file holds just that row, and corrects the note', async () => {
+    await importPestecVisitsBatchServer(supervisor, [visit]);
+    Object.assign(tables.pestecTreatmentVisits![0]!, { reviewStatus: 'Reviewed', reviewedBy: ['u1'] });
+    const fixed = { ...visit, locations: [{ ...location, location: '104 Main St' }], rowNumbers: [2] } as unknown as NormalizedPestecVisitImport;
+    expect(await importPestecVisitsBatchServer(supervisor, [fixed])).toMatchObject({ locationsCreated: 1, skippedDuplicates: 0, failed: [] });
+    expect(tables.pestecTreatmentLocations!.map(row => row.location)).toEqual(['100 Main St', '102 Main St', '104 Main St']);
+    expect(tables.pestecTreatmentVisits).toHaveLength(1);
+    expect(tables.pestecTreatmentVisits![0]).toMatchObject({ reviewStatus: 'New', reviewedBy: null });
+    expect(tables.complaintNotes).toHaveLength(1);
+    expect(String(tables.complaintNotes![0]!.note)).toContain('3 locations checked, 3 baited');
+  });
+
+  it('keeps two identical rows, and does not overwrite a saved place with other answers', async () => {
+    const twins = { ...visit, locations: [location, location] } as unknown as NormalizedPestecVisitImport;
+    await importPestecVisitsBatchServer(supervisor, [twins]);
+    expect(tables.pestecTreatmentLocations).toHaveLength(2);
+    expect(await importPestecVisitsBatchServer(supervisor, [twins])).toMatchObject({ skippedDuplicates: 1 });
+    const changed = { ...visit, locations: [{ ...location, baitConsumed: 2 }] } as unknown as NormalizedPestecVisitImport;
+    const result = await importPestecVisitsBatchServer(supervisor, [changed]);
+    expect(result.failed[0]?.error).toContain('already saved for this visit with other answers');
+    expect(tables.pestecTreatmentLocations!.map(row => row.baitConsumed)).toEqual([1, 1]);
+  });
+});
+
+describe('mosquito alerts from an import', () => {
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const buggy = { ...location, location: '9 Pond St', mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' };
+  const seen = (dateResponded: string, locations: unknown[] = [location, buggy]) => ({ ...visit, dateResponded, locations }) as unknown as NormalizedPestecVisitImport;
+  beforeEach(() => { tables.emailRecipients = [{ id: 'e1', recipientType: 'Mosquito alerts', email: 'bugs@example.com' }]; });
+
+  it('emails the list once, with only the places that had mosquitoes', async () => {
+    expect(await importPestecVisitsBatchServer(supervisor, [seen(day(3))])).toMatchObject({ mosquitoAlertsSent: 1, failed: [] });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.to).toEqual(['bugs@example.com']);
+    expect(String(sent[0]!.html)).toContain('9 Pond St');
+    expect(String(sent[0]!.html)).not.toContain('100 Main St');
+    expect(await importPestecVisitsBatchServer(supervisor, [seen(day(3))])).toMatchObject({ mosquitoAlertsSent: 0, skippedDuplicates: 1 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('sends again only for mosquitoes in rows added later', async () => {
+    await importPestecVisitsBatchServer(supervisor, [seen(day(3))]);
+    await importPestecVisitsBatchServer(supervisor, [seen(day(3), [{ ...buggy, location: '11 Pond St' }])]);
+    expect(sent).toHaveLength(2);
+    expect(String(sent[1]!.html)).toContain('11 Pond St');
+    expect(String(sent[1]!.html)).not.toContain('9 Pond St');
+    expect(sent[1]!.idempotencyKey).not.toBe(sent[0]!.idempotencyKey);
+  });
+
+  it('keeps the visit when the email fails, says so, and retries only the email', async () => {
+    failEmail = true;
+    const first = await importPestecVisitsBatchServer(supervisor, [seen(day(3))]);
+    expect(first).toMatchObject({ visitsCreated: 1, mosquitoAlertsSent: 0 });
+    expect(first.failed[0]?.error).toContain('mosquito alert email did not send');
+    failEmail = false;
+    expect(await importPestecVisitsBatchServer(supervisor, [seen(day(3))])).toMatchObject({ visitsCreated: 0, locationsCreated: 0, mosquitoAlertsSent: 1, failed: [] });
+    expect(tables.pestecTreatmentLocations).toHaveLength(2);
+  });
+
+  it('retries the second alert too, when rows added later could not be emailed', async () => {
+    await importPestecVisitsBatchServer(supervisor, [seen(day(3))]);
+    const later = seen(day(3), [{ ...buggy, location: '11 Pond St' }]);
+    failEmail = true;
+    await importPestecVisitsBatchServer(supervisor, [later]);
+    failEmail = false;
+    expect(await importPestecVisitsBatchServer(supervisor, [later])).toMatchObject({ locationsCreated: 0, mosquitoAlertsSent: 1, failed: [] });
+    expect(String(sent.at(-1)!.html)).toContain('11 Pond St');
+  });
+
+  it('sends nothing for old records or when no mosquitoes were seen', async () => {
+    await importPestecVisitsBatchServer(supervisor, [seen(day(60)), { ...seen(day(3), [location]), submissionKey: 'csv-2' }]);
+    expect(sent).toHaveLength(0);
   });
 });

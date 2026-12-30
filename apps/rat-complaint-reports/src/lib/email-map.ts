@@ -1,4 +1,4 @@
-/** The map part of an email. The same file lives in both apps; keep them in step. */
+/** The map part of an email. Both apps use this file. */
 
 const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabs — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Tabs</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Primary Tabs for top-level view switching: flat surface, 1px bottom divider, 48px minimum tap height, 3px rounded-top active indicator, and keyboard arrow-key navigation.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Fixed primary tabs</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Use left-aligned or equal-width fixed tabs when all destinations fit comfortably on one row without wrapping (for example, Pestec results on desktop and tablet).
+    </p>
+    <div class="bg-surface border border-border rounded p-xl">
+      <span class="block font-label text-label-sm text-muted-foreground mb-md">3-tab fixed bar (tabular counts)</span>
+      <!-- COMPONENT: tabs-primary-fixed -->
+      <div
+        data-component-id="tabs-primary-fixed"
+        data-component-type="tabs"
+        data-component-variant="primary-fixed"
+        role="tablist"
+        aria-label="Report status"
+        class="flex w-full items-center border-b border-border bg-surface"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-tab="to-send"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-lg text-primary hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">To send (71)</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="sent"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Sent (5)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="settled"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Settled (7)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Scrollable primary tabs (mobile)</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      On narrow 390px viewports with 4+ destinations or longer labels, allow horizontal scrolling so labels stay single-line and tap targets remain at least 48px tall.
+    </p>
+    <div class="bg-surface border border-border rounded p-xl">
+      <span class="block font-label text-label-sm text-muted-foreground mb-md">4-tab scrollable strip (simulated 358px phone width)</span>
+      <div class="max-w-[358px] border border-border rounded overflow-hidden">
+        <!-- COMPONENT: tabs-primary-scrollable -->
+        <div
+          data-component-id="tabs-primary-scrollable"
+          data-component-type="tabs"
+          data-component-variant="primary-scrollable"
+          role="tablist"
+          aria-label="Review queue filters"
+          class="flex w-full items-center overflow-x-auto border-b border-border bg-surface"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-tab="needs-review"
+            class="relative inline-flex shrink-0 items-center justify-center gap-xs min-h-[48px] px-md text-primary hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md">Needs review (81)</span>
+            <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-tab="baiting"
+            class="relative inline-flex shrink-0 items-center justify-center min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md">Baiting requests (24)</span>
+            <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-tab="pur-pending"
+            class="relative inline-flex shrink-0 items-center justify-center min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md">PUR pending (19)</span>
+            <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-tab="reviewed"
+            class="relative inline-flex shrink-0 items-center justify-center min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md">Reviewed (142)</span>
+            <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Primary tabs with exception dot</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      When a tab holds items needing staff action (such as unreviewed field logs or overdue items), pair the label with a semantic exception dot (`pill-danger` or `pill-caution` with dark ring). The dot is decorative (`aria-hidden`) and never replaces the label.
+    </p>
+    <div class="bg-surface border border-border rounded p-xl">
+      <span class="block font-label text-label-sm text-muted-foreground mb-md">Equal-width tabs with status dot</span>
+      <!-- COMPONENT: tabs-primary-with-dot -->
+      <div
+        data-component-id="tabs-primary-with-dot"
+        data-component-type="tabs"
+        data-component-variant="primary-with-dot"
+        role="tablist"
+        aria-label="Activity review sections"
+        class="grid w-full grid-cols-3 border-b border-border bg-surface"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-tab="queue"
+          class="relative inline-flex items-center justify-center gap-sm min-h-[48px] px-md text-primary hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+          <span data-design-text-token="label-md">To review (81)</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="flagged"
+          class="relative inline-flex items-center justify-center gap-sm min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+          <span data-design-text-token="label-md">Flagged (4)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="done"
+          class="relative inline-flex items-center justify-center gap-sm min-h-[48px] px-md text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Completed (142)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+      const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+
+      function activateTab(nextTab) {
+        tabs.forEach((tab) => {
+          const isSelected = tab === nextTab;
+          tab.setAttribute('aria-selected', String(isSelected));
+          tab.classList.toggle('text-primary', isSelected);
+          tab.classList.toggle('text-muted-foreground', !isSelected);
+          tab.classList.toggle('hover:text-foreground', !isSelected);
+          const indicator = tab.querySelector('[data-tab-indicator]');
+          if (indicator) {
+            indicator.hidden = !isSelected;
+          }
+        });
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+          event.preventDefault();
+          const delta = event.key === 'ArrowRight' ? 1 : -1;
+          const nextIndex = (index + delta + tabs.length) % tabs.length;
+          const target = tabs[nextIndex];
+          activateTab(target);
+          target.focus();
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>

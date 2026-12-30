@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chips — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Chips (Material Design 3)</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Filter chips and Assist chips with 8px corners (<code class="font-mono text-mono-sm">rounded-lg</code>), 1px <code class="font-mono text-mono-sm">input</code> outline when unselected, and borderless tonal fill (<code class="font-mono text-mono-sm">bg-secondary text-on-secondary</code>) with a leading checkmark when selected.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Filter chips</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Use for toggling map layers, queue filters (such as <code class="font-mono text-mono-sm">Needs Pin</code>), or hiding demo records.
+    </p>
+    <div class="flex flex-wrap items-center gap-md bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: chip-filter-selected -->
+      <button
+        data-component-id="chip-filter-selected"
+        data-component-type="chip"
+        data-component-variant="filter-selected"
+        type="button"
+        aria-pressed="true"
+        class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-brand-soft font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+        <span data-design-text-token="label-md">Needs Pin</span>
+      </button>
+
+      <!-- COMPONENT: chip-filter-unselected -->
+      <button
+        data-component-id="chip-filter-unselected"
+        data-component-type="chip"
+        data-component-variant="filter-unselected"
+        type="button"
+        aria-pressed="false"
+        class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <i data-lucide="eye-off" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+        <span data-design-text-token="label-md">Hide demo records</span>
+      </button>
+
+      <!-- Layer filter chip with color dot & count -->
+      <button
+        type="button"
+        aria-pressed="true"
+        class="inline-flex items-center justify-center gap-sm min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-brand-soft font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></span>
+        <span data-design-text-token="label-md">Complaints</span>
+        <span class="rounded bg-surface px-xs py-0.5 font-mono text-mono-sm text-foreground tabular-nums">39</span>
+      </button>
+    </div>
+  </section>
+
+</body>
+</html>

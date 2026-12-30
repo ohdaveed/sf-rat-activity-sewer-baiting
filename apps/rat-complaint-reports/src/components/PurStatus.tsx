@@ -3,9 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
+import { cn } from '@project/components/lib/utils';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
-import { lastPurMark, lastPurUndo, purTask, purTaskText } from '../lib/pesticide';
+import { isInPur, lastPurMark, lastPurUndo, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
+import { AddEpaNumber } from './PesticideCorrection';
+import { RichTooltip } from './RichTooltip';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
 
@@ -14,57 +17,108 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 /** The list this sits in, which takes focus when the report leaves it. */
 export const MOSQUITO_RESULTS_ID = 'mosquito-results';
 
-/** Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the button that says so. */
-export function PurStatus({ items, location }: { items: Applied[]; location: string }) {
+/**
+ * Whether the state's Pesticide Use Report (PUR) has this report's pesticide, and the one save that marks it.
+ * The card draws the parts below in different places, so they share this.
+ */
+export function usePur(items: Applied[], location: string) {
   const queryClient = useQueryClient();
-  const section = useRef<HTMLElement>(null);
+  // Where focus goes once the button that had it is gone: the card's heading.
+  const place = useRef<HTMLHeadingElement & HTMLSpanElement>(null);
   const save = useMutation({
     mutationFn: (undo?: string) => markPur({ data: { records: items.map(item => ({ id: item.id, seen: item.corrections.length })), undo } }),
-    onSuccess: ({ at }, undo) => {
-      // The report leaves the "Still to enter in PUR" list once it's marked, so the message has its own Undo.
+    onSuccess: ({ at, incomplete }, undo) => {
+      if (incomplete) { toast.error('Only some of this report’s products saved. Try again.'); return; }
+      // A wrong tap is easiest to fix right away, so the message has its own Undo.
       if (undo) toast.success('PUR mark undone.');
       else if (!at) toast.info('Someone already marked this in PUR.');
-      else toast.success('PUR mark saved.', { duration: 10_000, classNames: { actionButton: '!h-11 !px-4 !text-sm !bg-primary !text-primary-foreground' }, action: { label: 'Undo', onClick: () => save.mutate(at) } });
+      else toast.success('PUR mark saved.', { duration: 10_000, action: { label: 'Undo', onClick: () => save.mutate(at) } });
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'That didn’t save. Try again.'),
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+        queryClient.invalidateQueries({ queryKey: ['pur', 'count'] }),
+      ]);
       // The button that had focus is gone, and maybe its whole report. Keep the person's place.
       // The list redraws just after its data arrives, so this waits a moment for that.
       setTimeout(() => {
-        if (document.activeElement === document.body) (section.current ?? document.getElementById(MOSQUITO_RESULTS_ID))?.focus({ preventScroll: true });
+        if (document.activeElement === document.body) (place.current ?? document.getElementById(MOSQUITO_RESULTS_ID))?.focus({ preventScroll: true });
       }, 100);
     },
   });
-  const tasks = items.map(item => ({ id: item.id, ...purTask(item), text: purTaskText(item) }));
   const last = lastPurMark(items);
   const undone = lastPurUndo(items);
-  const due = tasks.some(item => item.task !== 'none');
-  if (!due && !last) return null;
-  // Nothing from this report is in PUR yet, so the list above already says what to add.
-  const isNew = tasks.every(item => !item.inPur);
-  const label = isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR';
+  const due = items.some(item => purTask(item) === 'add');
+  const blocked = items.filter(item => purTask(item) === 'blocked');
+  return { save, place, location, last, undone, due, blocked, inPur: items.some(isInPur), earlier: (due && last ? 1 : 0) + (undone ? 1 : 0) };
+}
+
+type Pur = ReturnType<typeof usePur>;
+
+/** The main button: last on the card, full width on a phone and at the bottom right from 768px. */
+export function PurMarkButton({ pur, quiet = false, className }: { pur: Pur; quiet?: boolean; className?: string }) {
+  if (!pur.due) return null;
   return (
-    <section ref={section} tabIndex={-1} aria-label={`PUR for ${location}`} aria-busy={save.isPending} className="mt-3 space-y-2 text-sm outline-none">
-      {due && !isNew && (
-        <div className="rounded-lg bg-warning p-3 text-warning-foreground">
-          <p className="font-medium">PUR needs updating</p>
-          <ul className="mt-1 list-disc space-y-1 break-words pl-5">
-            {tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
-          </ul>
-        </div>
-      )}
-      {due && <Button type="button" className="h-11" disabled={save.isPending} aria-label={`${label}: ${location}`} onClick={() => save.mutate(undefined)}>{save.isPending ? 'Saving…' : label}</Button>}
-      {last && (
-        <div className="flex flex-wrap items-center gap-x-3">
-          <p className="flex items-center gap-2">
-            {!due && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
-            <span>{!due && <span className="font-medium">{isNew ? 'Removed from PUR' : 'Added to PUR'} </span>}<span className="text-muted-foreground">{due && 'Last marked: '}{last.by} · {dateTime.format(new Date(last.at))}</span></span>
-          </p>
-          <Button type="button" variant="link" className="h-11 min-w-11 justify-start px-0 text-link underline" disabled={save.isPending} aria-label={`Undo PUR mark: ${location}`} onClick={() => save.mutate(last.at)}>Undo</Button>
-        </div>
-      )}
-      {undone && <p className="text-muted-foreground">Mark undone: {undone.by} · {dateTime.format(new Date(undone.at))}</p>}
-    </section>
+    <span className={cn('inline-flex items-center gap-1.5', className)}>
+      {/* `quiet` is for the table, where the solid button is the one for every selected row. */}
+      <Button type="button" variant={quiet ? 'outline' : 'default'} className="min-h-tap flex-1 font-label text-label-md" disabled={pur.save.isPending} aria-label={`Mark as added to PUR: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : 'Mark as added to PUR'}</Button>
+      <RichTooltip title="CDPR PUR tracking" description="Records that this pesticide use was entered in the state’s PUR site. Never edits the field report, and you can undo the mark." label="About CDPR PUR tracking" />
+    </span>
+  );
+}
+
+/** Takes back the last PUR mark. It never changes the report. After it, a supervisor can correct the pesticide. */
+function PurUndo({ pur, words = 'Undo' }: { pur: Pur; words?: string }) {
+  const { last } = pur;
+  if (!last) return null;
+  return <Button type="button" variant="link" className="min-h-tap min-w-tap justify-start px-0 font-label text-label-md text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>{words}</Button>;
+}
+
+/** What keeps a product out of PUR, and the way to fix it for whoever can. */
+export function PurBlocked({ pur, className }: { pur: Pur; className?: string }) {
+  if (!pur.blocked.length) return null;
+  return (
+    <ul aria-label="Missing EPA registration numbers" className={cn('space-y-sm font-body text-body-sm', className)}>
+      {pur.blocked.map(item => (
+        <li key={item.id} className="space-y-xs">
+          <p className="break-words"><span className="font-medium">{item.product || 'This product'}</span> can’t go in PUR without an EPA registration number.</p>
+          {item.canCorrect ? <AddEpaNumber item={item} location={pur.location} /> : <p className="text-muted-foreground">Ask a supervisor to add it.</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** For a report with nothing applied, or whose pesticide was all entered by mistake and isn't in PUR, so its status is never blank. */
+export function PurNotNeeded({ pur, olderPesticide, className }: { pur: Pur; olderPesticide: string; className?: string }) {
+  if (pur.due || pur.blocked.length || pur.last) return null;
+  return <p className={cn('font-body text-body-sm text-muted-foreground', className)}>{olderPesticide ? 'Logged with an older form, so it can’t be marked here. Check that it is in PUR.' : 'No PUR action needed'}</p>;
+}
+
+/** Who marked it in PUR, with Undo in view. */
+export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
+  const { last } = pur;
+  if (pur.due || !last) return null;
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-3 font-body text-body-sm', className)}>
+      <p className="flex items-center gap-2">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+        <span><span className="font-medium">{!pur.inPur ? 'Removed from PUR' : pur.blocked.length ? 'The rest was added to PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
+      </p>
+      <PurUndo pur={pur} />
+    </div>
+  );
+}
+
+/** Earlier marks. The card folds these away with the field notes, so the one thing to do next stands alone. */
+export function PurHistoryList({ pur, className }: { pur: Pur; className?: string }) {
+  const { last, undone } = pur;
+  if (!pur.earlier) return null;
+  return (
+    <ul aria-label="PUR history" className={cn('space-y-1 font-body text-body-sm tabular-nums', className)}>
+      {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {dateTime.format(new Date(last.at))}</span>{/* Among field notes, a bare Undo could read as undoing an edit. */}<PurUndo pur={pur} words="Undo PUR mark" /></li>}
+      {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
+    </ul>
   );
 }

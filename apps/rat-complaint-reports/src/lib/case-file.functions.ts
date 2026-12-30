@@ -1,17 +1,22 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
+import { checkAreaEdit, withEditHistory } from './activity-area-save.server';
 import { complaintAccess, loadVisibleComplaint } from './access.server';
-import { autoLinkComplaint } from './locations.server';
+import { autoLinkComplaint, saveAreaAtItsPlace } from './locations.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { pesticideLines } from './pesticide.server';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
+import { movedOutsideSf, OUTSIDE_SF } from './sf-bounds';
 import { toActivityView, toComplaintSummary } from './reports.server';
+import { isComplaintDay } from './complaint-day';
 import {
   ACTIVITY_LEVELS,
   ACTIVITY_SIGNS,
   COMPLAINT_TYPES,
   LOCATION_TYPES,
   METHODS_RECEIVED,
+  activityLocationType,
   geocodeStatusForCoords,
 } from './case-file-logic';
 
@@ -71,8 +76,15 @@ export const editComplaintDetails = signedInFn({
       );
     }
 
+    // A date saved earlier stays as it is, so it can't block another change.
+    const dateReceived = data.dateReceived?.trim();
+    if (dateReceived && dateReceived !== existing.dateReceived && !isComplaintDay(dateReceived)) {
+      throw new ZiteError('BAD_REQUEST', 'Enter a date like 12/26/2026.');
+    }
+
     const lat = data.latitude ?? null;
     const lng = data.longitude ?? null;
+    if (movedOutsideSf({ latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, { latitude: lat, longitude: lng })) throw new ZiteError('BAD_REQUEST', OUTSIDE_SF);
     const geocodeStatus = geocodeStatusForCoords(lat, lng);
 
     await zite.complaints.update({
@@ -112,6 +124,7 @@ export const editComplaintDetails = signedInFn({
 const saveActivityAreaSchema = z.object({
   complaintId: z.string().min(1),
   areaId: z.string().min(1),
+  seen: z.number().int().min(0).optional(),
   location: z.string().trim().min(1, 'Enter the activity location.').max(300),
   crossStreet: z.string().max(200).optional(),
   locationType: z.enum(LOCATION_TYPES),
@@ -144,7 +157,8 @@ export const saveActivityArea = signedInFn({
     const record = {
       location: data.location.trim(),
       crossStreet: data.crossStreet?.trim() || null,
-      locationType: data.locationType,
+      // Pages opened before the choices were narrowed can still send "City Owned Property".
+      locationType: activityLocationType(data.locationType),
       zipCode: data.zipCode?.trim() || complaint.zipCode || null,
       latitude: data.latitude,
       longitude: data.longitude,
@@ -161,13 +175,18 @@ export const saveActivityArea = signedInFn({
     if (!existingArea || !linkedIds.includes(complaint.id)) {
       throw new ZiteError('NOT_FOUND', 'Activity not found on this complaint.');
     }
+    if (movedOutsideSf({ latitude: existingArea.latitude ?? null, longitude: existingArea.longitude ?? null }, data)) throw new ZiteError('BAD_REQUEST', OUTSIDE_SF);
+    // Photos already on the activity can stay, wherever they are.
+    const kept = new Set((existingArea.photos ?? []).map(photo => photo.url));
+    if (data.photos.some(photo => !kept.has(photo.url) && !isOurUpload(photo.url))) throw new ZiteError('BAD_REQUEST', NOT_OUR_UPLOAD);
     // Deleted requests can leave their ids behind, so check that one still exists.
     const requests = await Promise.all([existingArea.sewerBaitingRequests ?? []].flat().map(id => zite.sewerBaitingRequests.findOne({ id })));
     if (requests.some(Boolean)) {
       throw new ZiteError('CONFLICT', 'This activity is already on a baiting request, so it can\'t be changed. Log new activity instead.');
     }
-    await zite.activityAreas.update({ id: data.areaId, record });
+    const by = { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString() };
+    const movedTo = await saveAreaAtItsPlace(existingArea, withEditHistory(existingArea, checkAreaEdit(existingArea, record, data.seen), by), context.user);
     const refreshed = await zite.activityAreas.findOne({ id: data.areaId });
     if (!refreshed) throw new ZiteError('NOT_FOUND', 'Activity not found.');
-    return toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id));
+    return { ...toActivityView(refreshed, (await pesticideLines([refreshed.id])).get(refreshed.id)), movedTo };
   });

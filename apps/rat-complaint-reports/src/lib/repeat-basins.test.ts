@@ -4,7 +4,7 @@ import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSight
 
 const TODAY = '2026-12-23';
 const seen = (activityId: string, dateObserved: string, extra: Partial<BasinSighting> = {}): BasinSighting => ({
-  activityId, dateObserved, recordId: '', noticeNumber: `TF-${activityId}`, status: 'Waiting', location: '100 Test St', crossStreet: '', zipCode: '94103', exactSpot: 'NW corner',
+  activityId, dateObserved, backdated: false, recordId: '', locationRecordId: '', noticeNumber: `TF-${activityId}`, status: 'Waiting', location: '100 Test St', crossStreet: '', zipCode: '94103', exactSpot: 'NW corner',
   latitude: 37.76, longitude: -122.42, lifeStages: ['Larvae'], level: 'High', pesticide: '', sentDay: '', stillFailure: true, correctedAfterSending: false, ...extra,
 });
 const NEAR = 37.7602; // about 73 feet north
@@ -37,9 +37,23 @@ describe('repeat catch basins', () => {
     assert.equal(repeatCounts(found).size, 0);
     assert.deepEqual(repeatLines(found, 'a'), []);
   });
-  it('without a pin, needs the same address', () => {
+  it('reads a corner with more words after it, but not when they could mean another corner', () => {
+    assert.deepEqual(cornersOf('NW corner by bus stop'), ['NW corner']);
+    assert.deepEqual(cornersOf('nw corner of 5th St, SE corner near the tree'), ['NW corner', 'SE corner']);
+    for (const unsure of ['NW corner or NE corner', 'NW corner?', 'NW corner across from the bus stop', 'NW corner and SW', 'By the NW corner', 'NW cornerstone'])
+      assert.deepEqual(cornersOf(unsure), [], unsure);
+    const [repeat] = findRepeatBasins([seen('a', '2026-11-01', { exactSpot: 'NW corner by bus stop' }), seen('b', '2026-12-20')], TODAY);
+    assert.deepEqual([repeat.confirmed, repeat.place], [true, 'NW corner']);
+  });
+  it('without a pin, needs the same address, and a person to check', () => {
     const noPin = { latitude: null, longitude: null };
-    assert.equal(findRepeatBasins([seen('a', '2026-11-01', noPin), seen('b', '2026-12-20')], TODAY).length, 1);
+    const street = { ...noPin, location: 'Mission St' };
+    for (const pair of [[seen('a', '2026-11-01', noPin), seen('b', '2026-12-20')], [seen('a', '2026-11-01', street), seen('b', '2026-12-20', street)]]) {
+      const found = findRepeatBasins(pair, TODAY);
+      assert.deepEqual(found.map(item => [item.confirmed, item.times]), [[false, 2]]);
+      assert.deepEqual(repeatLines(found, 'b'), []);
+    }
+    assert.equal(findRepeatBasins([seen('a', '2026-11-01', street), seen('b', '2026-12-20', { ...street, exactSpot: 'SE corner' })], TODAY).length, 0);
     assert.equal(findRepeatBasins([seen('a', '2026-11-01', { ...noPin, location: '900 Other St' }), seen('b', '2026-12-20')], TODAY).length, 0);
   });
   it('writes the line Pestec sees', () => {

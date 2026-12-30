@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pestec Results — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- SF.gov Navy Header & Desktop Navigation -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-md px-xl py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-10 h-10 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-brand truncate">SF Vector Activity and Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <a href="../settings/Settings.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-md rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings/Settings.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+    </header>
+
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Standard Navigation Drawer (Desktop) -->
+      <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
+          <a href="../complaint-list/ComplaintList.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Complaints</span>
+          </a>
+          <a href="../map-desktop/MapDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Map</span>
+          </a>
+          <a href="../log-activity-desktop/LogActivityDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="plus-circle" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Log activity</span>
+          </a>
+          <a href="../review-activity/ReviewActivity.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="list-checks" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">81</span>
+          </a>
+          <a href="../baiting-requests/BaitingRequests.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="send" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Requests</span>
+          </a>
+
+          <hr class="border-border my-xs mx-sm">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Records &amp; admin</span>
+          <a href="../locations/Locations.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map-pin" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Locations</span>
+          </a>
+          <a href="../pestec-results/PestecResults.html" aria-current="page" class="flex items-center gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Pestec results</span>
+          </a>
+          <a href="../pur-log/PurLog.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">PUR Log</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">2</span>
+          </a>
+          <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Email samples</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="mx-auto w-full max-w-[1280px] flex-1 flex flex-col gap-lg px-xl py-lg">
+      <!-- Page Title -->
+      <div class="flex flex-wrap items-end justify-between gap-md">
+        <div class="flex flex-col gap-xs max-w-prose">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">Pestec results</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground text-pretty">Reports of standing water, larvae, and treatments to send to Pestec and track until settled.</p>
+        </div>
+
+        <!-- COMPONENT: progress-linear -->
+        <div data-component-id="progress-linear" data-component-type="progress" data-component-variant="linear" class="flex flex-col gap-xs min-w-[240px]">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Settled cycle</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground tabular-nums">7 of 83 settled</span>
+          </div>
+          <div role="progressbar" aria-valuenow="8" aria-valuemin="0" aria-valuemax="100" aria-label="Pestec reports settled" class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
+            <div class="h-full rounded-full bg-primary transition-all duration-surface-enter" style="width: 8.4%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Tabs (Material Design 3) -->
+      <div role="tablist" aria-label="Report status" class="flex w-full items-center border-b border-border bg-surface">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-tab="to-send"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-lg text-primary hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">To send (71)</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="sent"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Sent (5)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="settled"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md tabular-nums whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Settled (7)</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-md bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+      </div>
+
+      <!-- Bulk Selection Row -->
+      <div class="flex flex-wrap items-center justify-between gap-md">
+        <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+          <input id="tick-first-25" type="checkbox" class="peer sr-only">
+          <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-foreground">Tick the first 25</span>
+        </label>
+        <p id="selected-status" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums" hidden>0 selected</p>
+      </div>
+
+      <!-- Reports Table -->
+      <div class="rounded-lg border border-border bg-surface overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="h-14 border-b border-border bg-muted/60 text-muted-foreground">
+              <th scope="col" class="w-12 py-sm pl-md pr-xs"><span class="sr-only">Select</span></th>
+              <th scope="col" class="py-sm px-md font-label text-label-sm"><span data-design-text-token="label-sm">Location</span></th>
+              <th scope="col" class="py-sm px-md font-label text-label-sm whitespace-nowrap"><span data-design-text-token="label-sm">Seen</span></th>
+              <th scope="col" class="py-sm px-md font-label text-label-sm"><span data-design-text-token="label-sm">Found</span></th>
+              <th scope="col" class="py-sm px-md font-label text-label-sm whitespace-nowrap"><span data-design-text-token="label-sm">Level</span></th>
+              <th scope="col" class="py-sm px-md font-label text-label-sm"><span data-design-text-token="label-sm">Status</span></th>
+              <th scope="col" class="py-sm pl-md pr-md text-right"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <!-- TO SEND ROWS -->
+            <tr data-panel="to-send" class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select DEMO 140 - Broderick St and Garden St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 140 - Broderick St and Garden St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">NW corner · Near Garden St</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Aug 12</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae, Pupae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">No pesticide applied</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Low</span>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Waiting to send</span>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-md">Send report</span>
+                  </button>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-panel="to-send" class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select DEMO 134 - Geary Blvd and Spruce St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 134 - Geary Blvd and Spruce St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">SE corner · Near Spruce St</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Aug 16</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">We applied FourStar Briquet, 2 briquets; CocoBear Oil, 4 fl oz</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Moderate</span>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Waiting to send</span>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-md">Send report</span>
+                  </button>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-panel="to-send" class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select DEMO 27 - Ocean Ave and Capitol Ave" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 27 - Ocean Ave and Capitol Ave</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">SW corner · Near Capitol Ave · 94112</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Aug 24</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">We applied FourStar Briquet, 1 briquet</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Low</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col items-start gap-xs">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Waiting to send</span>
+                  <span class="inline-flex items-center gap-xs rounded-full border border-pill-border bg-pill px-sm py-xs font-label text-label-sm text-pill-foreground whitespace-nowrap">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger"></span>
+                    <span data-design-text-token="label-sm">Repeat, 3 times</span>
+                  </span>
+                </div>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-md">Send report</span>
+                  </button>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-panel="to-send" class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select DEMO 64 - Geneva Ave and Naples St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 64 - Geneva Ave and Naples St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">SW corner · Near Naples St · 94112</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Aug 24</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">We applied FourStar Briquet, 1 briquet</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Low</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col items-start gap-xs">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Waiting to send</span>
+                  <span class="inline-flex items-center gap-xs rounded-full border border-pill-border bg-pill px-sm py-xs font-label text-label-sm text-pill-foreground whitespace-nowrap">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger"></span>
+                    <span data-design-text-token="label-sm">Repeat, 3 times</span>
+                  </span>
+                </div>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-md">Send report</span>
+                  </button>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-panel="to-send" class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select DEMO 12 - 19th St and Mission St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 12 - 19th St and Mission St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">NW corner, SE corner · Near Mission St · 94110</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Sep 15</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">We applied FourStar Briquet, 2 briquets</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Moderate</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col items-start gap-xs">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Waiting to send</span>
+                  <span class="inline-flex items-center gap-xs rounded-full border border-pill-border bg-pill px-sm py-xs font-label text-label-sm text-pill-foreground whitespace-nowrap">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger"></span>
+                    <span data-design-text-token="label-sm">Repeat, 2 times</span>
+                  </span>
+                </div>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-md">Send report</span>
+                  </button>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-panel="to-send" class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select DEMO 49 - 20th St and Folsom St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 49 - 20th St and Folsom St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">NW corner, SE corner · Near Folsom St · 94110</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Sep 15</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">We applied FourStar Briquet, 2 briquets</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Moderate</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col items-start gap-xs">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Waiting to send</span>
+                  <span class="inline-flex items-center gap-xs rounded-full border border-pill-border bg-pill px-sm py-xs font-label text-label-sm text-pill-foreground whitespace-nowrap">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger"></span>
+                    <span data-design-text-token="label-sm">Repeat, 2 times</span>
+                  </span>
+                </div>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span data-design-text-token="label-md">Send report</span>
+                  </button>
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- SENT ROWS (hidden on load) -->
+            <tr data-panel="sent" hidden class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select 16th St and Valencia St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">16th St and Valencia St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">NE corner · 94103</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Dec 22</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Standing water, Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">We applied FourStar Briquet, 2 briquets</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Moderate</span>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Sent Dec 23</span>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap">
+                    <span data-design-text-token="label-md">Mark settled</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- SETTLED ROWS (hidden on load) -->
+            <tr data-panel="settled" hidden class="hover:bg-primary/[0.04] transition-colors duration-state-change ease-state-change">
+              <td class="py-xs pl-sm pr-xs align-top">
+                <label class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none">
+                  <input type="checkbox" aria-label="Select 24th St and Shotwell St" class="row-checkbox peer sr-only">
+                  <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+                </label>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">24th St and Shotwell St</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">SW corner · 94110</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">Dec 12</span>
+              </td>
+              <td class="py-md px-md align-top">
+                <div class="flex flex-col gap-xs max-w-[220px]">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Larvae</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">No pesticide applied</span>
+                </div>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Low</span>
+              </td>
+              <td class="py-md px-md align-top whitespace-nowrap">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Settled Dec 18</span>
+              </td>
+              <td class="py-md pl-md pr-md align-top">
+                <div class="flex items-center justify-end gap-sm">
+                  <button type="button" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap">
+                    <span data-design-text-token="label-md">More</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+          </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const rows = Array.from(document.querySelectorAll('tbody > tr[data-panel]'));
+      const tickFirst25 = document.getElementById('tick-first-25');
+      const selectedStatus = document.getElementById('selected-status');
+
+      function updateSelectionCount() {
+        rows.forEach(r => {
+          const cb = r.querySelector('.row-checkbox');
+          if (cb) r.classList.toggle('bg-secondary/40', cb.checked);
+        });
+        const visibleBoxes = rows
+          .filter(r => !r.hidden)
+          .map(r => r.querySelector('.row-checkbox'))
+          .filter(Boolean);
+        const count = visibleBoxes.filter(cb => cb.checked).length;
+        if (selectedStatus) {
+          selectedStatus.hidden = count === 0;
+          selectedStatus.textContent = `${count} selected`;
+        }
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-tab');
+          tabs.forEach(t => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('text-primary', active);
+            t.classList.toggle('text-muted-foreground', !active);
+            t.classList.toggle('hover:text-foreground', !active);
+            const ind = t.querySelector('[data-tab-indicator]');
+            if (ind) ind.hidden = !active;
+          });
+          rows.forEach(row => {
+            row.hidden = row.getAttribute('data-panel') !== target;
+          });
+          if (tickFirst25) tickFirst25.checked = false;
+          updateSelectionCount();
+        });
+        tab.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+            tabs[next].focus();
+            tabs[next].click();
+          }
+        });
+      });
+
+      if (tickFirst25) {
+        tickFirst25.addEventListener('change', () => {
+          const visibleBoxes = rows
+            .filter(r => !r.hidden)
+            .map(r => r.querySelector('.row-checkbox'))
+            .filter(Boolean);
+          visibleBoxes.slice(0, 25).forEach(cb => {
+            cb.checked = tickFirst25.checked;
+          });
+          updateSelectionCount();
+        });
+      }
+
+      document.querySelectorAll('.row-checkbox').forEach(cb => {
+        cb.addEventListener('change', updateSelectionCount);
+      });
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+      document.querySelectorAll('tbody button').forEach(btn => {
+        if (btn.textContent.trim().includes('Send')) {
+          btn.addEventListener('click', () => showSnackbar('Sent treatment report to Pestec'));
+        }
+      });
+    })();
+  </script>
+
+  <!-- COMPONENT: snackbar-basic -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-basic"
+    data-component-type="snackbar"
+    data-component-variant="basic"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-lg right-lg z-50 flex items-center justify-between gap-md min-h-[48px] max-w-md rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Sent treatment report to Pestec</span>
+    <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+</body>
+</html>

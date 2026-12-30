@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Banner } from '@project/components/ui/banner';
+import { cn } from '@project/components/lib/utils';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
 import { mosquitoFormProblem, toMosquitoForm, type MosquitoForm } from '../lib/mosquito-correction';
-import { saveMosquitoCorrection } from '../lib/mosquito-correction.functions';
+import { saveMosquitoCorrection, sendMissedMosquitoAlert } from '../lib/mosquito-correction.functions';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { EditPencil } from './EditPencil';
 import { LIFE_STAGES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { SIGN_LEVELS } from '../lib/sign-levels';
 import { ChoiceChips, Field, fieldInputClass, MultiChips } from './field-controls';
@@ -14,21 +17,44 @@ import { ChoiceChips, Field, fieldInputClass, MultiChips } from './field-control
 type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
 
 /** An ISO time as the date and time box shows it, in the phone's own time zone. */
-const toLocal = (iso: string) => {
+export const toLocal = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
-const fromLocal = (value: string) => (Number.isNaN(Date.parse(value)) ? '' : new Date(value).toISOString());
+export const fromLocal = (value: string) => (Number.isNaN(Date.parse(value)) ? '' : new Date(value).toISOString());
 
 export function CorrectMosquitoReport({ report }: { report: Report }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11" aria-label={`Correct this report: ${report.location}`}>Correct this report</Button></DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogTrigger asChild><EditPencil className="-my-2 -mr-2" tip="Edit report" label={`Edit report: ${report.location}`} /></DialogTrigger>
+      <DialogContent form className="max-h-[90dvh] overflow-y-auto">
         <CorrectForm report={report} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Shown on a report whose alert email never went out. */
+export function SendMissedAlert({ id, location, canSend, className }: { id: string; location: string; canSend: boolean; className?: string }) {
+  const queryClient = useQueryClient();
+  const send = useMutation({
+    mutationFn: () => sendMissedMosquitoAlert({ data: { id } }),
+    onSuccess: () => toast.success('Mosquito alert sent.'),
+    onError: error => toast.error(error instanceof Error ? error.message : 'The alert didn’t send.'),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+      queryClient.invalidateQueries({ queryKey: ['pur', 'count'] }),
+    ]),
+  });
+  return (
+    <Banner
+      announce="off"
+      className={cn('mt-3', className)}
+      action={canSend && <Button type="button" variant="outline" aria-label={`Send mosquito alert: ${location}`} disabled={send.isPending} onClick={() => send.mutate()}>{send.isPending ? 'Sending…' : 'Send mosquito alert'}</Button>}
+    >
+      <p>Staff may not have been emailed about these mosquitoes.</p>
+    </Banner>
   );
 }
 
@@ -48,16 +74,16 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
       if (!standingWater || !level) throw new Error('Answer every question first.');
       return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level } } });
     },
-    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Correction saved. This is now a treatment failure, waiting in Review for a supervisor.' : 'Correction saved.'); onDone(); },
-    onError: error => toast.error(error instanceof Error ? error.message : 'The correction didn’t save.'),
-    onSettled: () => Promise.all(['mosquitoReports', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
+    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Report updated. This is now a treatment failure, waiting in Review for a supervisor.' : 'Report updated.'); onDone(); },
+    onError: error => toast.error(error instanceof Error ? error.message : 'The changes didn’t save.'),
+    onSettled: () => Promise.all(['mosquitoReports', 'pur', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
   const problem = mosquitoFormProblem(form);
   return (
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem) setShowProblem(true); else save.mutate(); }}>
       <DialogHeader>
-        <DialogTitle>Correct mosquito report</DialogTitle>
-        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent.</DialogDescription>
+        <DialogTitle>Edit mosquito report</DialogTitle>
+        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent. Only a supervisor can change a pesticide, and only until it is in PUR.</DialogDescription>
       </DialogHeader>
       <Field label="When were they seen?" htmlFor={id('seen')}>
         <Input id={id('seen')} type="datetime-local" className={fieldInputClass} value={toLocal(form.observedAt)} onChange={event => change({ observedAt: fromLocal(event.target.value) })} />
@@ -82,9 +108,9 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
         <Input aria-label="Describe the spot" className={fieldInputClass} value={form.spotNote} maxLength={250} placeholder="Example: in front of the bus stop" onChange={event => change({ spotNote: event.target.value })} />
       </Field>
       {showProblem && problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
-      <DialogFooter className="gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={onDone}>Cancel</Button>
-        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save correction'}</Button>
+      <DialogFooter>
+        <Button type="button" variant="ghost" className="h-11" onClick={onDone}>Cancel</Button>
+        <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
       </DialogFooter>
     </form>
   );

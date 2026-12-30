@@ -1,21 +1,27 @@
 import { addDays } from './pestec-timing';
-import { DEFAULT_MAP_LAYERS } from './activity-map.types';
+import { DEFAULT_MAP_LAYERS, MAP_LAYERS } from './activity-map.types';
+import { needsResend, waitsToSend } from './baiting-logic';
+import { hasRats } from './pest-details';
 import type {
   ActivityMapPayload,
   FilteredMapResult,
   MapActivityAreaItem,
+  MapBaitingRequestItem,
+  MapComplaintItem,
   MapFilterState,
   MapLayer,
   MapRange,
   MapRecord,
 } from './activity-map.types';
 
+/** `range` is what Pins opens with. Grid and Neighborhoods open with a longer one: see `defaultRangeFor`. */
 export const DEFAULT_MAP_FILTERS: MapFilterState = {
   layers: [...DEFAULT_MAP_LAYERS],
-  sign: '',
+  pest: '',
   level: '',
   tech: '',
   repeats: false,
+  needsAction: false,
   range: '30',
 };
 
@@ -38,73 +44,96 @@ export function cutoffDayForRange(today: string, range: MapRange): string | null
 const matchesDate = (day: string, cutoff: string | null) => !cutoff || (Boolean(day) && day >= cutoff);
 
 /** Activity waiting for a baiting request stays on the map however old it is. */
-export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'noActivityObserved' | 'coveredBy' | 'otherPestsOnly'>) => area.state !== 'sent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly;
+export const awaitsRequest = (area: Pick<MapActivityAreaItem, 'state' | 'treatmentPoint' | 'noActivityObserved' | 'coveredBy' | 'otherPestsOnly'>) =>
+  (area.state === 'in_request' || (area.state === 'unsent' && area.treatmentPoint !== 'None')) && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly;
 
-const matchesSignAndLevel = (signsObserved: string[], activityLevel: string, sign: string, level: string) =>
-  (!sign || signsObserved.includes(sign)) && (!level || activityLevel === level);
+const areaHasPest = (area: Pick<MapActivityAreaItem, 'pests' | 'signsObserved'>, pest: string) => {
+  if (!pest) return true;
+  if (pest === 'Rats') return hasRats(area.pests, area.signsObserved);
+  return area.pests.includes(pest);
+};
 
-/** Rats and mosquitoes each have their own level, so either one can match. */
-const areaMatches = (area: Pick<MapActivityAreaItem, 'signsObserved' | 'activityLevel' | 'mosquitoLevel'>, sign: string, level: string) =>
-  matchesSignAndLevel(area.signsObserved, area.activityLevel, sign, level) || matchesSignAndLevel(area.signsObserved, area.mosquitoLevel, sign, level);
+/** Cockroaches have no activity level, so one picked before them, or in an old link, doesn't apply. */
+export const levelForPest = (pest: string, level: string) => (pest === 'Cockroaches' ? '' : level);
+
+/** Rats and mosquitoes each have their own level. */
+const areaMatches = (area: Pick<MapActivityAreaItem, 'pests' | 'signsObserved' | 'activityLevel' | 'mosquitoLevel'>, pest: string, level: string) => {
+  if (!areaHasPest(area, pest)) return false;
+  if (!level) return true;
+  if (pest === 'Mosquitoes') return area.mosquitoLevel === level;
+  if (pest === 'Rats') return area.activityLevel === level;
+  return area.activityLevel === level || area.mosquitoLevel === level;
+};
+
+const requestMatches = (request: Pick<MapActivityAreaItem, 'signsObserved' | 'activityLevel'>, pest: string, level: string) =>
+  (!pest || pest === 'Rats') && (!level || request.activityLevel === level);
+
+/** A complaint about rats or mice, going by what the caller said. The other pests have no complaint type of their own. */
+const isRodentComplaint = (complaint: Pick<MapComplaintItem, 'complaintType'>) => /\b(rats|mice)\b/i.test(complaint.complaintType);
+
+/** No request or treatment failure notice yet, and one is needed. Activity already on a request is left to that request. */
+const areaNeedsAction = (area: MapActivityAreaItem) => (area.state === 'unsent' && awaitsRequest(area)) || area.failureStatus === 'Waiting';
+
+/** To send, to send again, or to follow up with Pestec. The same request states as Needs attention on Complaints. */
+const requestNeedsAction = (request: MapBaitingRequestItem) => {
+  if (request.pestecStatus === 'Closed') return false;
+  return waitsToSend(request) || needsResend(request) || request.overdue || request.acknowledgementLate
+    || request.pestecStatus === 'Could not treat' || request.pestecStatus === 'Responded';
+};
 
 export function filterMapData(payload: ActivityMapPayload, filters: MapFilterState): FilteredMapResult {
   const activeLayers = new Set<MapLayer>(filters.layers);
   const cutoff = cutoffDayForRange(payload.today, filters.range);
-  const last30Cutoff = addDays(payload.today, -29);
-  const hasActivityFilter = Boolean(filters.sign || filters.level);
+  const { pest, repeats, needsAction } = filters;
+  const level = levelForPest(pest, filters.level);
 
   const areas = payload.areas.filter(
-    area => (filters.repeats ? area.repeatCount > 0 : awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
+    area => (repeats || needsAction || awaitsRequest(area) || matchesDate(area.dateDay, cutoff))
+      && (!repeats || area.repeatCount > 0)
+      && (!needsAction || areaNeedsAction(area))
       && (!filters.tech || area.technicianId === filters.tech)
-      && areaMatches(area, filters.sign, filters.level),
+      && areaMatches(area, pest, level),
   );
 
-  const matchingRequests = payload.requests.filter(
-    request =>
-      matchesDate(request.dateDay, cutoff)
-      && (!filters.tech || request.technicianId === filters.tech)
-      && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
+  const requestsOfAnyDate = payload.requests.filter(
+    request => (!filters.tech || request.technicianId === filters.tech) && requestMatches(request, pest, level),
   );
+  const requestsInRange = requestsOfAnyDate.filter(request => matchesDate(request.dateDay, cutoff));
+  const requests = repeats ? [] : needsAction ? requestsOfAnyDate.filter(requestNeedsAction) : requestsInRange;
 
-  const requests = filters.repeats ? [] : matchingRequests;
-
-  // When a sign or level filter is active, keep only complaints linked to a matching activity area or baiting request
-  // in the active date window (without requiring the area/request author to match the complaint's assigned inspector).
-  let matchingComplaintIds: Set<string> | null = null;
-  let matchingRequestIds: Set<string> | null = null;
-  if (hasActivityFilter) {
-    matchingComplaintIds = new Set<string>();
-    matchingRequestIds = new Set<string>();
-    for (const area of payload.areas) {
-      if (area.complaintRecordId && (awaitsRequest(area) || matchesDate(area.dateDay, cutoff)) && areaMatches(area, filters.sign, filters.level)) {
-        matchingComplaintIds.add(area.complaintRecordId);
-      }
-    }
-    for (const request of payload.requests) {
-      if (matchesDate(request.dateDay, cutoff) && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level)) {
-        matchingRequestIds.add(request.id);
-        if (request.complaintRecordId) {
-          matchingComplaintIds.add(request.complaintRecordId);
-        }
-      }
-    }
+  // A pest or level filter keeps a complaint or treatment visit by the activity and requests linked to it. The link
+  // counts whatever its date or technician, so Pins and the area views keep the same ones.
+  const matchingComplaintIds = new Set<string>();
+  const matchingRequestIds = new Set<string>();
+  for (const area of payload.areas) {
+    if (area.complaintRecordId && areaMatches(area, pest, level)) matchingComplaintIds.add(area.complaintRecordId);
   }
+  for (const request of payload.requests) {
+    if (!requestMatches(request, pest, level)) continue;
+    matchingRequestIds.add(request.id);
+    if (request.complaintRecordId) matchingComplaintIds.add(request.complaintRecordId);
+  }
+  const hasActivityFilter = Boolean(pest || level);
 
-  const matchingComplaints = payload.complaints.filter(
+  const complaints = repeats ? [] : payload.complaints.filter(
     complaint =>
-      matchesDate(complaint.dateDay, cutoff)
+      (needsAction ? complaint.status === 'Open' : matchesDate(complaint.dateDay, cutoff))
       && (!filters.tech || complaint.technicianId === filters.tech)
-      && (!matchingComplaintIds || matchingComplaintIds.has(complaint.id)),
+      // A rat complaint nobody has visited has no activity yet, so it goes by its own type. Its level isn't known.
+      && (!hasActivityFilter || matchingComplaintIds.has(complaint.id) || (pest === 'Rats' && !level && isRodentComplaint(complaint))),
   );
 
-  const complaints = filters.repeats ? [] : matchingComplaints;
-
-  const pestec = (payload.pestec ?? []).filter(
-    loc =>
-      !filters.repeats
-      && matchesDate(loc.dateDay, cutoff)
-      && (!filters.tech || loc.technicianId === filters.tech)
-      && (!matchingRequestIds || (loc.requestId && matchingRequestIds.has(loc.requestId))),
+  // A treatment visit is work Pestec has done. What it leaves to do shows on its request.
+  const pestec = repeats || needsAction ? [] : (payload.pestec ?? []).filter(
+    loc => {
+      const linkedRequestMatches = !hasActivityFilter || Boolean(loc.requestId && matchingRequestIds.has(loc.requestId));
+      const mosquitoMatches = pest === 'Mosquitoes'
+        && Boolean(loc.mosquitoesSeen && loc.mosquitoesSeen !== 'None')
+        && (!level || loc.mosquitoLevel === level);
+      return matchesDate(loc.dateDay, cutoff)
+        && (!filters.tech || loc.technicianId === filters.tech)
+        && (linkedRequestMatches || mosquitoMatches);
+    },
   );
 
   const visibleComplaints = activeLayers.has('complaints') ? complaints : [];
@@ -148,19 +177,13 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     },
   };
 
-  // The number tiles follow the sign, level, technician and date filters. Hiding a layer or showing only repeat
-  // catch basins changes the pins, not how many complaints are open.
-  const openComplaints = matchingComplaints.filter(item => item.status !== 'Closed').length;
-  const strictlyOpenComplaints = matchingComplaints.filter(item => item.status === 'Open').length;
+  // The number tiles follow the pest, level, technician and date filters. Hiding a layer, or showing only repeat
+  // catch basins or what needs action, changes the pins, not the numbers. Open complaints is work still to do, so only the technician changes it.
+  const openComplaints = payload.openComplaints
+    .filter(group => !filters.tech || group.technicianId === filters.tech)
+    .reduce((total, group) => total + group.count, 0);
 
-  const baitingRequestsLast30Days = payload.requests.filter(
-    request =>
-      matchesDate(request.dateDay, last30Cutoff)
-      && (!filters.tech || request.technicianId === filters.tech)
-      && matchesSignAndLevel(request.signsObserved, request.activityLevel, filters.sign, filters.level),
-  ).length;
-
-  const requestsNotSent = matchingRequests.filter(item => item.status !== 'Sent to Pestec').length;
+  const requestsNotSent = requestsInRange.filter(waitsToSend).length;
 
   const zipCounts = new Map<string, number>();
   for (const record of visibleRecords) {
@@ -186,22 +209,35 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
     layerCounts,
     kpis: {
       openComplaints,
-      strictlyOpenComplaints,
-      baitingRequestsLast30Days,
+      baitingRequests: requestsInRange.length,
       requestsNotSent,
       topZip,
     },
   };
 }
 
+/** What the Baiting requests number tile says under its count. */
+export function baitingRequestsNote(total: number, notSent: number): string {
+  if (!total) return 'None in this period';
+  if (!notSent) return 'None waiting to send to Pestec';
+  if (notSent < total) return `${notSent.toLocaleString()} waiting to send to Pestec`;
+  return total === 1 ? 'Waiting to send to Pestec' : 'All waiting to send to Pestec';
+}
+
+/** The filters for "Show pins here". The pins are what the area counted, and an area counts more than repeat catch basins and what needs action. */
+export function filtersForPins(filters: MapFilterState, measure: MapLayer): MapFilterState {
+  return { ...filters, repeats: false, needsAction: false, layers: MAP_LAYERS.filter(layer => layer === measure || filters.layers.includes(layer)) };
+}
+
 export function isDefaultMapFilters(filters: MapFilterState): boolean {
   return (
     filters.layers.length === DEFAULT_MAP_LAYERS.length
     && DEFAULT_MAP_LAYERS.every(layer => filters.layers.includes(layer))
-    && !filters.sign
+    && !filters.pest
     && !filters.level
     && !filters.tech
     && !filters.repeats
+    && !filters.needsAction
     && filters.range === DEFAULT_MAP_FILTERS.range
   );
 }

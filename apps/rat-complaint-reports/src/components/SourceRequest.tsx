@@ -1,25 +1,37 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BackLink, MAP } from './BackLink';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Lock, Send } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { Banner } from '@project/components/ui/banner';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Button } from '@project/components/ui/button';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
+import { Disclosure } from '@project/components/ui/disclosure';
+import { RadioRow, choiceRowsClass } from './ChoiceRows';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload, MapActivityAreaItem } from '../lib/activity-map.types';
 import { formatDay } from '../lib/dates';
 import { lookupCrossStreet } from '../lib/location.functions';
-import { feetBetween, needsTreatment, TREATMENT_LABELS, treatmentPointLabel } from '../lib/locations';
+import { feetBetween, TREATMENT_LABELS } from '../lib/locations';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { signLabels } from '../lib/sign-levels';
 import {
-  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceProblem, suggestedSources,
+  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, isReadySource, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceBlock, sourceProblem, suggestedSources, supportInReach,
   type SendKey, type SourcePoint, type SourceType,
 } from '../lib/source-request';
-import { getSourceActivity, sendSourceBaitingRequest } from '../lib/source-request.functions';
+import { getRequestsAtPoint, getSourceActivity, sendSourceBaitingRequest } from '../lib/source-request.functions';
 import { NOT_SENT_REASON, PhotoChoice } from './ActivityReview';
-import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass, ToggleRow } from './field-controls';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, ToggleRow } from './field-controls';
 import { LocationPicker } from './LocationPicker';
+import { FixInReview, SourcePicker, sourceDetail, sourceTitle } from './SourcePicker';
+import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
@@ -34,45 +46,62 @@ type Result = Awaited<ReturnType<typeof sendSourceBaitingRequest>>;
 /** Lets a supervisor ask Pestec to treat one source or a small area, backed by activity nearby. */
 export function SourceRequest({ areaId, start }: { areaId?: string; start: SourcePoint | null }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const map = useQuery({ queryKey: ['activityMap', 'data'], queryFn: () => getActivityMapData(), enabled: access.data?.isSupervisor === true });
+  const map = useQuery({ queryKey: ['activityMap', 'data'], queryFn: () => getActivityMapData(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
   if (access.isPending || (access.data?.isSupervisor && map.isPending)) {
-    return <div className="mx-auto max-w-3xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+    return <Loading label="Loading activity" className="mx-auto max-w-3xl"><Skeleton className="h-10 w-64" /><Skeleton className="h-40" /></Loading>;
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
-      <p className="mx-auto flex max-w-3xl items-start gap-3 rounded-lg border bg-card p-5 text-sm">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
-      </p>
+      <Card asChild className="mx-auto flex max-w-3xl items-start gap-3 p-5 text-sm">
+        <p>
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
+        </p>
+      </Card>
     );
   }
   if (access.isError || map.isError || !map.data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border bg-card p-6 text-center">
+      <Card className="mx-auto max-w-3xl p-6 text-center">
         <p role="alert" className="text-sm">Could not load the activity near here.</p>
         <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => { void access.refetch(); void map.refetch(); }}>Try again</Button>
-      </div>
+      </Card>
     );
   }
   return <RequestForm data={map.data} areaId={areaId} start={start} />;
 }
 
 function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId?: string; start: SourcePoint | null }) {
+  const bar = useToastClearance();
   const queryClient = useQueryClient();
-  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
+  const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients(), staleTime: 30_000 });
   const lastKey = useRef<SendKey | null>(null);
   const opened = data.areas.find(area => area.id === areaId);
   const pin = start ?? (opened && opened.latitude !== null && opened.longitude !== null ? { latitude: opened.latitude, longitude: opened.longitude } : null);
-  const isSource = (area: MapActivityAreaItem) => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
 
   const suggested = pin ? suggestedSources(data.areas, pin, DEFAULT_SUPPORT_FEET) : [];
   // Kept as it was chosen. After a send whose answer was lost, the map says it was sent, and a retry still needs it here.
-  const [source, setSource] = useState<MapActivityAreaItem | null>(opened && isSource(opened) ? opened : null);
-  const pinned = [source, opened && isSource(opened) ? opened : null].filter((area, index, all) => area !== null && all.findIndex(other => other?.id === area.id) === index) as MapActivityAreaItem[];
+  const [source, setSource] = useState<MapActivityAreaItem | null>(opened && isReadySource(opened) ? opened : null);
+  /** Read once. After a send whose answer was lost, the activity is on that request, and that is no reason to stop a retry. */
+  const [blocked] = useState(() => (opened ? sourceBlock(opened) : areaId ? { reason: 'It may have been moved or removed.' } : null));
+  /** The last one found with "Choose other logged activity". It stays in the list after another choice is made. */
+  const [found, setFound] = useState<MapActivityAreaItem | null>(null);
+  const pinned = [source, found, opened && isReadySource(opened) ? opened : null].filter((area, index, all) => area !== null && all.findIndex(other => other?.id === area.id) === index) as MapActivityAreaItem[];
   const logged = [...pinned.filter(area => !suggested.some(other => other.id === area.id)), ...suggested];
 
   /** `id:` and the activity, "else" for a source placed on the map, or "area". */
-  const [choice, setChoice] = useState(opened && isSource(opened) ? `id:${opened.id}` : '');
+  const [choice, setChoice] = useState(opened && isReadySource(opened) ? `id:${opened.id}` : '');
+  // With nothing to pick near the pin, the search is the way to pick activity, so it starts open.
+  const [finding, setFinding] = useState(!logged.some(isReadySource));
+  const focusChosen = useRef(false);
+  const chosenRadio = useRef<HTMLInputElement>(null);
+  /** The notice about a request already here. */
+  const stopped = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusChosen.current) return;
+    focusChosen.current = false;
+    chosenRadio.current?.focus();
+  });
   const nearAddress = opened ?? (pin ? data.areas.find(area => (feetBetween(pin, area) ?? Infinity) <= RECENT_BAIT_FEET) : undefined);
   const [placed, setPlaced] = useState<Placed>({
     type: '', latitude: pin?.latitude ?? null, longitude: pin?.longitude ?? null, address: nearAddress?.location ?? '', crossStreet: '', zipCode: nearAddress?.zipCode ?? '', exactSpot: '', areaFeet: DEFAULT_AREA_REQUEST_FEET,
@@ -82,18 +111,29 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const [photoUrls, setPhotoUrls] = useState<string[] | null>(null);
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  /** Send was tried, so a request found here may be this one. From then on the server decides. */
+  const [tried, setTried] = useState(false);
   const [showProblem, setShowProblem] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
 
-  const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source) });
+  // Never served from memory alone: the notice sends people off to delete or send the request it names, and then they come back.
+  const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source), staleTime: 0 });
   const area = choice === 'area';
   const type: SourceType | '' = area ? 'Area' : placed.type;
   const point: SourcePoint | null = source
     ? { latitude: source.latitude!, longitude: source.longitude! }
     : choice && placed.latitude !== null && placed.longitude !== null ? { latitude: placed.latitude, longitude: placed.longitude } : null;
-  const evidence = supportingIds.filter(id => id !== source?.id);
+  const ticked = supportingIds.filter(id => id !== source?.id);
+  const atPoint = useQuery({
+    queryKey: ['activityMap', 'requestsAt', point?.latitude, point?.longitude],
+    queryFn: () => getRequestsAtPoint({ data: point! }),
+    enabled: Boolean(point) && !source && !tried,
+    staleTime: 0,
+  });
+  const here = tried ? undefined : source ? details.data?.requests : point ? atPoint.data : undefined;
+  const evidence = point ? supportInReach(ticked, data.areas, point) : ticked;
   const photos = source ? details.data?.photos ?? [] : [];
   const logDetails = [
     ['Food or garbage sources', details.data?.foodAndGarbageSources],
@@ -103,7 +143,9 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   ].filter(([, value]) => value !== null && value !== undefined && value !== '');
   const chosenPhotos = photoUrls ?? photos.slice(0, MAX_PHOTOS).map(photo => photo.url);
 
-  const problem = !choice ? sourceProblem({ source: null, supportingIds: evidence })
+  const problem = here?.unsentRequest ? 'A request for this location is saved but not sent. Send or delete that one first.'
+    : here?.openRequest && !confirmOpen ? 'Pestec already has a request here. Tick the box to send another.'
+    : !choice ? sourceProblem({ source: null, supportingIds: evidence })
     : source ? (source.locationRecordId ? details.isPending ? 'Loading this activity. Try again in a moment.' : '' : 'Choose a location for this activity in Review first.')
     : sourceProblem({ source: { ...placed, type }, supportingIds: evidence });
   const bait = point ? recentlyBaited(data.pestec ?? [], point, area ? placed.areaFeet : RECENT_BAIT_FEET, data.today) : '';
@@ -112,14 +154,22 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     : [];
 
   /** A different source has its own open requests and photos. */
-  const choose = (next: string) => {
+  const choose = (next: string, item = logged.find(area => next === `id:${area.id}`) ?? null) => {
     setChoice(next);
-    setSource(logged.find(area => next === `id:${area.id}`) ?? null);
+    setSource(item);
     setPhotoUrls(null);
     setNeedsConfirm(false);
     setConfirmOpen(false);
+    setTried(false);
+    setShowProblem(false);
     setError('');
     if (next === 'area' && placed.latitude !== null && placed.longitude !== null && !placed.crossStreet) void fillCrossStreet(placed.latitude, placed.longitude, true);
+  };
+  const pick = (item: MapActivityAreaItem) => {
+    setFound(item);
+    choose(`id:${item.id}`, item);
+    setFinding(false);
+    focusChosen.current = true;
   };
   const place = (next: Partial<Placed>) => setPlaced(current => ({ ...current, ...next }));
 
@@ -133,7 +183,17 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   };
 
   const send = async () => {
-    if (problem) { setShowProblem(true); return; }
+    if (problem) {
+      setShowProblem(true);
+      // On a phone the notice is often scrolled away, and it holds the box to tick or the request to open.
+      const fix = stopped.current?.querySelector('button') ?? stopped.current?.querySelector('a');
+      fix?.focus({ preventScroll: true });
+      stopped.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    // Keeps the ticked box in view once the notice above it is gone.
+    if (confirmOpen) setNeedsConfirm(true);
+    setTried(true);
     setSending(true);
     setError('');
     try {
@@ -162,8 +222,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
   const heading = (
     <>
-      <Button asChild variant="ghost" className="-ml-3 mb-2 h-11"><Link to="/map"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? result.requestNumber : 'Request sewer baiting'}</h1>
+      <BackLink record="/map/request" fallback={MAP} className="mb-2" />
+      <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">{result ? result.requestNumber : 'Request baiting'}</h1>
     </>
   );
 
@@ -187,38 +247,54 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   }
 
   const option = (value: string, title: string, detail: string) => (
-    <label key={value} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm focus-within:ring-2 focus-within:ring-ring ${choice === value ? 'border-primary bg-primary/5' : 'hover:bg-muted/50'}`}>
-      <input type="radio" name="source" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={choice === value} onChange={() => choose(value)} />
-      <span className="min-w-0"><span className="block break-words font-medium">{title}</span><span className="block text-xs text-muted-foreground">{detail}</span></span>
-    </label>
+    <RadioRow key={value} name="source" value={value} checked={choice === value} inputRef={choice === value ? chosenRadio : undefined} title={title} detail={detail} onPick={() => choose(value)} />
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-36">
+    <div className="mx-auto w-full max-w-3xl">
       <header className="mb-5">
         {heading}
-        <p className="mt-1 text-sm text-muted-foreground">Pestec gets one email about this place. Supporting activity stays in Review.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Pestec gets one email about this location. Supporting activity stays in Review.</p>
       </header>
 
       {recipients.isSuccess && recipients.data.length === 0 && (
-        <p role="status" className="mb-4 flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>No Pestec email is saved, so this will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</span>
-        </p>
+        <Banner className="mb-4">
+          <p>No Pestec email is saved, so this will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</p>
+        </Banner>
       )}
 
       <div className="space-y-8">
         <section aria-labelledby="what-to-treat">
-          <h2 id="what-to-treat" className="mb-3 text-lg font-semibold">What to treat</h2>
+          <h2 id="what-to-treat" className="mb-3 font-headline text-headline-sm">What to treat</h2>
+          {blocked && (
+            <Banner announce="off" className="mb-3">
+              <p>You can’t send the activity you opened{opened?.location ? `, ${opened.location}` : ''}. {blocked.reason}</p>
+              {opened && blocked.fix && <FixInReview id={opened.id}>{blocked.fix}</FixInReview>}
+            </Banner>
+          )}
           <fieldset className="space-y-2">
             <legend className="sr-only">What should Pestec treat?</legend>
-            {logged.map(item => option(
-              `id:${item.id}`,
-              `${treatmentPointLabel(item.treatmentPoint)}, ${item.location || 'no address'}`,
-              [signLabels(item.signsObserved, {}).join(', '), formatDay(item.dateDay), pin ? `${Math.round(feetBetween(pin, item) ?? 0)} feet away` : ''].filter(Boolean).join(' · '),
-            ))}
-            {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
-            {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
+            {pin && logged.length === 0 && <p className="text-sm text-muted-foreground">No logged activity to treat within {DEFAULT_SUPPORT_FEET} feet of this pin.</p>}
+            <div className={choiceRowsClass}>
+              {logged.map(item => (item.locationRecordId ? option(`id:${item.id}`, sourceTitle(item), sourceDetail(item, pin)) : (
+                <div key={item.id} className="px-md py-sm font-body text-body-sm">
+                  <p className="break-words font-medium">{sourceTitle(item)}</p>
+                  <p className="text-muted-foreground">{sourceDetail(item, pin)}</p>
+                  <FixInReview id={item.id} />
+                </div>
+              )))}
+              <div>
+                <button type="button" aria-expanded={finding} aria-controls="find-activity" onClick={() => setFinding(open => !open)} className="flex min-h-14 w-full items-center justify-between gap-md px-md py-sm text-left font-body text-body-sm font-medium transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  {logged.length ? 'Choose other logged activity' : 'Choose logged activity'}
+                  <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform duration-state-change ease-state-change ${finding ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                <div id="find-activity" hidden={!finding} className="border-t p-3">
+                  {finding && <SourcePicker areas={data.areas} center={pin} chosenId={source?.id} truncated={data.truncated.areas} onPick={pick} />}
+                </div>
+              </div>
+              {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
+              {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
+            </div>
           </fieldset>
 
           {choice && !source && (
@@ -235,6 +311,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                   place({ latitude: found.latitude, longitude: found.longitude, address: found.address ?? '', crossStreet: '', zipCode: found.zipCode ?? '' });
                   setNeedsConfirm(false);
                   setConfirmOpen(false);
+                  setTried(false);
                   void fillCrossStreet(found.latitude, found.longitude, area, found.street);
                 }}
               />
@@ -243,9 +320,9 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                 <>
                   <Field label="Nearest intersection" htmlFor="source-cross" hint="Example: 16th St & Mission St."><Input id="source-cross" className={fieldInputClass} maxLength={200} value={placed.crossStreet} onChange={event => place({ crossStreet: event.target.value })} /></Field>
                   <Field label="How far should they look?" htmlFor="source-feet">
-                    <select id="source-feet" className={nativeSelectClass} value={placed.areaFeet} onChange={event => place({ areaFeet: Number(event.target.value) })}>
+                    <NativeSelect id="source-feet" value={placed.areaFeet} onChange={event => place({ areaFeet: Number(event.target.value) })}>
                       {AREA_FEET.map(feet => <option key={feet} value={feet}>{feet} feet</option>)}
-                    </select>
+                    </NativeSelect>
                   </Field>
                   {placed.crossStreet.trim() && <p className="text-xs text-muted-foreground">Pestec reads: “{areaInstruction({ sourceType: 'Area', areaFeet: placed.areaFeet, crossStreet: placed.crossStreet })}”</p>}
                 </>
@@ -258,45 +335,55 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
             </div>
           )}
 
+          {here?.unsentRequest && (
+            <Banner ref={stopped} className="mt-3">
+              <p>A request for this location is saved but not sent: <RequestLink request={here.unsentRequest} />. Send or delete that one first.</p>
+            </Banner>
+          )}
+          {here?.openRequest && !here.unsentRequest && (
+            <Banner ref={stopped} className="mt-3">
+              <p>Pestec already has <RequestLink request={here.openRequest} /> here, sent {formatDay(here.openRequest.sentAt.slice(0, 10))}, and hasn’t finished it.</p>
+              <label htmlFor="confirm-open-here" className="flex min-h-tap cursor-pointer items-center gap-3 font-medium">
+                <Checkbox id="confirm-open-here" className="bg-card" checked={confirmOpen} onCheckedChange={next => setConfirmOpen(next === true)} />
+                Send another request anyway
+              </label>
+            </Banner>
+          )}
+
           {bait && (
-            <p role="status" className="mt-3 flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Pestec baited here on {formatDay(bait)}. You can still send this.
-            </p>
+            <Banner className="mt-3">Pestec baited here on {formatDay(bait)}. You can still send this.</Banner>
           )}
         </section>
 
         {point && (
           <section aria-labelledby="supporting">
-            <h2 id="supporting" className="text-lg font-semibold">Supporting activity{source ? ' (optional)' : ''}</h2>
+            <h2 id="supporting" className="font-headline text-headline-sm">Supporting activity{source ? ' (optional)' : ''}</h2>
             <p className="mb-3 mt-1 text-sm text-muted-foreground">Pestec sees how many there are and the highest level, not the addresses.</p>
             {data.truncated.areas && <p className="mb-3 text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={data.areas} center={point} today={data.today} sourceId={source?.id} value={evidence} onChange={setSupportingIds} />
             {complaints.length > 0 && (
-              <details className="mt-3 rounded-lg border">
-                <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Complaints within {CONTEXT_FEET} feet ({complaints.length})</summary>
-                <div className="border-t p-3">
+              <Disclosure className="mt-3" label={`Complaints within ${CONTEXT_FEET} feet (${complaints.length})`}>
                   <p className="mb-2 text-xs text-muted-foreground">For your information only. A complaint can’t support a request until a technician logs activity there.</p>
                   <ul className="divide-y">
                     {complaints.map(({ complaint, feet }) => (
                       <li key={complaint.id}><Link to="/complaints/$id" params={{ id: complaint.id }} className="flex min-h-11 items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate text-link underline underline-offset-2">{complaint.address || complaint.complaintId}</span><span className="shrink-0 text-xs text-muted-foreground">{Math.round(feet)} feet</span></Link></li>
                     ))}
                   </ul>
-                </div>
-              </details>
+              </Disclosure>
             )}
           </section>
         )}
 
         {point && (
           <section aria-labelledby="check-send" className="space-y-4">
-            <h2 id="check-send" className="text-lg font-semibold">Check and send</h2>
+            <h2 id="check-send" className="font-headline text-headline-sm">Check and send</h2>
             {photos.length > 0 && <PhotoChoice photos={photos} chosen={chosenPhotos} max={MAX_PHOTOS} onChange={setPhotoUrls} />}
-            <Field label="Message to Pestec (optional)" htmlFor="source-message" hint="Pestec sees this. Leave out names and contact details."><Textarea id="source-message" rows={3} maxLength={5000} className={fieldTextareaClass} value={message} onChange={event => setMessage(event.target.value)} /></Field>
+            <Field label="Message to Pestec (optional)" htmlFor="source-message" hint="Pestec sees this. Leave out names and contact details." count={{ current: message.length, max: 5000 }}><Textarea id="source-message" rows={3} maxLength={5000} className={fieldTextareaClass} value={message} onChange={event => setMessage(event.target.value)} /></Field>
             {details.data && logDetails.length > 0 && (
               <div className="rounded-lg border p-3 text-sm">
-                <p className="font-semibold">Pestec also gets this from the technician</p>
+                <p className="font-label text-label-lg font-semibold">Pestec also gets this from the technician</p>
                 <dl className="mt-2 space-y-2">
-                  {logDetails.map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd></div>)}
+                  {logDetails.map(([label, value]) => <div key={label}><dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd></div>)}
                 </dl>
                 <p className="mt-2 text-xs text-muted-foreground">To change it, send this activity from <Link to="/review" search={{ area: source?.id }} className="text-link underline underline-offset-2">Review</Link> instead.</p>
               </div>
@@ -306,12 +393,12 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
+      <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
         <div className="mx-auto max-w-3xl space-y-2">
           {(error || (showProblem && problem)) && <p role="alert" className="text-sm font-medium text-destructive">{showProblem && problem ? problem : error}</p>}
           {needsConfirm && <ToggleRow id="confirm-open" label="Send another request here" checked={confirmOpen} onChange={setConfirmOpen} />}
           <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || (needsConfirm && !confirmOpen)}>
-            {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
             {sending ? 'Sending…' : 'Send to Pestec'}
           </Button>
         </div>

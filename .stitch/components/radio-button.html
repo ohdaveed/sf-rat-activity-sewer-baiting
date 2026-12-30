@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radio Button — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Radio buttons</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Radio Buttons for selecting one option from 2–4 mutually exclusive choices: 20px outer circle with 2px stroke, 10px inner selected dot in primary blue, 40px circular state layer, and 44px+ touch target.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Inline radio group</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Use in filter toolbars or compact form rows when 2–4 short options fit comfortably side-by-side (for example, map count metric or side-of-street choice).
+    </p>
+    <div class="bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: radio-group-inline -->
+      <fieldset
+        data-component-id="radio-group-inline"
+        data-component-type="radio-button"
+        data-component-variant="inline"
+        class="flex flex-wrap items-center gap-x-md gap-y-xs"
+      >
+        <legend class="sr-only">Count metric</legend>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground mr-xs">Count:</span>
+
+        <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+          <input type="radio" name="demo-count" value="rat-activity" checked class="peer sr-only">
+          <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+            </span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rat activity</span>
+        </label>
+
+        <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+          <input type="radio" name="demo-count" value="open-complaints" class="peer sr-only">
+          <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+            </span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Open complaints</span>
+        </label>
+
+        <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+          <input type="radio" name="demo-count" value="baiting-requests" class="peer sr-only">
+          <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+            </span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Baiting requests</span>
+        </label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Stacked option cards</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Use when each option includes supporting metadata (for example, choosing a complaint location or merge target).
+    </p>
+    <div class="bg-surface border border-border rounded p-xl max-w-lg">
+      <!-- COMPONENT: radio-group-stacked -->
+      <fieldset
+        data-component-id="radio-group-stacked"
+        data-component-type="radio-button"
+        data-component-variant="stacked"
+        class="flex flex-col gap-xs"
+      >
+        <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground mb-xs">Location</legend>
+
+        <label class="group flex items-center gap-sm rounded border border-border bg-background px-sm py-sm cursor-pointer min-h-tap hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-secondary transition-colors duration-state-change ease-state-change">
+          <input type="radio" name="demo-place" value="complaint" checked class="peer sr-only">
+          <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+            </span>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground">642 Stevenson St</span>
+            <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground tabular-nums">Complaint location · 12 ft away</span>
+          </span>
+        </label>
+
+        <label class="group flex items-center gap-sm rounded border border-border bg-background px-sm py-sm cursor-pointer min-h-tap hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-secondary transition-colors duration-state-change ease-state-change">
+          <input type="radio" name="demo-place" value="catch-basin" class="peer sr-only">
+          <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+            </span>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-foreground">Stevenson St &amp; 7th St</span>
+            <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground tabular-nums">Catch basin MH-1094 · 45 ft away</span>
+          </span>
+        </label>
+      </fieldset>
+    </div>
+  </section>
+
+</body>
+</html>

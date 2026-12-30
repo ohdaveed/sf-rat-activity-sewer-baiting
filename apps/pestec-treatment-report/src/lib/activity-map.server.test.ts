@@ -20,7 +20,7 @@ mock.module('zitejs/start', () => ({ ZiteError: class extends Error { constructo
 mock.module('zitejs/email', () => ({ Email: {} }));
 const { checkMapLink, loadMapSites } = await import('./activity-map.server');
 const { DEFAULT_FILTERS, isOnMap, pinsFor, statusLabel, visibleSites } = await import('./activity-map');
-const { MAP_LINK_LABEL, signMapLink } = await import('./pestec-link.server');
+const { MAP_LINK_LABEL, signMapLink } = await import('../../../rat-complaint-reports/src/lib/pestec-link.server');
 const { addDays, sfToday } = await import('./pestec-form');
 
 const SECRET = 's'.repeat(32);
@@ -29,7 +29,7 @@ const ago = (days: number) => addDays(today, -days);
 const SECRETS = ['Tech Name', 'STAFF NOTE', 'COMPLAINT-1', 'photo.jpg', 'CLOSE REASON'];
 
 const larvae = (extra: Row = {}): Row => ({
-  id: 'a1', location: '100 Main St', crossStreet: '1st St', zipCode: '94110', exactSpot: 'NW corner', latitude: 37.76, longitude: -122.42, dateObserved: ago(5),
+  id: 'a1', status: 'Sent', location: '100 Main St', crossStreet: '1st St', zipCode: '94110', exactSpot: 'NW corner', latitude: 37.76, longitude: -122.42, dateObserved: ago(5),
   standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae'], mosquitoLevel: 'High', photos: [{ url: 'https://x/photo.jpg', filename: 'photo.jpg' }],
   technicianName: 'Tech Name', resolutionNote: 'STAFF NOTE', ...extra,
 });
@@ -40,7 +40,7 @@ const request = (extra: Row = {}): Row => ({
 });
 const place = (extra: Row = {}): Row => ({
   requestId: 'r1', location: '200 Oak St', crossStreet: '', zipCode: '94117', exactSpot: 'SE corner', latitude: 37.7701, longitude: -122.4301, treatmentPoint: 'Catch basin',
-  pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', sentBefore: false, ...extra,
+  pestsObserved: ['Rats'], signsObserved: [], otherActivity: '', madeAt: `${ago(10)}T19:00:00Z`, otherRequests: null, ...extra,
 });
 const show = async (filters = {}) => visibleSites(await loadMapSites(), { ...DEFAULT_FILTERS, ...filters });
 
@@ -69,6 +69,14 @@ describe('the map link', () => {
     expect(reads).toBe(0);
   });
 
+  it('goes by the newest link when more than one row is saved', async () => {
+    options.push({ label: MAP_LINK_LABEL, active: true, sortOrder: 1 });
+    expect(await checkMapLink({ v: 1, sig: await signMapLink(SECRET, 1) })).toBe('off');
+    expect(await checkMapLink({ v: 2, sig: await signMapLink(SECRET, 2) })).toBe('ok');
+    options[0]!.active = false;
+    expect(await checkMapLink({ v: 1, sig: await signMapLink(SECRET, 1) })).toBe('off');
+  });
+
   it('stops when the link is turned off', async () => {
     options[0]!.active = false;
     expect(await checkMapLink({ v: 2, sig: await signMapLink(SECRET, 2) })).toBe('off');
@@ -90,6 +98,34 @@ describe('what Pestec is sent', () => {
   it('leaves out findings marked "Not a failure", eggs or adults alone, and other water', async () => {
     failures = [larvae({ status: 'Not a failure' }), larvae({ mosquitoLifeStage: ['Adults', 'Egg raft'] }), larvae({ standingWaterSource: 'Bucket' }), larvae({ id: 'sent', status: 'Sent' })];
     expect((await loadMapSites()).mosquito.map(site => site.id)).toEqual(['sent']);
+  });
+
+  it('leaves out Waiting treatment failures that a supervisor has not sent yet, and keeps them out of repeat counts', async () => {
+    failures = [
+      larvae({ id: 'unsent', status: null, dateObserved: ago(30) }),
+      larvae({ id: 'waiting', status: 'Waiting', dateObserved: ago(20) }),
+      larvae({ id: 'sent', status: 'Sent', dateObserved: ago(5) }),
+      larvae({ id: 'resolved', status: 'Resolved', dateObserved: ago(5) }),
+    ];
+    expect((await loadMapSites()).mosquito).toMatchObject([
+      { id: 'sent', times: 0 },
+      { id: 'resolved', times: 0 },
+    ]);
+  });
+
+  it('hides DEMO and TEST mosquito notices once emails are live, and keeps them out of repeat counts', async () => {
+    failures = [
+      larvae({ id: 'demo-loc', status: 'Sent', location: 'DEMO 27 - 100 Main St', dateObserved: ago(20) }),
+      larvae({ id: 'test-loc', status: 'Sent', location: 'TEST 1 - 100 Main St', dateObserved: ago(30) }),
+      larvae({ id: 'demo-num', status: 'Sent', noticeNumber: 'DEMO-TF-20261224-1', dateObserved: ago(40) }),
+      larvae({ id: 'test-num', status: 'Resolved', noticeNumber: ' test-tf-20261224-2', dateObserved: ago(50) }),
+      larvae({ id: 'too-old', status: 'Sent', location: '100 Main St', dateObserved: ago(366) }),
+      larvae({ id: 'real', status: 'Sent', location: '100 Main St', dateObserved: ago(5) }),
+    ];
+    expect((await loadMapSites()).mosquito).toMatchObject([{ id: 'real', times: 0 }]);
+
+    recipients = [{ recipientType: 'Pestec', email: 'test@sfdph.org' }];
+    expect((await loadMapSites()).mosquito.map(site => site.id)).toEqual(['demo-loc', 'test-loc', 'demo-num', 'test-num', 'real']);
   });
 
   it('leaves out a finding corrected to adults only, even after its notice was sent', async () => {
@@ -126,7 +162,10 @@ describe('what Pestec is sent', () => {
   });
 
   it('lists only the rat places this request asks to treat', async () => {
-    places = [place(), place({ sentBefore: true }), place({ treatmentPoint: 'None' }), place({ pestsObserved: ['Mosquitoes'] }), place({ requestId: 'other' })];
+    const earlier = JSON.stringify([{ sentToPestecAt: `${ago(30)}T19:00:00Z`, pestecLinkExpiresAt: null }]);
+    // First sent 30 days ago, and sent again after this request was made.
+    const resent = JSON.stringify([{ sentToPestecAt: `${ago(2)}T19:00:00Z`, pestecLinkExpiresAt: `${addDays(ago(30), 120)}T19:00:00Z` }]);
+    places = [place(), place({ otherRequests: earlier }), place({ otherRequests: resent }), place({ treatmentPoint: 'None' }), place({ pestsObserved: ['Mosquitoes'] }), place({ requestId: 'other' })];
     expect((await loadMapSites()).baiting[0]!.places).toHaveLength(1);
   });
 

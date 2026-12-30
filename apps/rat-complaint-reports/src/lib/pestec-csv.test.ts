@@ -2,25 +2,30 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   autoMapPestecHeaders,
+  batchVisits,
   buildPestecCsvSubmissionKey,
   buildPestecProblemRowsCsv,
   isPestecPiiBlockedHeader,
   normalizeBaitEaten,
   normalizePestecDate,
   parseNonNegativeNumber,
-  parsePestecCsvText,
+  normalizeEvidence,
+  normalizeMissingHardware,
+  rowCode,
   validatePestecImportRows,
   type PestecColumnTarget,
+  type SavedPestecVisit,
 } from './pestec-csv';
+import { parseCsvText } from './complaints-csv';
 
-describe('parsePestecCsvText', () => {
+describe('reading a Pestec CSV', () => {
   it('parses RFC-4180 quoted commas, escaped quotes, multiline notes, and UTF-8 BOM', () => {
     const csv = [
       '\uFEFFRequest Number,Date Responded,Location,Notes',
       'SBR-2026-00011,2026-12-20,"Market St & 2nd St","Line 1\n""Quoted"" note, ok"',
     ].join('\r\n');
 
-    const rows = parsePestecCsvText(csv);
+    const rows = parseCsvText(csv);
     assert.equal(rows.length, 2);
     assert.deepEqual(rows[0], ['Request Number', 'Date Responded', 'Location', 'Notes']);
     assert.deepEqual(rows[1], [
@@ -101,6 +106,46 @@ describe('field normalizers', () => {
     assert.equal(normalizeBaitEaten('All gone'), 'All gone - station empty');
     assert.equal(normalizeBaitEaten('Could not check'), 'Could not check');
     assert.equal(normalizeBaitEaten('bogus'), null);
+  });
+});
+
+describe('rows that would import wrong, or stop their batch', () => {
+  const mapping = autoMapPestecHeaders(['Request Number', 'Date Responded', 'Visit Type', 'Location', 'Treated', 'Bait Placed', 'Bait Eaten', 'Obstructed']);
+  const check = (rows: string[][], savedVisits: SavedPestecVisit[] = []) => validatePestecImportRows({ rows, mapping, knownRequestNumbers: ['SBR-1'], savedVisits, todayIso: '2026-12-24' });
+  const one = (visitType: string, treated: string, placed = '', eaten = '', obstructed = '') => {
+    const result = check([['SBR-1', '12/20/2026', visitType, '1 Main St', treated, placed, eaten, obstructed]]);
+    return result.readyVisits[0]?.locations[0]?.treated ?? result.problems[0]?.reasons;
+  };
+
+  it('never guesses that a place was baited', () => {
+    const asks = ['Treated is blank. Enter Baited or Not baited'];
+    assert.equal(one('Inspection only', ''), 'Not baited');
+    assert.equal(one('Initial baiting', '', '', '', 'Yes'), 'Not baited');
+    assert.equal(one('Initial baiting', '', '2 blocks'), 'Baited');
+    assert.deepEqual(one('Initial baiting', ''), asks);
+    assert.deepEqual(one('Initial baiting', '', '0'), asks);
+    // Bait was checked, but nothing says more was placed. "Not baited" would drop the answer.
+    assert.deepEqual(one('Inspection only', '', '', '51-75%'), asks);
+    assert.equal(one('Inspection only', 'No'), 'Not baited');
+  });
+
+  it('takes a big visit, and reports one the server would refuse', () => {
+    const rows = (count: number) => Array.from({ length: count }, (_, index) => ['SBR-1', '12/20/2026', 'Inspection only', `${index + 1} Main St`, 'No', '', '', '']);
+    assert.equal(check(rows(26)).readyVisits[0]?.locations.length, 26);
+    const over = check(rows(201));
+    assert.equal(over.readyVisits.length, 0);
+    assert.equal(over.problems.length, 201);
+    assert.match(over.problems[0]!.reasons[0]!, /201 locations.*200/);
+    // Rows saved earlier count too.
+    const [visit] = check(rows(150)).readyVisits;
+    const more = check(rows(201).slice(150), [{ submissionKey: visit!.submissionKey, finished: true, rows: visit!.locations.map(rowCode) }]);
+    assert.equal(more.problems.length, 51);
+  });
+
+  it('sends big visits in smaller batches', () => {
+    const visits = [90, 20, 5, 200, 1].map(count => ({ locations: Array(count).fill(null) }));
+    assert.deepEqual(batchVisits(visits).map(batch => batch.map(visit => visit.locations.length)), [[90], [20, 5], [200], [1]]);
+    assert.deepEqual(batchVisits(Array.from({ length: 45 }, () => ({ locations: [null] }))).map(batch => batch.length), [20, 20, 5]);
   });
 });
 
@@ -233,7 +278,10 @@ describe('validatePestecImportRows & deterministic dedupe', () => {
       rows,
       mapping,
       knownRequestNumbers: ['SBR-2026-00011', 'SBR-2026-00012'],
-      existingSubmissionKeys: [dupKey],
+      savedVisits: [{
+        submissionKey: dupKey, finished: true,
+        rows: [rowCode({ location: 'Valencia St & 16th St', structureType: 'Sewer manhole', treated: 'Baited', baitProduct: 'FirstStrike', baitPlaced: '2', baitConsumed: 0, baitEaten: 'None eaten', standingWater: 'No', mosquitoesSeen: 'None', obstructionTypes: null })],
+      }],
       todayIso: '2026-12-22',
     });
 
@@ -274,7 +322,35 @@ describe('validatePestecImportRows & deterministic dedupe', () => {
     assert.equal(res.problems[0].reasons.some(r => r.includes('Unknown Request Number')), true);
     assert.equal(res.problems[0].reasons.some(r => r.includes('future')), true);
     assert.equal(res.problems[0].reasons.some(r => r.includes('outside San Francisco')), true);
-    assert.equal(res.problems[0].reasons.some(r => r.includes('greater than Bait Placed')), true);
+    // Consumed is what was eaten since the last visit, so it can be more than what was placed this time.
+    assert.equal(res.problems[0].reasons.some(r => r.includes('Bait Consumed')), false);
+  });
+});
+
+describe('bait amounts in an import', () => {
+  const reasons = (baitPlaced: string, baitConsumed: string, baitUnit = 'Blocks') => {
+    const headers = ['Request Number', 'Date Responded', 'Visit Type', 'Technician', 'Location', 'Structure Type', 'Treated', 'Bait Product', 'Bait Placed', 'Bait Consumed', 'Bait Eaten', 'Bait Unit', 'Obstructed'];
+    const res = validatePestecImportRows({
+      rows: [['SBR-2026-00011', '2026-12-20', 'Pulse baiting', 'Test Tech', '100 Main St', 'Catch basin', 'Baited', 'Contrac', baitPlaced, baitConsumed, '76-100%', baitUnit, 'No']],
+      mapping: autoMapPestecHeaders(headers),
+      knownRequestNumbers: ['SBR-2026-00011'],
+      savedVisits: [],
+      todayIso: '2026-12-22',
+    });
+    return res.problems.flatMap(problem => problem.reasons);
+  };
+  it('takes more consumed than placed', () => assert.deepEqual(reasons('4', '10'), []));
+  it('refuses a cell with two numbers, because only one is saved', () => {
+    for (const amount of ['1 lb + 8 oz', '1 lb (16oz)', '1 1/2 lb']) assert.deepEqual(reasons(amount, '2', 'lb'), [`Invalid Bait Placed (${amount})`]);
+  });
+  it('refuses two units in one row, because only one is saved', () => {
+    assert.deepEqual(reasons('4 lb', '10 lbs', ''), []);
+    assert.deepEqual(reasons('4 lb', '10oz', ''), ['Bait amounts use different units (lb, oz). Use one unit for the row']);
+    assert.deepEqual(reasons('4 lb', '3', 'oz'), ['Bait amounts use different units (oz, lb). Use one unit for the row']);
+  });
+  it('still refuses amounts below zero or over the limit', () => {
+    assert.equal(reasons('4', '-1').some(r => r.includes('Invalid Bait Consumed')), true);
+    assert.equal(reasons('4', '100001').some(r => r.includes('Bait Consumed')), true);
   });
 });
 
@@ -285,5 +361,61 @@ describe('parseNonNegativeNumber', () => {
     assert.deepEqual(parseNonNegativeNumber('1,000'), { ok: false });
     assert.deepEqual(parseNonNegativeNumber('1e3'), { ok: false });
     assert.deepEqual(parseNonNegativeNumber('1.5.2'), { ok: false });
+  });
+});
+
+describe('hardware, evidence and obstruction notes', () => {
+  const headers = ['Request Number', 'Date Responded', 'Location', 'Structure Type', 'Treated', 'Obstructed', 'Obstruction Notes', 'Evidence of Activity', 'Missing Hardware', 'Hardware Replaced'];
+  const check = (...rows: string[][]) => validatePestecImportRows({
+    rows, mapping: autoMapPestecHeaders(headers), knownRequestNumbers: ['SBR-1'], savedVisits: [], todayIso: '2026-12-22',
+  });
+  const row = (...rest: string[]) => ['SBR-1', '2026-12-20', '1 Main St', 'Sewer manhole', 'No', ...rest];
+
+  it('reads them from the file', () => {
+    const [visit] = check(row('Yes', 'Truck on the lid', 'droppings; gnaw marks', 'Wire and PVC', 'Yes')).readyVisits;
+    assert.deepEqual(visit.locations[0].evidenceOfActivity, ['Droppings', 'Gnawing']);
+    assert.deepEqual(visit.locations[0].missingHardware, ['Wire', 'PVC bait station']);
+    assert.equal(visit.locations[0].hardwareReplaced, true);
+    assert.equal(visit.locations[0].obstructionNotes, 'Truck on the lid');
+  });
+
+  it('names a value it does not know instead of dropping it', () => {
+    const { problems, readyVisits } = check(row('No', '', 'paw prints', 'hinge', 'No'), row('No', '', '', '', 'Yes'));
+    assert.equal(readyVisits.length, 0);
+    assert.deepEqual(problems[0].reasons, ['Unrecognized Evidence of Activity (paw prints)', 'Unrecognized Missing Hardware (hinge)']);
+    assert.deepEqual(problems[1].reasons, ['Hardware Replaced is Yes, but Missing Hardware does not say what was missing']);
+  });
+
+  it('reads the ways people write nothing', () => {
+    assert.deepEqual(normalizeMissingHardware('N/A'), ['None']);
+    assert.deepEqual(normalizeMissingHardware(''), []);
+    assert.deepEqual(normalizeEvidence('None seen'), ['None seen']);
+    assert.equal(normalizeEvidence('None, droppings'), null);
+  });
+});
+
+describe('a visit that is partly saved', () => {
+  const headers = ['Request Number', 'Date Responded', 'Location', 'Notes', 'Treated'];
+  const check = (rows: string[][], savedVisits: Parameters<typeof validatePestecImportRows>[0]['savedVisits']) => validatePestecImportRows({
+    rows, mapping: autoMapPestecHeaders(headers), knownRequestNumbers: ['SBR-1'], savedVisits, todayIso: '2026-12-22',
+  });
+  const row = (location: string, notes = '', day = '2026-12-20') => ['SBR-1', day, location, notes, 'No'];
+  const first = check([row('1 Main St'), row('2 Main St'), row('3 Main St', '', 'bad date')], []);
+  const visit = first.readyVisits[0];
+  const saved = [{ submissionKey: visit.submissionKey, finished: true, rows: visit.locations.map(rowCode) }];
+
+  it('is ready again once the bad row is fixed, in the whole file or alone', () => {
+    assert.equal(first.problems.length, 1);
+    const whole = check([row('1 Main St'), row('2 Main St'), row('3 Main St')], saved);
+    assert.deepEqual([whole.readyVisits.length, whole.readyLocationCount, whole.skippedLocationCount], [1, 1, 2]);
+    const alone = check([row('3 Main St')], saved);
+    assert.deepEqual([alone.readyVisits.length, alone.readyLocationCount], [1, 1]);
+  });
+
+  it('is skipped when nothing is new, and says so when a saved place has other answers', () => {
+    assert.equal(check([row('2 Main St')], saved).skippedDuplicateVisits.length, 1);
+    const changed = check([row('2 Main St', 'Other note')], saved);
+    assert.equal(changed.readyVisits.length + changed.skippedDuplicateVisits.length, 0);
+    assert.match(changed.problems[0].reasons[0], /2 Main St is already saved .* Structure ID/);
   });
 });

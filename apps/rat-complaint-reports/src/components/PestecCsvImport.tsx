@@ -2,17 +2,20 @@ import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  AlertTriangle,
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  Loader2,
   RotateCcw,
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 import {
   Dialog,
   DialogContent,
@@ -22,23 +25,25 @@ import {
   DialogTrigger,
 } from '@project/components/ui/dialog';
 import {
+  MOSQUITO_ALERT_DAYS,
   PESTEC_IMPORT_FIELD_KEYS,
   PESTEC_IMPORT_FIELD_LABELS,
   autoMapPestecHeaders,
+  batchVisits,
   buildPestecProblemRowsCsv,
   isBlankRow,
   isPestecPiiBlockedHeader,
-  parsePestecCsvText,
   validatePestecImportRows,
   type PestecColumnTarget,
 } from '../lib/pestec-csv';
+import { parseCsvText } from '../lib/complaints-csv';
+import { decodeCsv } from '../lib/csv-file';
 import {
   getPestecCsvImportContext,
   importPestecVisitsBatch,
 } from '../lib/pestec-csv.functions';
-import { readXlsxRows } from '../lib/xlsx-reader';
+import { checkFileSize, readXlsxRows } from '../lib/xlsx-reader';
 
-const IMPORT_BATCH_SIZE = 20;
 
 function todaySfIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
@@ -65,6 +70,7 @@ type ImportProgress = {
   locationsCreated: number;
   skippedDuplicates: number;
   notesCreated: number;
+  mosquitoAlertsSent: number;
   failed: Array<{ requestNumber: string; dateResponded: string; error: string }>;
 };
 
@@ -99,7 +105,7 @@ export function PestecCsvImportDialog() {
       rows: dataRows,
       mapping,
       knownRequestNumbers: contextQuery.data.knownRequestNumbers,
-      existingSubmissionKeys: contextQuery.data.existingSubmissionKeys,
+      savedVisits: contextQuery.data.savedVisits,
       todayIso: todaySfIso(),
     });
   }, [headers, dataRows, mapping, contextQuery.data]);
@@ -139,13 +145,13 @@ export function PestecCsvImportDialog() {
 
     setParsingFile(true);
     try {
+      checkFileSize(file.size);
       let parsedRows: string[][];
       if (lower.endsWith('.xlsx')) {
         const buffer = await file.arrayBuffer();
         parsedRows = await readXlsxRows(buffer);
       } else {
-        const text = await file.text();
-        parsedRows = parsePestecCsvText(text);
+        parsedRows = parseCsvText(decodeCsv(await file.arrayBuffer()));
       }
 
       const firstNonEmpty = parsedRows.findIndex(row => row.some(cell => cell.trim() !== ''));
@@ -199,6 +205,7 @@ export function PestecCsvImportDialog() {
       locationsCreated: 0,
       skippedDuplicates: 0,
       notesCreated: 0,
+      mosquitoAlertsSent: 0,
       failed: [],
     });
 
@@ -206,16 +213,18 @@ export function PestecCsvImportDialog() {
     let locationsCreated = 0;
     let skippedDuplicates = 0;
     let notesCreated = 0;
+    let mosquitoAlertsSent = 0;
     const failed: ImportProgress['failed'] = [];
 
-    for (let i = 0; i < visits.length; i += IMPORT_BATCH_SIZE) {
-      const batch = visits.slice(i, i + IMPORT_BATCH_SIZE);
+    let processed = 0;
+    for (const batch of batchVisits(visits)) {
       try {
         const res = await importPestecVisitsBatch({ data: { visits: batch } });
         visitsCreated += res.visitsCreated;
         locationsCreated += res.locationsCreated;
         skippedDuplicates += res.skippedDuplicates;
         notesCreated += res.notesCreated;
+        mosquitoAlertsSent += res.mosquitoAlertsSent;
         failed.push(...res.failed);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Batch import failed.';
@@ -228,15 +237,17 @@ export function PestecCsvImportDialog() {
         }
       }
 
+      processed += batch.length;
       setProgress({
-        running: i + batch.length < visits.length,
-        done: i + batch.length >= visits.length,
-        processedVisits: Math.min(visits.length, i + batch.length),
+        running: processed < visits.length,
+        done: processed >= visits.length,
+        processedVisits: processed,
         totalVisits: visits.length,
         visitsCreated,
         locationsCreated,
         skippedDuplicates,
         notesCreated,
+        mosquitoAlertsSent,
         failed: [...failed],
       });
     }
@@ -261,7 +272,7 @@ export function PestecCsvImportDialog() {
           Import Pestec CSV
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl">
+      <DialogContent form className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Import Pestec treatment data</DialogTitle>
           <DialogDescription>
@@ -279,33 +290,30 @@ export function PestecCsvImportDialog() {
 
           {contextQuery.isLoading && (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+              <Spinner className="text-primary" />
               Loading baiting request numbers...
             </div>
           )}
 
           {contextQuery.isError && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{contextQuery.error instanceof Error ? contextQuery.error.message : 'Could not load import context.'}</span>
-            </div>
+            <Banner tone="error">{contextQuery.error instanceof Error ? contextQuery.error.message : 'Could not load import context.'}</Banner>
           )}
 
           {contextQuery.data && !headers.length && (
-            <div className="rounded-xl border bg-card p-6 text-center">
+            <Card className="p-6 text-center">
               <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-primary">
                 <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
               </div>
               <p className="text-sm font-semibold text-foreground">Choose a Pestec CSV or Excel (.xlsx) file</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Obstructed, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
+                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Evidence of Activity, Obstructed, Obstruction Types, Obstruction Notes, Missing Hardware, Hardware Replaced, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={event => void handleFileSelected(event.target.files?.[0] ?? null)}
-                className="sr-only"
+                className="hidden"
                 id="pestec-csv-file"
               />
               <div className="mt-4 flex justify-center">
@@ -316,7 +324,7 @@ export function PestecCsvImportDialog() {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {parsingFile ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Spinner />
                   ) : (
                     <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
                   )}
@@ -324,11 +332,9 @@ export function PestecCsvImportDialog() {
                 </Button>
               </div>
               {parseError && (
-                <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-xs text-destructive">
-                  {parseError}
-                </p>
+                <Banner tone="error" className="mt-3 text-left">{parseError}</Banner>
               )}
-            </div>
+            </Card>
           )}
 
           {contextQuery.data && headers.length > 0 && validation && (
@@ -367,12 +373,9 @@ export function PestecCsvImportDialog() {
               </div>
 
               {!requiredMapped && (
-                <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive-soft p-3 text-xs text-destructive">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    Map <strong>Request Number</strong>, <strong>Date Responded</strong>, and <strong>Location</strong> before importing.
-                  </span>
-                </div>
+                <Banner tone="error">
+                  <p>Map <strong>Request Number</strong>, <strong>Date Responded</strong>, and <strong>Location</strong> before importing.</p>
+                </Banner>
               )}
 
               <div
@@ -382,11 +385,11 @@ export function PestecCsvImportDialog() {
                 className="max-h-60 overflow-auto rounded-lg border"
               >
                 <table className="w-full min-w-[540px] text-left text-xs">
-                  <thead className="sticky top-0 border-b bg-muted text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="px-3 py-2 font-semibold">File column</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">Maps to Pestec field</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">Sample values</th>
+                  <thead className="sticky top-0 bg-muted">
+                    <tr className={tableHeadClass}>
+                      <th scope="col" className="px-3 py-2">File column</th>
+                      <th scope="col" className="px-3 py-2">Maps to Pestec field</th>
+                      <th scope="col" className="px-3 py-2">Sample values</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -399,16 +402,16 @@ export function PestecCsvImportDialog() {
                           <td className="px-3 py-2 font-medium text-foreground">{header || `Column ${idx + 1}`}</td>
                           <td className="px-3 py-2">
                             {blocked ? (
-                              <Badge variant="secondary" className="font-normal">
+                              <Badge tone="quiet">
                                 Ignored (complainant PII)
                               </Badge>
                             ) : (
-                              <select
+                              <NativeSelect
                                 aria-label={`Map column ${header || `Column ${idx + 1}`}`}
                                 value={target}
                                 disabled={Boolean(progress?.running || progress?.done)}
                                 onChange={event => updateMapping(idx, event.target.value as PestecColumnTarget)}
-                                className="h-9 w-full max-w-[230px] rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                                className="max-w-[230px]"
                               >
                                 <option value="ignore">Ignore column</option>
                                 {PESTEC_IMPORT_FIELD_KEYS.map(key => (
@@ -416,7 +419,7 @@ export function PestecCsvImportDialog() {
                                     {PESTEC_IMPORT_FIELD_LABELS[key]}
                                   </option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             )}
                           </td>
                           <td className="max-w-[200px] truncate px-3 py-2 text-muted-foreground">
@@ -442,9 +445,11 @@ export function PestecCsvImportDialog() {
                 <div className="rounded-lg border bg-muted/40 p-3">
                   <p className="text-xs font-medium text-muted-foreground">Already imported</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-                    {validation.skippedDuplicateVisits.length}
+                    {validation.skippedDuplicateVisits.length} visit{validation.skippedDuplicateVisits.length === 1 ? '' : 's'}
                   </p>
-                  <p className="text-xs text-muted-foreground">Skipped by dedupe key</p>
+                  <p className="text-xs text-muted-foreground">
+                    {validation.skippedLocationCount} location row{validation.skippedLocationCount === 1 ? '' : 's'} already saved
+                  </p>
                 </div>
                 <div className="rounded-lg border bg-accent/40 p-3">
                   <p className="text-xs font-medium text-muted-foreground">Problem rows</p>
@@ -489,7 +494,7 @@ export function PestecCsvImportDialog() {
               {!progress && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p className="text-xs text-muted-foreground">
-                    Updates linked request status and adds a Pestec note to linked complaints.
+                    Updates linked request status, adds a Pestec note to linked complaints, and emails the Mosquito alerts list about mosquitoes seen in the last {MOSQUITO_ALERT_DAYS} days.
                   </p>
                   <Button
                     type="button"
@@ -507,7 +512,7 @@ export function PestecCsvImportDialog() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2 font-semibold">
                       {progress.running ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                        <Spinner className="text-primary" />
                       ) : (
                         <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                       )}
@@ -529,13 +534,14 @@ export function PestecCsvImportDialog() {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {progress.visitsCreated} visits · {progress.locationsCreated} locations · {progress.notesCreated} complaint notes
+                    {progress.mosquitoAlertsSent > 0 ? ` · ${progress.mosquitoAlertsSent} mosquito alert${progress.mosquitoAlertsSent === 1 ? '' : 's'} sent` : ''}
                     {progress.skippedDuplicates > 0 ? ` · ${progress.skippedDuplicates} duplicate skipped` : ''}
-                    {progress.failed.length > 0 ? ` · ${progress.failed.length} failed` : ''}
+                    {progress.failed.length > 0 ? ` · ${progress.failed.length} to check` : ''}
                   </p>
                   {progress.failed.length > 0 && (
                     <ul className="space-y-1 text-xs text-destructive">
-                      {progress.failed.slice(0, 6).map(item => (
-                        <li key={`${item.requestNumber}-${item.dateResponded}`}>
+                      {progress.failed.slice(0, 6).map((item, index) => (
+                        <li key={`${index}-${item.requestNumber}`}>
                           {item.requestNumber} ({item.dateResponded}): {item.error}
                         </li>
                       ))}

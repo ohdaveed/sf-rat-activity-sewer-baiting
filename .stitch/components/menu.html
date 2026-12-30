@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menus — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Menus</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Menus (`rounded-lg`, `shadow-md`, `min-h-[48px]` rows) for filter chip dropdowns, row overflow actions, and secondary navigation popovers.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Action Menu &amp; Filter Selection Menu</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use a standard action menu for contextual row actions (with a `border-border` divider before destructive items), and a selection menu for filter chip pickers.
+    </p>
+    <div class="flex flex-wrap items-start gap-2xl bg-surface-container-low border border-border rounded-lg p-xl">
+      <div>
+        <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground mb-xs">Action menu</span>
+        <!-- COMPONENT: menu-standard -->
+        <div
+          data-component-id="menu-standard"
+          data-component-type="menu"
+          data-component-variant="standard"
+          role="menu"
+          aria-label="Row actions"
+          class="min-w-[200px] max-w-[280px] rounded-lg border border-border bg-surface py-xs shadow-md"
+        >
+          <button type="button" role="menuitem" class="w-full flex items-center gap-md min-h-[48px] px-md text-left font-label text-label-md text-foreground hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:bg-primary/[0.12] transition-colors duration-state-change">
+            <i data-lucide="clipboard-copy" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Copy row</span>
+          </button>
+          <button type="button" role="menuitem" class="w-full flex items-center gap-md min-h-[48px] px-md text-left font-label text-label-md text-foreground hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:bg-primary/[0.12] transition-colors duration-state-change">
+            <i data-lucide="map-pin" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">View location</span>
+          </button>
+          <div role="separator" class="my-xs border-t border-border"></div>
+          <button type="button" role="menuitem" class="w-full flex items-center gap-md min-h-[48px] px-md text-left font-label text-label-md text-destructive hover:bg-destructive/[0.08] focus-visible:outline-none focus-visible:bg-destructive/[0.12] transition-colors duration-state-change">
+            <i data-lucide="trash-2" class="w-4 h-4 text-destructive shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Delete draft</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <span data-design-text-token="label-sm" class="block font-label text-label-sm text-muted-foreground mb-xs">Filter selection menu</span>
+        <!-- COMPONENT: menu-with-selection -->
+        <div
+          data-component-id="menu-with-selection"
+          data-component-type="menu"
+          data-component-variant="selection"
+          role="menu"
+          aria-label="Filter by technician"
+          class="min-w-[200px] max-w-[280px] rounded-lg border border-border bg-surface py-xs shadow-md"
+        >
+          <button type="button" role="menuitemradio" aria-checked="true" class="w-full flex items-center justify-between gap-md min-h-[48px] px-md text-left font-label text-label-md bg-secondary/60 text-on-secondary hover:bg-secondary transition-colors duration-state-change">
+            <span data-design-text-token="label-md">All technicians</span>
+            <i data-lucide="check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+          </button>
+          <button type="button" role="menuitemradio" aria-checked="false" class="w-full flex items-center justify-between gap-md min-h-[48px] px-md text-left font-label text-label-md text-foreground hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:bg-primary/[0.12] transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Marcus Vance</span>
+          </button>
+          <button type="button" role="menuitemradio" aria-checked="false" class="w-full flex items-center justify-between gap-md min-h-[48px] px-md text-left font-label text-label-md text-foreground hover:bg-primary/[0.08] focus-visible:outline-none focus-visible:bg-primary/[0.12] transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Elena Rostova</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

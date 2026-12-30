@@ -1,10 +1,37 @@
 /* Design tokens. DESIGN.md at the repo root explains every value and its role.
-   Brand: SF.gov (live site, Dec 2026). Pages use these names, never raw colors. */
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto+Slab:wght@500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
+   Brand colors: SF.gov (live site, Dec 2026). Pages use these names, never raw colors. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Red+Hat+Mono:wght@400;500&family=Wix+Madefor+Display:wght@500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Page frame sizes. They live on :root because messages (the toaster) are drawn outside the page shell.
+ * --bottom-nav-h: how much the bottom nav covers. Bars at the bottom of the screen sit at bottom-[var(--bottom-nav-h,0px)].
+ * --nav-rail-w: the left rail from 1024px. Fixed bars start at left-[var(--nav-rail-w,0px)].
+ * data-bottom-nav is set in routes/_app.tsx: "all", or "tablet" where phones hide the nav.
+ */
+:root {
+  --bottom-nav-h: 0px;
+  --nav-rail-w: 0px;
+}
+@media (max-width: 1023.98px) {
+  :root:has([data-bottom-nav='all']) {
+    --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  :root:has([data-bottom-nav='tablet']) {
+    --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --app-bar-h: 4rem;
+    --nav-rail-w: 6rem;
+  }
+}
 
 @layer base {
   :root {
@@ -16,7 +43,9 @@
     --card-foreground: 180 4.3% 4.5%; /* #0B0C0C */
     --popover: 0 0% 100%; /* #FFFFFF · menus, selects, popovers */
     --popover-foreground: 180 4.3% 4.5%; /* #0B0C0C */
-    --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes, skeletons */
+    --muted: 214.3 25.9% 94.7%; /* #EEF1F5 · quiet fills: inactive pills, table stripes */
+    --surface-container: var(--muted); /* #EEF1F5 · the navigation rail, and the canvas of a page whose cards have no outline (Review) */
+    --surface-container-low: 216 38.5% 97.5%; /* #F6F8FB · a quiet inset inside a white card */
     --muted-foreground: 219.1 13.5% 33.5%; /* #4A5261 · secondary text and help; 6.9:1 on muted, 7.9:1 on white */
     --border: 215.3 23.9% 86.1%; /* #D3DAE4 · dividers and card outlines (decorative only) */
     --input: 216.9 10.8% 52.9%; /* #7A8494 · form control borders; 3.8:1 so fields are visible outdoors */
@@ -41,6 +70,15 @@
     --destructive-foreground: 0 0% 100%; /* #FFFFFF · 7:1 on destructive */
     --destructive-soft: 15 44.4% 92.9%; /* #F5E9E5 · error banner background; text uses destructive */
 
+    /* Status pills: packages/components/lib/badge-tones.ts. A pill is only for an exception.
+       It is white with a gray outline, a colored dot and dark text. Other statuses are plain text. */
+    --pill: 0 0% 100%; /* #FFFFFF · the pill itself, white on every surface */
+    --pill-foreground: 180 4.3% 4.5%; /* #0B0C0C · the words, 19.59:1 */
+    --pill-border: 216.4 15.5% 58.2%; /* #8491A5 · gray outline, 3.19:1 on white so the shape shows outdoors */
+    --pill-danger: 11.7 57% 49.2%; /* #C55236 · red dot: wrong, late, failed · 4.53:1 (SF red 3) */
+    --pill-caution: 43 79.2% 49%; /* #E0A81A · yellow dot: needs updating or a second look (SF yellow 3) */
+    --pill-caution-ring: 43.9 100% 27.1%; /* #8A6500 · ring round the yellow dot, 5.33:1, because yellow alone is too pale on white */
+
     /* Brand chrome */
     --brand: 214.7 93.5% 24.3%; /* #043578 · SF.gov header navy: app bar, splash, sign-in */
     --brand-foreground: 0 0% 100%; /* #FFFFFF · 11.8:1 on brand */
@@ -61,11 +99,11 @@
     --chart-4: 11.7 57% 49.2%; /* #C55236 · high risk / red */
     --chart-5: 260.5 35% 54.1%; /* #7D61B3 · other / purple */
 
-    /* Type: SF.gov pairs Roboto Flex (text) with Roboto Slab (headings) */
-    --font-sans: 'Roboto Flex', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --font-heading: 'Roboto Slab', ui-serif, Georgia, serif;
+    /* Type: Instrument Sans (text) with Wix Madefor Display (headings), from the Stitch design */
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-heading: 'Wix Madefor Display', ui-sans-serif, system-ui, sans-serif;
     --font-serif: var(--font-heading);
-    --font-mono: 'Roboto Mono', ui-monospace, monospace;
+    --font-mono: 'Red Hat Mono', ui-monospace, monospace;
 
     /* Shape: SF.gov uses a 4px corner on buttons, fields and cards */
     --radius: 4px;
@@ -101,6 +139,8 @@
     --popover: 218.3 45% 15.7%; /* #16233A */
     --popover-foreground: 215 31.6% 92.5%; /* #E6EBF2 */
     --muted: 218 40.6% 19.8%; /* #1E2D47 */
+    --surface-container: var(--muted);
+    --surface-container-low: 218 42% 17.8%; /* #1A2840 */
     --muted-foreground: 216.8 21.4% 71.6%; /* #A7B3C6 */
     --border: 218.7 35.3% 26.7%; /* #2C3D5C */
     --input: 216.9 10.8% 52.9%; /* #7A8494 */
@@ -120,6 +160,13 @@
     --destructive: 13.6 71.4% 68.4%; /* #E88F75 */
     --destructive-foreground: 180 4.3% 4.5%; /* #0B0C0C */
     --destructive-soft: 218.3 45% 15.7%; /* #16233A */
+    /* Status pills */
+    --pill: 218.3 45% 15.7%; /* #16233A · the card color */
+    --pill-foreground: 215 31.6% 92.5%; /* #E6EBF2 */
+    --pill-border: 217.7 22.5% 62.5%; /* #8A9AB5 · 5.52:1 on a card */
+    --pill-danger: 13.6 71.4% 68.4%; /* #E88F75 */
+    --pill-caution: 44.7 87.8% 80.8%; /* #F9E3A3 */
+    --pill-caution-ring: 44.7 87.8% 80.8%; /* #F9E3A3 */
     --brand: 225.4 100% 7.3%; /* #000925 */
     --brand-foreground: 0 0% 100%; /* #FFFFFF */
     --brand-soft: 215.8 81.8% 82.7%; /* #AFCCF7 */
@@ -145,7 +192,7 @@
     overflow-wrap: break-word;
     accent-color: hsl(var(--primary));
   }
-  h1, h2, h3 {
+  h1, h2 {
     @apply font-heading;
     text-wrap: balance;
   }
@@ -180,9 +227,34 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* A spinner that stops looks stuck, so it turns slowly instead. */
+  .animate-spin {
+    animation-duration: 6s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* A section that folds out (Disclosure) slides to its own height. Browsers without ::details-content open it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  details.fold::details-content {
+    interpolate-size: allow-keywords;
+    overflow-y: clip;
+    overflow-clip-margin: 4px;
+    block-size: 0;
+    transition: block-size 200ms cubic-bezier(0.3, 0, 1, 1), content-visibility 200ms allow-discrete;
+  }
+  details.fold[open]::details-content {
+    block-size: auto;
+    transition: block-size 250ms cubic-bezier(0, 0, 0, 1), content-visibility 250ms allow-discrete;
+  }
 }
 
 @layer components {
+  /* Lists of cards fill a wide screen with more columns, not wider cards. One column on a phone. */
+  .card-grid { @apply grid gap-md; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
+  /* One divided list, then separate cards in columns from 1280px. */
+  .row-grid { @apply rounded-lg border bg-surface max-xl:divide-y xl:grid xl:gap-md xl:border-0 xl:bg-transparent; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
+  .row-grid > li { @apply xl:overflow-hidden xl:rounded-lg xl:border xl:bg-surface; }
   .field-label { @apply mb-2 block text-sm font-semibold text-foreground; }
   .field-help { @apply mt-1.5 text-xs leading-relaxed text-muted-foreground; }
   .panel-shadow { box-shadow: var(--shadow); }

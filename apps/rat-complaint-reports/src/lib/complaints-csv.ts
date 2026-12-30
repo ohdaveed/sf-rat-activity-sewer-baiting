@@ -1,3 +1,6 @@
+import type { z } from 'zod';
+import { importRowSchema } from './complaints-csv.schema';
+import { sfDayOf } from './pestec-timing';
 import type {
   ColumnMappingTarget,
   ComplaintExportRow,
@@ -232,13 +235,21 @@ export function autoMapHeaders(headers: string[]): ColumnMappingTarget[] {
   return result;
 }
 
-/** RFC-4180 CSV parser supporting quoted commas, escaped quotes, multiline cells, CRLF/LF, and UTF-8 BOM. */
+const unclosedQuote = (row: number) => new Error(`Row ${row} has a quote mark (") that isn’t closed, so the rows after it can’t be read. Remove it in the spreadsheet, then choose the file again.`);
+
+/**
+ * RFC-4180 CSV parser supporting quoted commas, escaped quotes, multiline cells, CRLF/LF, and UTF-8 BOM.
+ * A quote opens a quoted cell only at its start, so 5" stays as typed.
+ */
 export function parseCsvText(rawText: string): string[][] {
   const text = rawText.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let inQuotes = false;
+  /** The cell's closing quote was read, so only spaces may follow it. */
+  let closed = false;
+  let quoteRow = 0;
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i] ?? '';
@@ -249,6 +260,7 @@ export function parseCsvText(rawText: string): string[][] {
           i += 1;
         } else {
           inQuotes = false;
+          closed = true;
         }
       } else {
         cell += ch;
@@ -256,8 +268,11 @@ export function parseCsvText(rawText: string): string[][] {
       continue;
     }
 
-    if (ch === '"') {
+    if (closed && !/[\s,]/.test(ch)) throw unclosedQuote(quoteRow);
+    if (ch === ',' || ch === '\r' || ch === '\n') closed = false;
+    if (ch === '"' && !cell.trim()) {
       inQuotes = true;
+      quoteRow = rows.length + 1;
     } else if (ch === ',') {
       row.push(cell);
       cell = '';
@@ -277,6 +292,7 @@ export function parseCsvText(rawText: string): string[][] {
     }
   }
 
+  if (inQuotes) throw unclosedQuote(quoteRow);
   if (cell.length > 0 || row.length > 0) {
     row.push(cell);
     rows.push(row);
@@ -331,6 +347,12 @@ function clampIsoDate(year: number, month: number, day: number): string | null {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
 }
 
+/** A day that exists, or null: 2/31 is refused, not moved to another day. */
+const realIsoDate = (year: number, month: number, day: number) => {
+  const iso = clampIsoDate(year, month, day);
+  return iso && Number(iso.slice(8)) === day ? iso : null;
+};
+
 function expandTwoDigitYear(yy: number): number {
   return yy >= 70 ? 1900 + yy : 2000 + yy;
 }
@@ -357,26 +379,41 @@ export function parseFlexibleDate(raw: string): string | null {
 
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/.exec(trimmed);
   if (iso) {
-    return clampIsoDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+    return realIsoDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   }
 
   const slashOrDash = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+.*)?$/.exec(trimmed);
   if (slashOrDash) {
     const rawYear = Number(slashOrDash[3]);
     const year = String(slashOrDash[3]).length === 2 ? expandTwoDigitYear(rawYear) : rawYear;
-    return clampIsoDate(year, Number(slashOrDash[1]), Number(slashOrDash[2]));
+    return realIsoDate(year, Number(slashOrDash[1]), Number(slashOrDash[2]));
   }
 
   const monthName = /^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s+.*)?$/.exec(trimmed);
   if (monthName) {
     const month = MONTH_MAP[(monthName[1] ?? '').toLowerCase()];
-    if (month) return clampIsoDate(Number(monthName[3]), month, Number(monthName[2]));
+    if (month) return realIsoDate(Number(monthName[3]), month, Number(monthName[2]));
   }
 
   return null;
 }
 
 const NOTE_DATE_LINE_RE = /^(?:(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2}|\d{4}))?|([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4}))(?:\s*[:;\-\u2013\u2014]\s*|\s+|$)(.*)$/;
+
+const daysBetween = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+
+/**
+ * The likely year for a note dated only "1/5": the one closest to the note before it, or to the day the complaint came in.
+ * Never in the future and, unless the notes go back further, not from more than a month before the complaint.
+ */
+function dayWithoutYear(month: number, day: number, received: string, previous: string, today: string): string | null {
+  const near = previous || received;
+  const year = Number(near.slice(0, 4));
+  const past = [year - 1, year, year + 1].flatMap(option => clampIsoDate(option, month, day) ?? []).filter(option => option <= today);
+  const tooEarly = (option: string) => option < received && daysBetween(option, received) > 30;
+  const likely = tooEarly(near) ? past : past.filter(option => !tooEarly(option));
+  return likely.sort((a, b) => daysBetween(a, near) - daysBetween(b, near))[0] ?? past.at(-1) ?? null;
+}
 
 /**
  * Split multi-entry Complaint Notes text into separate dated ComplaintNotes rows
@@ -387,11 +424,11 @@ export function splitDatedComplaintNotes(
   rawNotes: string,
   fallbackDate: string,
   extraSections?: { abatementNotes?: string; reasonForClosure?: string },
+  todayIso = sfDayOf(new Date()),
 ): ParsedNoteEntry[] {
   const cleaned = cleanImportedText(rawNotes);
   const results: ParsedNoteEntry[] = [];
   const defaultDay = parseFlexibleDate(fallbackDate) || '';
-  let lastKnownYear = defaultDay ? Number(defaultDay.slice(0, 4)) : new Date().getFullYear();
 
   if (cleaned) {
     const lines = cleaned.split('\n');
@@ -430,7 +467,7 @@ export function splitDatedComplaintNotes(
             month >= 1 && month <= 12 && day >= 1 && day <= 31
             && (/^\d{1,2}\/\d{1,2}(?:\s*[:\-]|$)/.test(trimmed))
           ) {
-            matchedDate = clampIsoDate(lastKnownYear, month, day);
+            matchedDate = dayWithoutYear(month, day, defaultDay || todayIso, currentDate, todayIso);
           }
           remainder = (match[7] ?? '').trim();
         } else if (match[4] && match[5] && match[6]) {
@@ -445,8 +482,10 @@ export function splitDatedComplaintNotes(
       if (matchedDate) {
         flush();
         currentDate = matchedDate;
-        lastKnownYear = Number(matchedDate.slice(0, 4));
-        if (remainder) currentLines.push(remainder);
+        // 9/31 is filed under the last day of the month. The line stays as typed, so the slip can be seen.
+        const typedDay = Number(match?.[2] ?? match?.[5]);
+        if (Number(matchedDate.slice(8)) !== typedDay) currentLines.push(trimmed);
+        else if (remainder) currentLines.push(remainder);
       } else {
         currentLines.push(line);
       }
@@ -631,6 +670,15 @@ function parseFiniteCoord(raw: string, min: number, max: number): number | null 
   return value;
 }
 
+/** Why the server would refuse a row, in words for the person importing it. */
+function refusalReason(issue: z.core.$ZodIssue): string {
+  const [field, index] = issue.path;
+  const limit = issue.code === 'too_big' ? Number(issue.maximum).toLocaleString('en-US') : '';
+  if (field === 'notes' && index === undefined && limit) return `Too many dated notes. The limit is ${limit}.`;
+  const label = field === 'notes' ? 'A note' : (IMPORT_FIELD_LABELS[field as ImportFieldKey] ?? 'A value').replace(/ \(.*\)$/, '');
+  return limit ? `${label} is too long. The limit is ${limit} characters.` : `${label} can’t be saved as written`;
+}
+
 export function validateImportRows(params: {
   rows: string[][];
   mapping: ColumnMappingTarget[];
@@ -761,8 +809,6 @@ export function validateImportRows(params: {
       continue;
     }
 
-    seenInFile.add(complaintId.toUpperCase());
-
     const explicitCross = cleanAddressValue(get(rawRow, 'crossStreet'));
     const intersectionInfo = detectIntersection(address, explicitCross);
     const zipCode = extractSfZip(get(rawRow, 'zipCode'), address, permittedAddress);
@@ -784,7 +830,7 @@ export function validateImportRows(params: {
     const notes = splitDatedComplaintNotes(get(rawRow, 'complaintNotes'), noteFallbackDate, {
       abatementNotes: get(rawRow, 'abatementNotes'),
       reasonForClosure: get(rawRow, 'reasonForClosure'),
-    });
+    }, todayIso);
 
     const lat = parseFiniteCoord(get(rawRow, 'latitude'), 37.6, 37.9);
     const lng = parseFiniteCoord(get(rawRow, 'longitude'), -122.6, -122.3);
@@ -802,7 +848,7 @@ export function validateImportRows(params: {
       locationType,
       complaintType: complaintTypeInfo.value,
       isRodentRelated: complaintTypeInfo.isRodentRelated,
-      rawComplaintType: complaintTypeInfo.rawLabel,
+      rawComplaintType: complaintTypeInfo.rawLabel.slice(0, 120),
       methodReceived,
       address,
       crossStreet: explicitCross || (intersectionInfo.isIntersection ? intersectionInfo.street2 : ''),
@@ -823,6 +869,13 @@ export function validateImportRows(params: {
       notes,
     };
 
+    const refused = importRowSchema.safeParse(record);
+    if (!refused.success) {
+      summary.problems.push({ kind: 'problem', rowNumber, complaintId, address, reasons: [...new Set(refused.error.issues.map(refusalReason))], rawRow });
+      continue;
+    }
+
+    seenInFile.add(complaintId.toUpperCase());
     summary.ready.push({ kind: 'ready', rowNumber, record });
     if (record.isRodentRelated) summary.rodentReadyCount += 1;
     else summary.otherReadyCount += 1;

@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activity Map — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-2xl">
+    <!-- SF.gov Navy Header -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="flex items-center justify-between gap-md px-lg py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-on-brand truncate">SF Vector Activity &amp; Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings-mobile/SettingsMobile.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-lg pb-2xl">
+      <!-- Page Title & Filters Button -->
+      <div class="flex items-center justify-between gap-sm">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">Activity map</h1>
+
+        <!-- COMPONENT: button-secondary -->
+        <button
+          id="map-filters-toggle"
+          data-component-id="button-secondary"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          aria-expanded="false"
+          aria-controls="map-filter-panel"
+          class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 shrink-0"
+        >
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Filters (2)</span>
+          <i id="map-filters-chevron" data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground transition-transform duration-state-change" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- M3 Outlined Search Bar -->
+      <div data-component-id="searchbar-outlined" data-component-type="searchbar" data-component-variant="outlined" class="flex items-center gap-sm min-h-[48px] rounded-full bg-surface border border-input px-lg focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change">
+        <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+        <label for="mobile-map-search" class="sr-only">Search address, street, or neighborhood</label>
+        <input type="search" id="mobile-map-search" placeholder="Search address, street, or ID..." class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground">
+      </div>
+
+      <!-- Map View Switcher (Material Design 3 Primary Tabs): Pins / Grid / Neighborhoods -->
+      <div role="tablist" aria-label="Map view" class="grid grid-cols-3 border-b border-border bg-surface">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-map-view="pins"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Pins</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-map-view="grid"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-sm text-primary hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Grid</span>
+          <span aria-hidden="true" data-tab-indicator class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-map-view="neighborhoods"
+          class="relative inline-flex items-center justify-center min-h-[48px] px-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span data-design-text-token="label-md">Neighborhoods</span>
+          <span aria-hidden="true" data-tab-indicator hidden class="pointer-events-none absolute inset-x-sm bottom-0 h-[3px] rounded-t-full bg-primary"></span>
+        </button>
+      </div>
+
+      <!-- Collapsible Filter Panel -->
+      <section id="map-filter-panel" aria-label="Map filters" hidden class="rounded-lg border border-border bg-surface p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">Map filters</h2>
+          <button type="button" id="map-filters-reset" class="min-h-tap px-xs font-label text-label-md text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+            <span data-design-text-token="label-md">Reset filters</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-md">
+          <div class="flex flex-col gap-xs">
+            <label for="filter-range" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Dates</span>
+            </label>
+            <select id="filter-range" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="90" selected>Last 90 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="180">6 months</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="filter-pest" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Pest</span>
+            </label>
+            <select id="filter-pest" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="rats" selected>Rats</option>
+              <option value="all">All pests</option>
+              <option value="mosquitoes">Mosquitoes</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="filter-level" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Activity level</span>
+            </label>
+            <select id="filter-level" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="" selected>All levels</option>
+              <option value="high">High</option>
+              <option value="moderate">Moderate</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="filter-tech" class="font-label text-label-md text-muted-foreground">
+              <span data-design-text-token="label-md">Technician</span>
+            </label>
+            <select id="filter-tech" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value="" selected>All technicians</option>
+              <option value="alvarez">T. Alvarez</option>
+              <option value="rivera">S. Rivera</option>
+              <option value="chan">L. Chan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col border-t border-border pt-sm">
+          <label class="group min-h-tap flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+            <span aria-hidden="true" class="w-3 h-3 rounded-full bg-primary shrink-0"></span>
+            <span data-design-text-token="body-md" class="flex-1 font-body text-body-md text-foreground">Complaints</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">4</span>
+          </label>
+          <label class="group min-h-tap flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+            <span aria-hidden="true" class="w-3 h-3 rounded-full bg-pill-caution shrink-0"></span>
+            <span data-design-text-token="body-md" class="flex-1 font-body text-body-md text-foreground">Activity</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">7</span>
+          </label>
+          <label class="group min-h-tap flex items-center gap-sm cursor-pointer select-none">
+            <input type="checkbox" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+            <span aria-hidden="true" class="w-3 h-3 rounded-full bg-success shrink-0"></span>
+            <span data-design-text-token="body-md" class="flex-1 font-body text-body-md text-foreground">Baiting requests</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">1</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Map Viewport -->
+      <section aria-label="San Francisco activity map" class="relative h-[440px] rounded-lg border border-border bg-muted overflow-hidden">
+        <!-- Street Grid & Activity Pins SVG -->
+        <svg role="img" aria-label="San Francisco street map showing complaint, activity, and baiting request pins" viewBox="0 0 390 440" class="w-full h-full block">
+          <rect width="390" height="440" fill="#E6EAF0" />
+          <g transform="rotate(-7 195 220)">
+            <!-- City blocks -->
+            <rect x="-40" y="-40" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="-40" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="-40" width="88" height="58" fill="#F6F7F9" />
+            <rect x="254" y="-40" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="-40" width="88" height="58" fill="#F6F7F9" />
+
+            <rect x="-40" y="28" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="28" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="28" width="88" height="58" fill="#F6F7F9" />
+            <rect x="254" y="28" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="28" width="88" height="58" fill="#F6F7F9" />
+
+            <rect x="-40" y="96" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="96" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="96" width="88" height="58" fill="#DCE9DD" />
+            <rect x="254" y="96" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="96" width="88" height="58" fill="#F6F7F9" />
+
+            <rect x="-40" y="164" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="164" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="164" width="88" height="58" fill="#DCE9DD" />
+            <rect x="254" y="164" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="164" width="88" height="58" fill="#F6F7F9" />
+
+            <rect x="-40" y="232" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="232" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="232" width="88" height="58" fill="#F6F7F9" />
+            <rect x="254" y="232" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="232" width="88" height="58" fill="#F6F7F9" />
+
+            <rect x="-40" y="300" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="300" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="300" width="88" height="58" fill="#F6F7F9" />
+            <rect x="254" y="300" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="300" width="88" height="58" fill="#F6F7F9" />
+
+            <rect x="-40" y="368" width="88" height="58" fill="#F6F7F9" />
+            <rect x="58" y="368" width="88" height="58" fill="#F6F7F9" />
+            <rect x="156" y="368" width="88" height="58" fill="#F6F7F9" />
+            <rect x="254" y="368" width="88" height="58" fill="#F6F7F9" />
+            <rect x="352" y="368" width="88" height="58" fill="#F6F7F9" />
+
+            <!-- Arterial street -->
+            <rect x="-60" y="152" width="520" height="14" fill="#FFFFFF" />
+            <text x="26" y="163" font-size="11" fill="#4A5261" font-family="Instrument Sans, sans-serif">Market St</text>
+            <text x="258" y="218" font-size="11" fill="#4A5261" font-family="Instrument Sans, sans-serif" transform="rotate(90 258 218)">Mission St</text>
+          </g>
+
+          <!-- Tessellated 3-Block Grid Cell Choropleth Overlay (shown in Grid / Neighborhoods view) -->
+          <g id="map-grid-overlay">
+            <!-- Pacific Heights / North Beach scattered cells (1-2) -->
+            <polygon points="108,58 120.1,65 120.1,79 108,86 95.9,79 95.9,65" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="132.2,58 144.3,65 144.3,79 132.2,86 120.1,79 120.1,65" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+            <polygon points="120.1,79 132.2,86 132.2,100 120.1,107 108,100 108,86" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="217,58 229.1,65 229.1,79 217,86 204.9,79 204.9,65" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="241.2,58 253.3,65 253.3,79 241.2,86 229.1,79 229.1,65" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+
+            <!-- Union Square / Tenderloin Hotspot Cluster -->
+            <polygon points="204.9,100 217,107 217,121 204.9,128 192.8,121 192.8,107" fill="#E5855B" fill-opacity="0.90" stroke="#B05332" stroke-width="1.2" />
+            <polygon points="229.1,100 241.2,107 241.2,121 229.1,128 217,121 217,107" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+            <polygon points="217,121 229.1,128 229.1,142 217,149 204.9,142 204.9,128" fill="#7F2312" fill-opacity="0.94" stroke="#571408" stroke-width="1.2" />
+            <polygon points="241.2,121 253.3,128 253.3,142 241.2,149 229.1,142 229.1,128" fill="#C95331" fill-opacity="0.92" stroke="#8F3017" stroke-width="1.2" />
+            <polygon points="204.9,142 217,149 217,163 204.9,170 192.8,163 192.8,149" fill="#C95331" fill-opacity="0.92" stroke="#8F3017" stroke-width="1.2" />
+            <polygon points="229.1,142 241.2,149 241.2,163 229.1,170 217,163 217,149" fill="#E5855B" fill-opacity="0.90" stroke="#B05332" stroke-width="1.2" />
+            <polygon points="253.3,142 265.4,149 265.4,163 253.3,170 241.2,163 241.2,149" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="277.5,121 289.6,128 289.6,142 277.5,149 265.4,142 265.4,128" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+
+            <!-- Western Addition / Inner Sunset scattered cells -->
+            <polygon points="48,142 60.1,149 60.1,163 48,170 35.9,163 35.9,149" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="72.2,142 84.3,149 84.3,163 72.2,170 60.1,163 60.1,149" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+            <polygon points="108,184 120.1,191 120.1,205 108,212 95.9,205 95.9,191" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="156.4,184 168.5,191 168.5,205 156.4,212 144.3,205 144.3,191" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+
+            <!-- Mission District Cluster -->
+            <polygon points="192.8,205 204.9,212 204.9,226 192.8,233 180.7,226 180.7,212" fill="#E5855B" fill-opacity="0.90" stroke="#B05332" stroke-width="1.2" />
+            <polygon points="217,205 229.1,212 229.1,226 217,233 204.9,226 204.9,212" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="180.7,226 192.8,233 192.8,247 180.7,254 168.6,247 168.6,233" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+            <polygon points="204.9,226 217,233 217,247 204.9,254 192.8,247 192.8,233" fill="#C95331" fill-opacity="0.92" stroke="#8F3017" stroke-width="1.2" />
+            <polygon points="229.1,226 241.2,233 241.2,247 229.1,254 217,247 217,233" fill="#E5855B" fill-opacity="0.90" stroke="#B05332" stroke-width="1.2" />
+            <polygon points="192.8,247 204.9,254 204.9,268 192.8,275 180.7,268 180.7,254" fill="#C95331" fill-opacity="0.92" stroke="#8F3017" stroke-width="1.2" />
+            <polygon points="217,247 229.1,254 229.1,268 217,275 204.9,268 204.9,254" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="180.7,268 192.8,275 192.8,289 180.7,296 168.6,289 168.6,275" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="265.4,247 277.5,254 277.5,268 265.4,275 253.3,268 253.3,254" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+
+            <!-- Noe Valley / Bernal Heights / Outer Sunset scattered cells -->
+            <polygon points="60.1,289 72.2,296 72.2,310 60.1,317 48,310 48,296" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="156.4,310 168.5,317 168.5,331 156.4,338 144.3,331 144.3,317" fill="#F3B89A" fill-opacity="0.88" stroke="#C2785A" stroke-width="1.2" />
+            <polygon points="180.7,310 192.8,317 192.8,331 180.7,338 168.6,331 168.6,317" fill="#FBE8DD" fill-opacity="0.88" stroke="#C98A74" stroke-width="1.2" />
+            <polygon points="289.6,331 301.7,338 301.7,352 289.6,359 277.5,352 277.5,338" fill="#E5855B" fill-opacity="0.90" stroke="#B05332" stroke-width="1.2" />
+          </g>
+
+          <!-- Pins Layer (hidden while Grid view is active) -->
+          <g id="map-pins-layer" hidden>
+            <!-- Cluster: 3 Complaints -->
+            <g transform="translate(88 128)" class="cursor-pointer" data-pin-id="cluster-1">
+              <circle r="17" fill="#2A60AF" stroke="#FFFFFF" stroke-width="3" />
+              <text text-anchor="middle" y="5" font-size="13" font-weight="600" fill="#FFFFFF" font-family="Instrument Sans, sans-serif">3</text>
+            </g>
+
+            <!-- Cluster: 5 Activities -->
+            <g transform="translate(284 114)" class="cursor-pointer" data-pin-id="cluster-2">
+              <circle r="17" fill="#E0A81A" stroke="#FFFFFF" stroke-width="3" />
+              <text text-anchor="middle" y="5" font-size="13" font-weight="600" fill="#0B0C0C" font-family="Instrument Sans, sans-serif">5</text>
+            </g>
+
+            <!-- Single Complaint pin (selected target) -->
+            <g transform="translate(318 232)" class="cursor-pointer" data-pin-id="comp-1474">
+              <circle r="13" fill="#2A60AF" stroke="#FFFFFF" stroke-width="3" />
+            </g>
+
+            <!-- Single Baiting Request pin -->
+            <g transform="translate(68 272)" class="cursor-pointer" data-pin-id="req-214">
+              <circle r="13" fill="#1B674D" stroke="#FFFFFF" stroke-width="3" />
+            </g>
+
+            <!-- Single Activity pins -->
+            <g transform="translate(256 312)" class="cursor-pointer" data-pin-id="act-88">
+              <circle r="13" fill="#E0A81A" stroke="#FFFFFF" stroke-width="3" />
+            </g>
+            <g transform="translate(122 208)" class="cursor-pointer" data-pin-id="act-91">
+              <circle r="13" fill="#E0A81A" stroke="#FFFFFF" stroke-width="3" />
+            </g>
+
+            <!-- You are here GPS marker -->
+            <circle cx="192" cy="248" r="28" fill="#2A60AF" fill-opacity="0.16" />
+            <circle cx="192" cy="248" r="9" fill="#2A60AF" stroke="#FFFFFF" stroke-width="3" />
+          </g>
+        </svg>
+
+        <!-- Floating Top Map Action Controls -->
+        <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-center gap-sm">
+          <button
+            type="button"
+            class="pointer-events-auto inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <i data-lucide="locate-fixed" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+            <span id="map-fit-label" data-design-text-token="label-md" class="font-label text-label-md">Fit cells</span>
+          </button>
+          <button
+            type="button"
+            class="pointer-events-auto inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <i data-lucide="locate" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Near me</span>
+          </button>
+        </div>
+
+        <div id="map-legend-pins" hidden class="absolute left-3 bottom-3 rounded border border-border bg-surface px-md py-xs flex items-center gap-md shadow-sm">
+          <span class="inline-flex items-center gap-xs">
+            <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Complaint</span>
+          </span>
+          <span class="inline-flex items-center gap-xs">
+            <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-pill-caution"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Activity</span>
+          </span>
+          <span class="inline-flex items-center gap-xs">
+            <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-success"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-foreground">Request</span>
+          </span>
+        </div>
+
+        <!-- Floating Bottom-Right GPS Recenter Button -->
+        <button
+          type="button"
+          aria-label="Show my location"
+          class="absolute right-3 bottom-3 inline-flex items-center justify-center w-tap min-h-tap rounded-full border border-input bg-surface text-foreground shadow-sm hover:bg-muted transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <i data-lucide="crosshair" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <!-- Pin Detail Bottom Sheet (hidden until a pin is tapped) -->
+        <aside id="pin-detail-sheet" aria-label="Selected record details" hidden class="absolute inset-x-2 bottom-2 z-10 rounded-lg border border-border bg-surface p-lg shadow-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="min-w-0">
+              <span data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-muted-foreground tabular-nums">COMP-2026-1474</span>
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground truncate">315 Turk St</h2>
+              <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground">Catch basin MH-1094 · Request Sent</span>
+            </div>
+            <button type="button" id="pin-sheet-close" aria-label="Close pin details" class="inline-flex items-center justify-center w-tap min-h-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground shrink-0">
+              <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-sm">
+            <a href="#complaint-detail" class="inline-flex flex-1 items-center justify-center gap-xs min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-lg">
+              <span data-design-text-token="label-lg">Open complaint</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+            </a>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Map Key & Mapped Count -->
+      <div class="rounded-lg border border-border bg-surface px-lg py-sm">
+        <details open class="group">
+          <summary class="flex min-h-tap list-none items-center justify-between gap-sm cursor-pointer">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Map key</span>
+            <div class="flex items-center gap-sm">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">12 mapped · 2 without pin</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true"></i>
+            </div>
+          </summary>
+          <div id="map-key-grid" class="flex flex-col gap-sm border-t border-border pt-md pb-xs">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Rat activity records per cell (about 3 blocks), last 30 days:</span>
+            <div class="flex flex-wrap items-center gap-x-lg gap-y-sm">
+              <span class="inline-flex items-center gap-xs">
+                <span aria-hidden="true" class="w-4 h-4 rounded-sm border border-[#C98A74]" style="background-color:#FBE8DD"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">1</span>
+              </span>
+              <span class="inline-flex items-center gap-xs">
+                <span aria-hidden="true" class="w-4 h-4 rounded-sm border border-[#C2785A]" style="background-color:#F3B89A"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">2</span>
+              </span>
+              <span class="inline-flex items-center gap-xs">
+                <span aria-hidden="true" class="w-4 h-4 rounded-sm border border-[#B05332]" style="background-color:#E5855B"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">3–4</span>
+              </span>
+              <span class="inline-flex items-center gap-xs">
+                <span aria-hidden="true" class="w-4 h-4 rounded-sm border border-[#8F3017]" style="background-color:#C95331"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">5–7</span>
+              </span>
+              <span class="inline-flex items-center gap-xs">
+                <span aria-hidden="true" class="w-4 h-4 rounded-sm border border-[#571408]" style="background-color:#7F2312"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground tabular-nums">8+</span>
+              </span>
+            </div>
+          </div>
+          <div id="map-key-pins" hidden class="flex flex-wrap items-center gap-x-lg gap-y-sm border-t border-border pt-md pb-xs">
+            <span class="inline-flex items-center gap-xs">
+              <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Complaint</span>
+            </span>
+            <span class="inline-flex items-center gap-xs">
+              <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-pill-caution"></span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Activity</span>
+            </span>
+            <span class="inline-flex items-center gap-xs">
+              <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-success"></span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Baiting request</span>
+            </span>
+            <span class="inline-flex items-center gap-xs">
+              <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-pill-danger"></span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">High / Repeat</span>
+            </span>
+          </div>
+        </details>
+      </div>
+
+      <!-- 3 KPI Summary Tiles -->
+      <section aria-label="Map summary" class="grid grid-cols-3 gap-sm">
+        <div class="rounded-lg border border-border bg-surface px-sm py-md flex flex-col items-center text-center">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground tabular-nums">4</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Open complaints</span>
+        </div>
+        <div class="rounded-lg border border-border bg-surface px-sm py-md flex flex-col items-center text-center">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground tabular-nums">1</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Baiting request</span>
+        </div>
+        <div class="rounded-lg border border-border bg-surface px-sm py-md flex flex-col items-center text-center">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground tabular-nums">2</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Busy grid cells</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/30" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-20 z-30 rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden">
+      <div class="flex justify-center pt-sm pb-xs" aria-hidden="true"><span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span></div>
+      <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">2</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="mail" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Mobile Bottom Navigation (M3 Navigation Bar) -->
+    <nav aria-label="Mobile navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-20">
+        <li class="flex">
+          <a href="../activity-queue/ActivityQueue.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Complaints</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../map/Map.html" aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
+              <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">Map</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../log-activity/LogActivity.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+          </a>
+        </li>
+        <li class="flex">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const filtersBtn = document.getElementById('map-filters-toggle');
+      const filtersPanel = document.getElementById('map-filter-panel');
+      const chevron = document.getElementById('map-filters-chevron');
+
+      if (filtersBtn && filtersPanel) {
+        filtersBtn.addEventListener('click', () => {
+          const expanded = filtersBtn.getAttribute('aria-expanded') === 'true';
+          filtersBtn.setAttribute('aria-expanded', String(!expanded));
+          filtersPanel.hidden = expanded;
+          if (chevron) chevron.classList.toggle('rotate-180', !expanded);
+        });
+      }
+
+      const gridOverlay = document.getElementById('map-grid-overlay');
+      const pinsLayer = document.getElementById('map-pins-layer');
+      const legendPins = document.getElementById('map-legend-pins');
+      const keyGrid = document.getElementById('map-key-grid');
+      const keyPins = document.getElementById('map-key-pins');
+      const fitLabel = document.getElementById('map-fit-label');
+      const mapViewTabs = Array.from(document.querySelectorAll('[data-map-view]'));
+      function activateMapView(btn) {
+        const view = btn.getAttribute('data-map-view');
+        mapViewTabs.forEach(other => {
+          const active = other === btn;
+          other.setAttribute('aria-selected', String(active));
+          other.classList.toggle('text-primary', active);
+          other.classList.toggle('text-muted-foreground', !active);
+          other.classList.toggle('hover:text-foreground', !active);
+          const ind = other.querySelector('[data-tab-indicator]');
+          if (ind) ind.hidden = !active;
+        });
+        const showGrid = view === 'grid' || view === 'neighborhoods';
+        if (gridOverlay && pinsLayer) {
+          gridOverlay.hidden = !showGrid;
+          pinsLayer.hidden = showGrid;
+        }
+        if (legendPins) {
+          legendPins.hidden = showGrid;
+        }
+        if (fitLabel) {
+          fitLabel.textContent = showGrid ? 'Fit cells' : 'Fit pins';
+        }
+        if (keyGrid && keyPins) {
+          keyGrid.hidden = !showGrid;
+          keyPins.hidden = showGrid;
+        }
+      }
+      mapViewTabs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => activateMapView(btn));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          const delta = e.key === 'ArrowRight' ? 1 : -1;
+          const next = mapViewTabs[(idx + delta + mapViewTabs.length) % mapViewTabs.length];
+          activateMapView(next);
+          next.focus();
+        });
+      });
+
+      const sheet = document.getElementById('pin-detail-sheet');
+      const sheetClose = document.getElementById('pin-sheet-close');
+      document.querySelectorAll('[data-pin-id]').forEach(pin => {
+        pin.addEventListener('click', () => {
+          if (sheet) sheet.hidden = false;
+        });
+      });
+      if (sheetClose && sheet) {
+        sheetClose.addEventListener('click', () => {
+          sheet.hidden = true;
+        });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>

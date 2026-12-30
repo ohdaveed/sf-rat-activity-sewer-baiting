@@ -1,8 +1,9 @@
 import { ZiteError } from 'zitejs/start';
-import { zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from 'zitejs/db';
+import { recordSerial, zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { mergeSpots, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
+import { waitsToSend } from './baiting-logic';
 import { batchProblem, isRequestOpen, type LocationSummary } from './locations';
 import { resolveLocation, toLocationSummary } from './locations.server';
 import { sfDayOf } from './pestec-timing';
@@ -20,12 +21,17 @@ export type ReviewLocation = {
   newSpots: ReviewSpot[];
   /** Activity Pestec already has. It goes along as history. */
   sentSpots: ReviewSpot[];
-  /** Saved but not sent. It has to be sent or deleted before a new one. */
+  /** Saved but not sent. It has to be sent or deleted before a new one. A test send is practice, so it never counts. */
   unsentRequest: RequestRef | null;
   /** Sent, and Pestec hasn't finished: not reported, partly treated, or could not treat. */
   openRequest: RequestRef | null;
 };
-export type ReviewBoard = { locations: ReviewLocation[]; needsLocation: ReviewSpot[]; saved: Array<RequestRef & { address: string; pins: number }> };
+export type ReviewBoard = {
+  locations: ReviewLocation[];
+  needsLocation: ReviewSpot[];
+  /** Requests still to send. */
+  saved: Array<{ id: string; requestNumber: string; address: string }>;
+};
 
 const requestRef = (request: SewerBaitingRequestsRecordType | undefined): RequestRef | null => (request
   ? { id: request.id, requestNumber: request.requestNumber ?? '', sentAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '' }
@@ -37,7 +43,7 @@ export function reviewLocation(location: LocationsRecordType, spots: ReviewSpot[
     location: toLocationSummary(location),
     newSpots: spots.filter(spot => spot.state === 'unsent' && !spot.coveredBy && !isOtherPestsOnly(spot)),
     sentSpots: spots.filter(spot => spot.state === 'sent'),
-    unsentRequest: requestRef(mine.find(request => !request.sentToPestecAt)),
+    unsentRequest: requestRef(mine.find(request => !request.sentToPestecAt && !request.demoSentAt)),
     openRequest: requestRef(mine.find(request => isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' }))),
   };
 }
@@ -51,29 +57,19 @@ export async function loadReviewBoard(): Promise<ReviewBoard> {
   const waiting = await loadReviewSpots();
   const unsent = waiting.filter(waitsForReview);
   const ids = [...new Set(unsent.map(spot => spot.locationRecordId).filter(Boolean))];
-  const [spots, records, requests, placed] = await Promise.all([
+  const [spots, records, requests, notSent] = await Promise.all([
     loadReviewSpots({ locationIds: ids }),
     ids.length ? zite.locations.findAll({ filters: { id: { in: ids } }, limit: 2000 }) : { records: [] },
     requestsAt(ids),
-    zite.sewerBaitingRequests.findAll({ filters: { sourceType: { not: null }, status: 'Not sent' }, fields: ['requestNumber', 'locationOfSewer', 'sentToPestecAt'], limit: 500 }),
+    zite.sewerBaitingRequests.findAll({ filters: { status: 'Not sent' }, fields: ['requestNumber', 'locationOfSewer', 'status', 'pestecStatus'], limit: 2000 }),
   ]);
   const latest = (item: ReviewLocation) => item.newSpots.reduce((time, spot) => (spot.loggedAt > time ? spot.loggedAt : time), '');
-  const saved = new Map<string, ReviewBoard['saved'][number]>();
-  for (const spot of waiting) {
-    if (spot.state !== 'in_request') continue;
-    const current = saved.get(spot.requestId);
-    saved.set(spot.requestId, { id: spot.requestId, requestNumber: spot.requestNumber, sentAt: '', address: current?.address ?? spot.location, pins: (current?.pins ?? 0) + 1 });
-  }
-  // A source placed on the map has no activity of its own, so the loop above can't find these.
-  for (const request of placed.records) {
-    if (!request.sentToPestecAt && !saved.has(request.id)) saved.set(request.id, { id: request.id, requestNumber: request.requestNumber ?? '', sentAt: '', address: request.locationOfSewer ?? '', pins: 0 });
-  }
   return {
     locations: records.records
       .map(record => reviewLocation(record, spots.filter(spot => spot.locationRecordId === record.id), requests))
       .sort((a, b) => latest(b).localeCompare(latest(a))),
     needsLocation: unsent.filter(spot => !spot.locationRecordId),
-    saved: [...saved.values()],
+    saved: notSent.records.filter(waitsToSend).map(request => ({ id: request.id, requestNumber: request.requestNumber ?? '', address: request.locationOfSewer ?? '' })),
   };
 }
 
@@ -99,10 +95,10 @@ async function ensureBatch(submissionKey: string, userId: string) {
   const batch = found ?? (await zite.requestBatches.bulkCreate({ records: [{ sentBy: [userId], submissionKey }], matchOn: ['submissionKey'] })).records[0];
   if (!batch) throw new ZiteError('CONFLICT', 'The batch could not be saved. Try again.');
   if (batch.batchNumber) return { id: batch.id, number: batch.batchNumber };
-  const { rows } = await zite.sql({ query: `SELECT autonumber_id, created_at FROM "RequestBatches" WHERE id = $1`, params: [batch.id] });
-  if (!rows[0]) throw new Error('Batch not found when numbering it');
-  const year = sfDayOf(String(rows[0].created_at ?? new Date().toISOString())).slice(0, 4);
-  const number = `BATCH-${year}-${String(rows[0].autonumber_id).padStart(4, '0')}`;
+  const row = await recordSerial('requestBatches', batch.id);
+  if (!row) throw new Error('Batch not found when numbering it');
+  const year = sfDayOf(row.createdAt ?? new Date().toISOString()).slice(0, 4);
+  const number = `BATCH-${year}-${String(row.serial).padStart(4, '0')}`;
   await zite.requestBatches.update({ id: batch.id, record: { batchNumber: number } });
   return { id: batch.id, number };
 }
@@ -126,9 +122,11 @@ export type RequestPlan = {
   placed: { type: SourceType; exactSpot: string; areaFeet: number | null } | null;
   /** Where Pestec should go. It can differ from the location's own pin. */
   place: { latitude: number; longitude: number; address: string; crossStreet: string; zipCode: string };
+  /** Set when Pestec is asked again about places they didn't bait. `whatSDifferent` is Zite's name for "What's Different". */
+  repeat?: { previousRequestId: string; whatSDifferent: string };
 };
 
-export async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds, supporting, placed, place }: RequestPlan, batchId: string | null, userId: string) {
+export async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds, supporting, placed, place, repeat }: RequestPlan, batchId: string | null, userId: string) {
   const merged = mergeSpots(newSpots);
   const seen = requestFindings(newSpots, supporting);
   const { records } = await zite.sewerBaitingRequests.bulkCreate({
@@ -164,6 +162,7 @@ export async function saveRequest({ submissionKey, item, location, newSpots, sen
       resendCount: 0,
       lastEditedAt: new Date().toISOString(),
       submissionKey,
+      ...repeat,
     }],
     matchOn: ['submissionKey'],
   });

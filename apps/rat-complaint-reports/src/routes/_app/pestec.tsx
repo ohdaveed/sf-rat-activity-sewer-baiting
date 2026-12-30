@@ -8,6 +8,7 @@ import { DASHBOARD_TABS, PestecDashboardLoading, PestecDashboardView } from '../
 const dashboardQuery = (rangeDays: DashboardRange) => queryOptions({
   queryKey: ['pestecTreatmentVisits', 'dashboard', rangeDays],
   queryFn: () => getPestecDashboard({ data: { rangeDays } }),
+  staleTime: 30_000,
 });
 
 // Period and tab live in the address (e.g. /pestec?range=30&tab=sewer), so links and Back keep them.

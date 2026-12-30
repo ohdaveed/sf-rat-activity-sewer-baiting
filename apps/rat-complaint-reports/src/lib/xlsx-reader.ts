@@ -6,6 +6,21 @@
 
 const textDecoder = new TextDecoder('utf-8');
 
+/** The biggest file the import pages open. */
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** An .xlsx is a zip, so a small file can unpack to gigabytes and freeze the page. */
+const MAX_UNPACKED_BYTES = 60 * 1024 * 1024;
+const MAX_COLUMNS = 500;
+const MAX_FILLED_ROWS = 20_000;
+const TOO_BIG = 'This spreadsheet is too big to open here. Split it into smaller files, or save only the rows you need as CSV.';
+
+/** Call before reading an uploaded .csv or .xlsx into memory. */
+export function checkFileSize(bytes: number) {
+  if (bytes > MAX_FILE_BYTES) throw new Error('This file is over 10 MB. Split it into smaller files and import them one at a time.');
+}
+
+type Budget = { left: number };
+
 type ZipEntry = {
   name: string;
   compressionMethod: number;
@@ -61,16 +76,35 @@ function parseZipDirectory(bytes: Uint8Array): Map<string, ZipEntry> {
   return entries;
 }
 
-async function inflateRaw(compressed: Uint8Array): Promise<Uint8Array> {
+async function inflateRaw(compressed: Uint8Array, budget: Budget): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('This browser does not support direct .xlsx reading. Save the spreadsheet as CSV and upload the .csv file.');
   }
   const stream = new Blob([compressed as unknown as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  const buffer = await new Response(stream).arrayBuffer();
-  return new Uint8Array(buffer);
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    budget.left -= value.length;
+    if (budget.left < 0) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error(TOO_BIG);
+    }
+    chunks.push(value);
+    size += value.length;
+  }
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
 }
 
-async function readZipText(bytes: Uint8Array, entries: Map<string, ZipEntry>, name: string): Promise<string | null> {
+async function readZipText(bytes: Uint8Array, entries: Map<string, ZipEntry>, name: string, budget: Budget): Promise<string | null> {
   const entry = entries.get(name);
   if (!entry) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -85,7 +119,7 @@ async function readZipText(bytes: Uint8Array, entries: Map<string, ZipEntry>, na
 
   if (entry.compressionMethod === 0) return textDecoder.decode(raw);
   if (entry.compressionMethod === 8) {
-    const inflated = await inflateRaw(raw);
+    const inflated = await inflateRaw(raw, budget);
     return textDecoder.decode(inflated);
   }
   throw new Error(`Unsupported ZIP compression method (${entry.compressionMethod}) in .xlsx file.`);
@@ -137,8 +171,9 @@ function parseDateStyleIndices(stylesXml: string | null): Set<number> {
     const idMatch = /numFmtId="(\d+)"/.exec(attrs);
     const codeMatch = /formatCode="([^"]*)"/.exec(attrs);
     if (!idMatch || !codeMatch) continue;
-    const code = decodeXmlEntities(codeMatch[1] ?? '').replace(/"[^"]*"/g, '');
-    if (/[ymdh]/i.test(code) && !/^\[?\$/.test(code.trim())) {
+    // Drops quoted words, escaped and spacing characters, and brackets such as [Red], [$-F800] or [$USD]. [h] is a time.
+    const code = decodeXmlEntities(codeMatch[1] ?? '').replace(/"[^"]*"|[\\_*].|\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, '');
+    if (/[ymdh]/i.test(code)) {
       customDateFmtIds.add(Number(idMatch[1]));
     }
   }
@@ -161,6 +196,10 @@ function parseDateStyleIndices(stylesXml: string | null): Set<number> {
   }
   return dateStyleIndexes;
 }
+
+/** Days between Excel's two starting points. Older Mac files count from 1904. */
+const DAYS_TO_1904 = 1462;
+const countsFrom1904 = (workbookXml: string | null) => /<workbookPr\b[^>]*\bdate1904="(?:1|true)"/.test(workbookXml ?? '');
 
 function excelSerialToIsoDate(serial: number): string {
   // Excel 1900 date system (accounts for the 1900 leap year bug: epoch 1899-12-30).
@@ -204,24 +243,28 @@ function resolveFirstSheetPath(entries: Map<string, ZipEntry>, workbookXml: stri
 }
 
 export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {
+  checkFileSize(buffer.byteLength);
   const bytes = new Uint8Array(buffer);
   const entries = parseZipDirectory(bytes);
+  const budget: Budget = { left: MAX_UNPACKED_BYTES };
 
   const [sharedXml, stylesXml, workbookXml, relsXml] = await Promise.all([
-    readZipText(bytes, entries, 'xl/sharedStrings.xml'),
-    readZipText(bytes, entries, 'xl/styles.xml'),
-    readZipText(bytes, entries, 'xl/workbook.xml'),
-    readZipText(bytes, entries, 'xl/_rels/workbook.xml.rels'),
+    readZipText(bytes, entries, 'xl/sharedStrings.xml', budget),
+    readZipText(bytes, entries, 'xl/styles.xml', budget),
+    readZipText(bytes, entries, 'xl/workbook.xml', budget),
+    readZipText(bytes, entries, 'xl/_rels/workbook.xml.rels', budget),
   ]);
 
   const sheetPath = resolveFirstSheetPath(entries, workbookXml, relsXml);
-  const sheetXml = await readZipText(bytes, entries, sheetPath);
+  const sheetXml = await readZipText(bytes, entries, sheetPath, budget);
   if (!sheetXml) throw new Error('Worksheet XML could not be read from .xlsx file.');
 
   const sharedStrings = parseSharedStrings(sharedXml);
   const dateStyles = parseDateStyleIndices(stylesXml);
+  const extraDays = countsFrom1904(workbookXml) ? DAYS_TO_1904 : 0;
 
   const rows: string[][] = [];
+  let filledRows = 0;
   const rowRegex = /<row(?:\s+[^>]*)?>([\s\S]*?)<\/row>/g;
   const cellRegex = /<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
   let rowMatch: RegExpExecArray | null;
@@ -229,6 +272,7 @@ export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {
   while ((rowMatch = rowRegex.exec(sheetXml)) !== null) {
     const rowBody = rowMatch[1] ?? '';
     const cells: string[] = [];
+    let nextColumn = 0;
     let cellMatch: RegExpExecArray | null;
     cellRegex.lastIndex = 0;
 
@@ -236,7 +280,8 @@ export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {
       const attrs = cellMatch[1] ?? '';
       const body = cellMatch[2] ?? '';
       const refMatch = /\br="([A-Za-z]+\d+)"/.exec(attrs);
-      const colIndex = refMatch ? colRefToIndex(refMatch[1] ?? 'A1') : cells.length;
+      const colIndex = refMatch ? colRefToIndex(refMatch[1] ?? 'A1') : nextColumn;
+      nextColumn = colIndex + 1;
       const typeMatch = /\bt="([^"]+)"/.exec(attrs);
       const styleMatch = /\bs="(\d+)"/.exec(attrs);
       const cellType = typeMatch?.[1] ?? '';
@@ -256,16 +301,22 @@ export async function readXlsxRows(buffer: ArrayBuffer): Promise<string[][]> {
         const vMatch = /<v>([\s\S]*?)<\/v>/.exec(body);
         const raw = vMatch ? decodeXmlEntities(vMatch[1] ?? '') : '';
         if (raw && cellType !== 'str' && styleIdx >= 0 && dateStyles.has(styleIdx) && /^\d+(?:\.\d+)?$/.test(raw.trim())) {
-          value = excelSerialToIsoDate(Number(raw.trim()));
+          const serial = Number(raw.trim());
+          // Under 1 is a time of day with no date.
+          value = excelSerialToIsoDate(serial < 1 ? serial : serial + extraDays);
         } else {
           value = raw;
         }
       }
 
+      // Excel keeps cells that have only formatting, out to column 16,384. They hold nothing, so they take no space here.
+      if (!value) continue;
+      if (colIndex >= MAX_COLUMNS) throw new Error(`This spreadsheet has data past column ${MAX_COLUMNS}. Delete the extra columns and try again.`);
       while (cells.length < colIndex) cells.push('');
       cells[colIndex] = value;
     }
 
+    if (cells.length && (filledRows += 1) > MAX_FILLED_ROWS) throw new Error(TOO_BIG);
     rows.push(cells);
   }
 

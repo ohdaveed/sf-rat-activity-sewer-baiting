@@ -1,6 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
+import { RecordProblem } from '../../../../components/RecordProblem';
 import { ComplaintEditForm } from '../../../../components/ComplaintEditForm';
 import { complaintDetailQuery } from '../../../../lib/queries';
 
@@ -19,25 +23,16 @@ function EditComplaintPage() {
 
   if (details.isPending) {
     return (
-      <div className="mx-auto max-w-4xl animate-pulse space-y-4">
-        <div className="h-9 w-48 rounded bg-muted" />
-        <div className="h-80 rounded-2xl bg-muted" />
-      </div>
+      <Loading label="Loading the complaint" className="mx-auto max-w-6xl">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-80" />
+      </Loading>
     );
   }
-  if (details.isError || !details.data) {
-    return (
-      <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center">
-        <p className="font-semibold">Could not load this complaint.</p>
-        <Button className="mt-4 min-h-11" variant="outline" onClick={() => navigate({ to: '/' })}>
-          Back to complaints
-        </Button>
-      </div>
-    );
-  }
+  if (details.isError || !details.data) return <RecordProblem kind="complaint" error={details.error} onRetry={() => void details.refetch()} />;
   if (!details.data.access.canEdit) {
     return (
-      <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-center">
+      <Card className="mx-auto max-w-3xl p-8 text-center">
         <p className="font-semibold">You cannot edit this complaint.</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Only the assigned inspector or a supervisor can edit an active complaint.
@@ -45,7 +40,7 @@ function EditComplaintPage() {
         <Button className="mt-4 min-h-11" variant="outline" onClick={backToComplaint}>
           Back to complaint
         </Button>
-      </div>
+      </Card>
     );
   }
 

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { Navigation } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
+import { NativeSelect } from '@project/components/ui/native-select';
 import { complaintDirectionsUrl, directionsUrl, MAP_COLORS, pestPinUrl } from '../../../rat-complaint-reports/src/lib/map-pins';
 import { DEFAULT_FILTERS, isOnMap, MAP_RANGES, pinsFor, statusLabel, visibleSites, type BaitingSite, type BaitingStatus, type MapFilters, type MapRange, type MapSites, type Site, type SitePin } from '../lib/activity-map';
 import { formatDay } from '../lib/dates';
-import { spotInWords } from '../lib/email-map';
+import { spotInWords } from '../../../rat-complaint-reports/src/lib/email-map';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 
@@ -53,21 +55,21 @@ export function SiteMap({ sites }: { sites: MapSites }) {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold">Mosquito larvae and baiting sites</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Public catch basins where DPH found mosquito larvae or pupae, and places DPH asked you to bait.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Public catch basins where DPH found mosquito larvae or pupae, and sites DPH asked you to bait.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <KindToggle icon={pestPinUrl('Mosquitoes')} label="Mosquito larvae" count={counts.mosquito} on={filters.mosquito} onToggle={() => change({ mosquito: !filters.mosquito })} />
-        <KindToggle icon={baitingPinUrl('Waiting')} label="Sewer baiting" count={counts.baiting} on={filters.baiting} onToggle={() => change({ baiting: !filters.baiting })} />
+        <KindToggle icon={baitingPinUrl('Waiting')} label="Baiting requests" count={counts.baiting} on={filters.baiting} onToggle={() => change({ baiting: !filters.baiting })} />
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
           <span>Dates</span>
-          <select value={filters.range} onChange={event => change({ range: event.target.value as MapRange })} className="h-11 rounded-md border border-input bg-card px-3 text-base sm:text-sm">
+          <NativeSelect value={filters.range} onChange={event => change({ range: event.target.value as MapRange })} className="w-auto">
             {Object.entries(MAP_RANGES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <Card className="overflow-hidden">
         <PinMap pins={pins} selected={selected} onSelect={setSelected} />
         <ul aria-label="Map key" className="flex flex-wrap gap-x-4 gap-y-2 border-b px-4 py-3 text-sm">
           <KeyItem icon={pestPinUrl('Mosquitoes')} label="Mosquito larvae" />
@@ -89,8 +91,8 @@ export function SiteMap({ sites }: { sites: MapSites }) {
           </section>
         )}
         {others.length > 0 && <><h2 className="sr-only">{picked.length ? 'Other sites' : 'Sites'}</h2><ul className="divide-y">{others.map(site => <SiteRow key={site.id} site={site} />)}</ul></>}
-        {!shown.length && <p className="p-5 text-sm text-muted-foreground">{filters.mosquito || filters.baiting ? 'No sites in this date range.' : 'Turn on mosquito larvae or sewer baiting to see sites.'}</p>}
-      </div>
+        {!shown.length && <p className="p-5 text-sm text-muted-foreground">{filters.mosquito || filters.baiting ? 'No sites in this date range.' : 'Turn on mosquito larvae or baiting requests to see sites.'}</p>}
+      </Card>
     </div>
   );
 }
@@ -133,7 +135,7 @@ function SiteRow({ site }: { site: Site }) {
           <Pin src={mosquito ? pestPinUrl('Mosquitoes', { count: site.times }) : baitingPinUrl(site.status)} />
           <div className="min-w-0 space-y-0.5">
             <h3 className="break-words text-base font-semibold">{site.address || 'Address not recorded'}</h3>
-            <p className="font-medium">{mosquito ? `${site.found} in a catch basin` : `Sewer baiting: ${statusLabel(site).toLowerCase()}`}</p>
+            <p className="font-medium">{mosquito ? `${site.found} in a catch basin` : `Baiting request: ${statusLabel(site).toLowerCase()}`}</p>
             {site.exactSpot && <p>{spotInWords(site.exactSpot)}</p>}
             {mosquito && site.times > 0 && <p className="font-medium text-destructive">Repeat catch basin: found {site.times} times in 12 months</p>}
             {!mosquito && <p>{site.requestNumber}{site.found && ` · Found: ${site.found}`}</p>}

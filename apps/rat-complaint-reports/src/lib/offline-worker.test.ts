@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { hasStoredPage } from './offline-open';
 
 const DAY = 24 * 60 * 60 * 1000;
 const FILES = '/_zite/immutable/';
@@ -39,7 +40,7 @@ function start(fetcher: (path: string) => Promise<Response>, on = true) {
     listeners.fetch({ request: { url: `https://app.test${path}`, method: 'GET', mode: 'navigate' }, waitUntil: () => {}, respondWith: (response: Promise<Response>) => { answer = response; } });
     return answer;
   };
-  return { fire, visit, clock, stores, calls };
+  return { fire, visit, clock, stores, calls, caches };
 }
 
 describe('the offline worker', () => {
@@ -63,6 +64,36 @@ describe('the offline worker', () => {
     const worker = await installed();
     worker.setNetwork(() => new Promise(() => {}));
     assert.match(await (await worker.visit('/log'))!.text(), /signed-in log page/);
+  });
+
+  it('stays on the home page when it loads slowly, and leaves only when the network never answers', async () => {
+    const worker = await installed();
+    worker.setNetwork(async () => { await new Promise(done => setTimeout(done, 12)); return htmlPage('home'); });
+    assert.equal(await (await worker.visit('/'))!.text(), 'home');
+    worker.setNetwork(() => new Promise(() => {}));
+    assert.equal((await worker.visit('/'))!.headers.get('location'), '/log');
+  });
+
+  it('opens the stored log page when the server fails, but not an expired one, and never moves the home page', async () => {
+    const worker = await installed();
+    worker.setNetwork(async () => new Response('server error', { status: 503 }));
+    assert.match(await (await worker.visit('/log'))!.text(), /signed-in log page/);
+    assert.equal(await (await worker.visit('/'))!.text(), 'server error');
+    worker.setNetwork(async () => new Response('no such page', { status: 404 }));
+    assert.equal(await (await worker.visit('/log'))!.text(), 'no such page');
+    worker.setNetwork(async () => new Response('server error', { status: 503 }));
+    worker.clock.now += 15 * DAY;
+    assert.equal(await (await worker.visit('/log'))!.text(), 'server error');
+  });
+
+  it('says it is ready only while the stored page would still open', async () => {
+    const worker = await installed();
+    const now = worker.clock.now;
+    const ready = (at: number) => hasStoredPage(worker.caches as unknown as CacheStorage, at);
+    assert.equal(await ready(now + 14 * DAY), true);
+    assert.equal(await ready(now + 14 * DAY + 1), false);
+    worker.stores.clear();
+    assert.equal(await ready(now), false);
   });
 
   it('stops opening the stored page 14 days after the last signed-in visit', async () => {

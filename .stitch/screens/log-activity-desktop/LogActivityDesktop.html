@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log Activity (Desktop) — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-24">
+    <!-- SF.gov Navy Header & Desktop Navigation -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-md px-xl py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-10 h-10 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor"></path>
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-brand truncate">SF Vector Activity and Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <a href="../settings/Settings.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-md rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a href="../settings/Settings.html" aria-label="Settings" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings-2" class="lucide lucide-settings-2 w-5 h-5" aria-hidden="true"><path d="M14 17H5"></path><path d="M19 7h-9"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>
+          </a>
+        </div>
+      </div>
+
+    </header>
+
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Standard Navigation Drawer (Desktop) -->
+      <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
+          <a href="../complaint-list/ComplaintList.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Complaints</span>
+          </a>
+          <a href="../map-desktop/MapDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Map</span>
+          </a>
+          <a href="../log-activity-desktop/LogActivityDesktop.html" aria-current="page" class="flex items-center gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="plus-circle" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Log activity</span>
+          </a>
+          <a href="../review-activity/ReviewActivity.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="list-checks" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">81</span>
+          </a>
+          <a href="../baiting-requests/BaitingRequests.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="send" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Requests</span>
+          </a>
+
+          <hr class="border-border my-xs mx-sm">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Records &amp; admin</span>
+          <a href="../locations/Locations.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map-pin" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Locations</span>
+          </a>
+          <a href="../pestec-results/PestecResults.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Pestec results</span>
+          </a>
+          <a href="../pur-log/PurLog.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">PUR Log</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">2</span>
+          </a>
+          <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Email samples</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="flex-1 min-w-0 flex flex-col gap-md px-xl py-lg">
+      <div>
+        <a href="../complaint-detail-desktop/ComplaintDetailDesktop.html" class="inline-flex items-center gap-xs min-h-tap pr-md rounded font-label text-label-md text-link hover:text-brand">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left" class="lucide lucide-arrow-left w-4 h-4 shrink-0" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+          <span data-design-text-token="label-md">Back to Complaint COMP-2026-1482</span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">Log activity</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">
+          For complaint <span class="font-mono text-foreground tabular-nums">COMP-2026-1482</span>, 642 Stevenson St. Add a pin at each spot, then send them together.
+        </p>
+      </div>
+
+      <!-- Desktop 12-Column Split: Map Pin Picker (Left) & Pins List (Right) -->
+      <div class="grid grid-cols-12 gap-lg items-start">
+        <!-- Left 5 Columns: Add a Pin Map Picker -->
+        <section aria-label="Add a pin" class="col-span-5 flex flex-col gap-md rounded-lg bg-surface border border-border p-lg">
+          <div class="flex flex-col gap-sm">
+            <button type="button" class="inline-flex items-center justify-center gap-sm min-h-tap px-md rounded-full bg-primary text-on-primary hover:bg-link font-label text-label-md">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crosshair" class="lucide lucide-crosshair w-4 h-4" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="22" x2="18" y1="12" y2="12"></line><line x1="6" x2="2" y1="12" y2="12"></line><line x1="12" x2="12" y1="6" y2="2"></line><line x1="12" x2="12" y1="22" y2="18"></line></svg>
+              <span data-design-text-token="label-md">Use my location</span>
+            </button>
+
+            <div
+              data-component-id="searchbar-outlined"
+              data-component-type="searchbar"
+              data-component-variant="outlined"
+              class="flex items-center gap-sm min-h-[48px] w-full rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" class="lucide lucide-search w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+              <input type="search" aria-label="Search a San Francisco address" placeholder="Search SF address" class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground">
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="relative h-80 w-full rounded-lg border border-border bg-muted overflow-hidden" role="region" aria-label="San Francisco street map pin picker">
+              <svg viewBox="0 0 600 320" class="w-full h-full" aria-hidden="true">
+                <rect width="600" height="320" fill="#EEF1F5"></rect>
+                <rect x="24" y="24" width="160" height="84" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="216" y="24" width="168" height="84" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="416" y="24" width="160" height="84" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="24" y="138" width="160" height="64" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="216" y="138" width="168" height="64" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="416" y="138" width="160" height="64" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="24" y="232" width="160" height="64" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="216" y="232" width="168" height="64" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <rect x="416" y="232" width="160" height="64" rx="2" fill="#FCFCFC" stroke="#D3DAE4" stroke-width="1"></rect>
+                <text x="260" y="128" fill="#4A5261" font-family="Instrument Sans, sans-serif" font-size="11" font-weight="500">Market St</text>
+                <text x="252" y="222" fill="#4A5261" font-family="Instrument Sans, sans-serif" font-size="11" font-weight="500">Stevenson St</text>
+              </svg>
+
+              <div class="absolute left-[48%] top-[62%] -translate-x-1/2 -translate-y-1/2">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-primary text-on-primary border-2 border-surface shadow-md font-label text-label-md tabular-nums">
+                  <span data-design-text-token="label-md">1</span>
+                </span>
+              </div>
+              <div class="absolute left-[34%] top-[40%] -translate-x-1/2 -translate-y-1/2">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-brand text-on-brand border-2 border-surface shadow-md font-label text-label-md tabular-nums">
+                  <span data-design-text-token="label-md">2</span>
+                </span>
+              </div>
+
+              <div class="absolute right-sm bottom-sm flex flex-col rounded border border-border bg-surface shadow-sm overflow-hidden">
+                <button type="button" aria-label="Zoom in" class="grid w-tap h-tap place-items-center text-foreground hover:bg-muted border-b border-border">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus" class="lucide lucide-plus w-4 h-4" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+                </button>
+                <button type="button" aria-label="Zoom out" class="grid w-tap h-tap place-items-center text-foreground hover:bg-muted">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="minus" class="lucide lucide-minus w-4 h-4" aria-hidden="true"><path d="M5 12h14"></path></svg>
+                </button>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Or click the map to drop a pin. Drag a pin to move it.</p>
+          </div>
+        </section>
+
+        <!-- Right 7 Columns: Pins to Send List -->
+        <section aria-labelledby="pins-heading" class="col-span-7 flex flex-col gap-sm">
+          <h2 id="pins-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground tabular-nums">2 sites to send</h2>
+
+          <ol class="flex flex-col gap-md">
+            <!-- Pin 1: Expanded -->
+            <li class="rounded-lg bg-surface border border-border overflow-hidden">
+              <div class="flex items-center gap-xs p-sm">
+                <button type="button" aria-expanded="true" aria-controls="pin-1-body" class="flex min-h-tap min-w-0 flex-1 items-center gap-md rounded px-sm py-xs text-left">
+                  <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted font-label text-label-md text-foreground tabular-nums">
+                    <span data-design-text-token="label-md">1</span>
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span data-design-text-token="label-lg" class="block font-label text-label-lg text-foreground truncate">642 Stevenson St</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground truncate tabular-nums">9:42 AM · Rats · 1 photo</span>
+                  </span>
+                  <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap shrink-0">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">High</span>
+                  </span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-up" class="lucide lucide-chevron-up w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+                </button>
+
+                <button type="button" aria-label="Remove pin 1" class="inline-flex items-center justify-center min-h-tap w-tap shrink-0 rounded-full text-muted-foreground hover:text-destructive hover:bg-muted">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-4 h-4" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+                </button>
+              </div>
+
+              <div id="pin-1-body" class="flex flex-col gap-md border-t border-border p-md">
+                <fieldset class="flex flex-col gap-xs">
+                  <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">What did you see?</legend>
+                  <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="checkbox" name="desktop-pests-seen" value="rats" checked class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                        <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rats</span>
+                    </label>
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="checkbox" name="desktop-pests-seen" value="mosquitoes" class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                        <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mosquitoes</span>
+                    </label>
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="checkbox" name="desktop-pests-seen" value="cockroaches" class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                        <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Cockroaches</span>
+                    </label>
+                    <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                      <input type="checkbox" name="desktop-pests-seen" value="other" class="peer sr-only">
+                      <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                        <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                        </span>
+                      </span>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Other</span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <div class="flex items-center justify-between gap-sm rounded border border-border bg-background px-md py-sm min-h-tap">
+                  <div>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Date seen:</span>
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-foreground tabular-nums">Today, Dec 26</span>
+                  </div>
+                  <button type="button" class="min-h-[32px] px-sm rounded-full font-label text-label-md text-link hover:bg-secondary">
+                    <span data-design-text-token="label-md">Change</span>
+                  </button>
+                </div>
+
+                <section aria-label="Rats" class="flex flex-col gap-md rounded-lg border border-border p-md bg-background">
+                  <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-foreground">Rats</h3>
+
+                  <div class="flex flex-col gap-xs">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Signs seen</span>
+                    <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Signs seen">
+                      <button type="button" data-m3-chip aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-secondary/80 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <svg data-chip-check xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                        <span data-design-text-token="label-md">Droppings</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-80">· High</span>
+                      </button>
+                      <button type="button" data-m3-chip aria-pressed="true" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-transparent bg-secondary text-on-secondary hover:bg-secondary/80 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <svg data-chip-check xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                        <span data-design-text-token="label-md">Burrows</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-80">· Med</span>
+                      </button>
+                      <button type="button" data-m3-chip aria-pressed="false" class="inline-flex items-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <svg data-chip-check hidden xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                        <span data-design-text-token="label-md">Live rats</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <fieldset class="flex flex-col gap-xs">
+                    <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">What should Pestec treat here?</legend>
+                    <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+                      <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                        <input type="radio" name="desktop-treat-target" value="catch-basin" checked class="peer sr-only">
+                        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                            <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                          </span>
+                        </span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Catch basin</span>
+                      </label>
+                      <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                        <input type="radio" name="desktop-treat-target" value="burrow" class="peer sr-only">
+                        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                            <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                          </span>
+                        </span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Burrow</span>
+                      </label>
+                      <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                        <input type="radio" name="desktop-treat-target" value="none" class="peer sr-only">
+                        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                            <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                          </span>
+                        </span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Nothing to treat</span>
+                      </label>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="flex flex-col gap-xs">
+                    <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">Where exactly?</legend>
+                    <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+                      <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                        <input type="radio" name="desktop-street-side" value="north" checked class="peer sr-only">
+                        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                            <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                          </span>
+                        </span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">North side</span>
+                      </label>
+                      <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                        <input type="radio" name="desktop-street-side" value="south" class="peer sr-only">
+                        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                            <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                          </span>
+                        </span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">South side</span>
+                      </label>
+                    </div>
+                    <input type="text" value="In front of catch basin near 7th St" aria-label="Describe the spot" class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                  </fieldset>
+                </section>
+              </div>
+            </li>
+
+            <!-- Pin 2: Collapsed -->
+            <li class="rounded-lg bg-surface border border-border overflow-hidden">
+              <div class="flex items-center gap-xs p-sm">
+                <button type="button" aria-expanded="false" class="flex min-h-tap min-w-0 flex-1 items-center gap-md rounded px-sm py-xs text-left">
+                  <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted font-label text-label-md text-foreground tabular-nums">
+                    <span data-design-text-token="label-md">2</span>
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span data-design-text-token="label-lg" class="block font-label text-label-lg text-foreground truncate">7th St &amp; Market St</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-muted-foreground truncate tabular-nums">9:46 AM · Rats · Droppings</span>
+                  </span>
+                  <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-md py-xs whitespace-nowrap shrink-0">
+                    <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-pill-foreground">Medium</span>
+                  </span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" class="lucide lucide-chevron-down w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                </button>
+
+                <button type="button" aria-label="Remove pin 2" class="inline-flex items-center justify-center min-h-tap w-tap shrink-0 rounded-full text-muted-foreground hover:text-destructive hover:bg-muted">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" class="lucide lucide-trash-2 w-4 h-4" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg>
+                </button>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+          </main>
+    </div>
+
+    <!-- Sticky Send Bar -->
+    <div class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border px-xl py-sm shadow-md">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-md">
+        <p class="flex items-center gap-xs text-success">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check-circle-2" class="lucide lucide-check-circle-2 w-4 h-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Draft saved locally · 2 pins ready</span>
+        </p>
+        <a href="../review-activity/ReviewActivity.html" class="inline-flex items-center justify-center gap-xs min-h-tap px-xl rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="send" class="lucide lucide-send w-4 h-4" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"></path><path d="m21.854 2.147-10.94 10.939"></path></svg>
+          <span data-design-text-token="label-md">Send 2 sites</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPONENT: snackbar-basic -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-basic"
+    data-component-type="snackbar"
+    data-component-variant="basic"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-20 right-lg z-50 flex items-center justify-between gap-md min-h-[48px] max-w-md rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Action completed</span>
+    <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('[data-m3-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const next = chip.getAttribute('aria-pressed') !== 'true';
+          chip.setAttribute('aria-pressed', String(next));
+          chip.classList.toggle('border-transparent', next);
+          chip.classList.toggle('bg-secondary', next);
+          chip.classList.toggle('text-on-secondary', next);
+          chip.classList.toggle('hover:bg-secondary/80', next);
+          chip.classList.toggle('border-input', !next);
+          chip.classList.toggle('bg-surface', !next);
+          chip.classList.toggle('text-foreground', !next);
+          chip.classList.toggle('hover:bg-foreground/[0.08]', !next);
+          const check = chip.querySelector('[data-chip-check]');
+          if (check) check.hidden = !next;
+        });
+      });
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+      document.querySelectorAll('section[aria-label="Add a pin"] button').forEach(btn => {
+        if (btn.textContent.trim().includes('Use my location')) {
+          btn.addEventListener('click', () => showSnackbar('Centered map on current GPS location'));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

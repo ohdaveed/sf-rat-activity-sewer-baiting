@@ -1,14 +1,18 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
-import { DPH_CONTACT_TYPES } from './pestec-staff.server';
+import { zite } from './db.server';
+import { DPH_CONTACT_TYPES, REMOVABLE_CONTACT_TYPES } from './pestec-staff.server';
 import { isEmailTestMode } from './outgoing-email.server';
 import { requireSupervisor } from './access.server';
 import { isRequestOpen } from './locations';
+import { settleMissedPlaces } from './request-again.server';
+import { visitReviewSchema } from './visit-review';
+import { saveVisitReview } from './visit-review.server';
 
-// Staff-side Pestec tools: revoke a link, mark a visit reviewed, and the Settings lists
-// for DPH contacts (mosquito alerts, Pestec replies) and bait products.
-// Revoke and review are open to every technician; closing a request and the Settings lists are supervisors only (spec 2, 4.10).
+// Staff-side Pestec tools: revoke a link, mark a visit reviewed or flag it, and the Settings lists
+// for DPH contacts (mosquito alerts, Pestec replies, the daily summary, technician emails) and bait products.
+// Revoke, review and flagging for follow-up are open to every technician; clearing a follow-up flag, closing a request
+// and the Settings lists are supervisors only (spec 2, 4.10).
 
 export const revokePestecLink = signedInFn({ method: 'POST', description: 'Revokes the Pestec report link for one baiting request' })
   .validator(z.object({ requestId: z.string().min(1) }))
@@ -39,32 +43,30 @@ export const closeBaitingRequest = signedInFn({ method: 'POST', description: 'Cl
     await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecStatus: 'Closed', closeReason: data.reason } });
   });
 
-export const markPestecVisitReviewed = signedInFn({ method: 'POST', description: 'Marks a Pestec treatment visit as reviewed by DPH staff' })
-  .validator(z.object({ visitId: z.string().min(1), status: z.enum(['Reviewed', 'Needs follow-up', 'New']) }))
+export const noMoreTreatment = signedInFn({ method: 'POST', description: 'Says the locations Pestec did not bait on a treated request need nothing more, with a reason (supervisors only)' })
+  .validator(z.object({ requestId: z.string().min(1), reason: z.string().trim().min(1, { error: 'Say why no more treatment is needed.' }).max(1000) }))
   .handler(async ({ data, context }) => {
-    const visit = await zite.pestecTreatmentVisits.findOne({ id: data.visitId });
-    if (!visit) throw new ZiteError('NOT_FOUND', 'No such treatment visit');
-    await zite.pestecTreatmentVisits.update({
-      id: visit.id,
-      record: data.status === 'New'
-        ? { reviewStatus: 'New', reviewedBy: null, reviewedAt: null }
-        : { reviewStatus: data.status, reviewedBy: [context.user.id], reviewedAt: new Date().toISOString() },
-    });
+    await requireSupervisor(context.user, 'settle locations Pestec didn’t bait');
+    await settleMissedPlaces(data);
   });
+
+export const markPestecVisitReviewed = signedInFn({ method: 'POST', description: 'Marks a Pestec treatment visit as reviewed, or flags it for follow-up' })
+  .validator(visitReviewSchema)
+  .handler(async ({ data, context }) => { await saveVisitReview(data, context.user); });
 
 export const getEmailTestMode = signedInFn({ method: 'GET', description: 'Says whether Pestec emails go to the test address instead of real people' })
   .handler(async () => ({ testMode: isEmailTestMode() }));
 
 const contactType = z.enum(DPH_CONTACT_TYPES);
 
-export const listDphContacts = signedInFn({ method: 'GET', description: 'Lists DPH addresses for mosquito alerts and Pestec replies' })
+export const listDphContacts = signedInFn({ method: 'GET', description: 'Lists DPH addresses for mosquito alerts, Pestec replies, the daily summary and technician emails' })
   .handler(async () => {
     const { records: all } = await zite.emailRecipients.findAll({ limit: 500, sort: [{ field: 'email', direction: 'asc' }] });
     const records = all.filter(record => (DPH_CONTACT_TYPES as readonly string[]).includes(record.recipientType ?? ''));
     return records.map(({ id, email, name, recipientType }) => ({ id, email: email ?? '', name: name ?? '', type: recipientType ?? '' }));
   });
 
-export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a DPH address for mosquito alerts or Pestec replies' })
+export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a DPH address for mosquito alerts, Pestec replies, the daily summary or technician emails' })
   .validator(z.object({ type: contactType, email: z.string().trim().email(), name: z.string().trim().max(120).optional() }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'change DPH contacts');
@@ -77,12 +79,12 @@ export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a D
     await zite.emailRecipients.create({ record: { email, name: data.name?.trim() || null, recipientType: data.type } });
   });
 
-export const removeDphContact = signedInFn({ method: 'POST', description: 'Removes a DPH mosquito-alert address' })
+export const removeDphContact = signedInFn({ method: 'POST', description: 'Removes a DPH mosquito-alert, daily-summary or technician address' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'change DPH contacts');
     const recipient = await zite.emailRecipients.findOne({ id: data.id });
-    if (!recipient || recipient.recipientType !== 'Mosquito alerts') throw new ZiteError('NOT_FOUND', 'No such mosquito alert address');
+    if (!recipient || !REMOVABLE_CONTACT_TYPES.includes(recipient.recipientType ?? '')) throw new ZiteError('NOT_FOUND', 'No such mosquito alert, daily summary or technician address');
     await zite.emailRecipients.delete({ id: data.id });
   });
 

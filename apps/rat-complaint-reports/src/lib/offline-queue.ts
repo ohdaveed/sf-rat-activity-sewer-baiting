@@ -117,6 +117,8 @@ type OfflineQueueItemBase = {
   status: OfflineQueueStatus;
   lastError: string | null;
   attemptCount: number;
+  /** Tries the server itself failed. Absent on items saved before this was counted. */
+  serverErrorCount?: number;
 };
 
 export type OfflineNoteQueueItem = OfflineQueueItemBase & {
@@ -183,7 +185,7 @@ export type SyncBaitingResult = {
 export interface OfflineSyncHandlers {
   uploadPhoto: (blob: Blob, filename: string) => Promise<UploadedPhotoRef>;
   submitNote: (input: OfflineNotePayload & { submissionKey: string }) => Promise<unknown>;
-  submitActivityArea: (input: OfflineActivityAreaPayload & { submissionKey: string }) => Promise<unknown>;
+  submitActivityArea: (input: OfflineActivityAreaPayload & { submissionKey: string }) => Promise<{ alertFailed?: boolean }>;
   submitBaitingRequest: (input: OfflineBaitingRequestPayload & { submissionKey: string }) => Promise<SyncBaitingResult | void>;
 }
 
@@ -191,8 +193,13 @@ export type OfflineItemSyncOutcome = {
   submissionKey: string;
   kind: OfflineEntryKind;
   complaintId: string;
-  status: 'synced' | 'deferred_offline' | 'failed';
+  /** `deferred_server` had signal, but the server failed. It is tried again without anyone tapping. */
+  status: 'synced' | 'deferred_offline' | 'deferred_server' | 'failed';
   sentToPestec?: boolean;
+  /** The pin is saved, but its mosquito alert email did not go out. */
+  alertFailed?: boolean;
+  /** The server asked for fewer requests, so the rest of the list waits too. */
+  serverBusy?: boolean;
   error?: string;
 };
 
@@ -204,6 +211,7 @@ export type OfflineSyncResult = {
   failedCount: number;
   deferredCount: number;
   pestecSentCount: number;
+  alertFailedCount: number;
   affectedComplaintIds: string[];
 };
 
@@ -215,6 +223,8 @@ export type OfflineQueueCounts = {
 };
 
 export const OFFLINE_SAVED_TOAST = 'Saved offline. Will sync automatically when signal returns.';
+/** The activity is saved, but nobody was emailed about the mosquitoes. */
+export const ALERT_FAILED = 'The activity is saved, but the mosquito alert email did not go out. Open the report in the PUR Log to send it again, or tell your supervisor.';
 /** Shown when the phone won't store anything, so waiting items are only in this tab. */
 export const KEEP_TAB_OPEN = "Not saved on this phone. Keep this tab open until it's sent, or it will be lost.";
 const DEFAULT_DB_NAME = 'sf-rat-activity-offline-v1';
@@ -438,6 +448,36 @@ export function isOfflineOrNetworkError(error: unknown, isOnline?: boolean): boo
   return false;
 }
 
+/**
+ * What the server's answer to a plain request says about the sign-in. Zite answers a signed-out one with 401. A redirect
+ * comes from something in between, such as a Wi-Fi network that wants its own sign-in, so the server never answered.
+ */
+export function signInAnswer(response: Pick<Response, 'status' | 'type'>): 'signed in' | 'signed out' | 'no answer' {
+  if (response.status === 401) return 'signed out';
+  return response.type === 'opaqueredirect' ? 'no answer' : 'signed in';
+}
+
+/** Tries after a server error before someone has to tap Try again. With sync-retry's waits, that is about nine minutes. */
+export const MAX_SERVER_ERROR_TRIES = 6;
+
+const isBusyServer = (error: unknown) => extractErrorCode(error) === 'RATE_LIMITED' || extractHttpStatus(error) === 429;
+
+/** The server failed or was too busy, so the same request can work later. A refusal such as BAD_REQUEST never will. */
+export function isServerError(error: unknown): boolean {
+  if (isBusyServer(error)) return true;
+  const status = extractHttpStatus(error);
+  if (status !== null) return status >= 500;
+  const code = extractErrorCode(error);
+  if (code) return code === 'INTERNAL_ERROR';
+  // Zite's photo uploads carry the status only in their message.
+  return error instanceof Error && /^Upload failed(?: \((?:429|5\d\d)\))?$/.test(error.message.trim());
+}
+
+/** What the list says about an item that hasn't synced yet. */
+export function waitingLabel(item: Pick<OfflineQueueItem, 'serverErrorCount'>): string {
+  return item.serverErrorCount ? 'Will try again' : 'Waiting for signal';
+}
+
 /** In-memory queue store used by unit tests and as a safe fallback when IndexedDB is unavailable. */
 export function createMemoryQueueStore(initialItems: OfflineQueueItem[] = []): OfflineQueueStore {
   const map = new Map<string, OfflineQueueItem>();
@@ -604,6 +644,8 @@ export type OfflineQueueSnapshot = {
 
 type QueueListener = (snapshot: OfflineQueueSnapshot) => void;
 
+export type NoteToSave = Omit<Extract<EnqueueItemInput, { kind: 'complaint_note' }>, 'kind' | 'submissionKey'> & { submissionKey: string };
+
 export interface OfflineQueueManager {
   load(): Promise<OfflineQueueItem[]>;
   getSnapshot(): OfflineQueueSnapshot;
@@ -613,7 +655,12 @@ export interface OfflineQueueManager {
    * Sends an entry straight from its form, giving up after timeoutMs. The request may still be running then.
    * If the entry is queued next, the queue waits for that request instead of sending the entry twice at once.
    */
-  sendNow(submissionKey: string, start: () => Promise<unknown>, timeoutMs: number): Promise<void>;
+  sendNow<T>(submissionKey: string, start: () => Promise<T>, timeoutMs: number): Promise<T>;
+  /**
+   * Puts a note on the phone first, then sends it, so closing the app in between can't lose it. "waiting" means it is
+   * still on the phone and goes by itself. Throws when the server refuses it, and then it is only on the form.
+   */
+  saveNote(note: NoteToSave, timeoutMs: number): Promise<'sent' | 'waiting'>;
   remove(submissionKey: string): Promise<boolean>;
   syncAll(options?: { includeFailed?: boolean }): Promise<OfflineSyncResult>;
   syncItem(submissionKey: string): Promise<OfflineSyncResult>;
@@ -625,6 +672,7 @@ const emptyResult = (): OfflineSyncResult => ({
   failedCount: 0,
   deferredCount: 0,
   pestecSentCount: 0,
+  alertFailedCount: 0,
   affectedComplaintIds: [],
 });
 
@@ -653,6 +701,7 @@ function summarizeOutcomes(outcomes: OfflineItemSyncOutcome[]): OfflineSyncResul
     failedCount,
     deferredCount,
     pestecSentCount,
+    alertFailedCount: outcomes.filter(outcome => outcome.alertFailed).length,
     affectedComplaintIds: Array.from(affected),
   };
 }
@@ -835,14 +884,16 @@ export function createOfflineQueueManager(config: {
     try {
       // The form's own request may still be running, photos included. If it fails, the next try sends from here.
       const fromForm = stillSending(working.submissionKey);
-      if (fromForm) await sendOnce(working.submissionKey, () => fromForm);
+      const formResult = fromForm && await sendOnce(working.submissionKey, () => fromForm);
       const { item: afterUploads, uploaded } = fromForm ? { item: working, uploaded: [] } : await uploadPendingFiles(working);
       working = afterUploads;
 
       let sentToPestec = false;
+      let alertFailed = false;
       const ready = working;
       if (fromForm) {
         // Already saved by the form's request.
+        alertFailed = Boolean((formResult as { alertFailed?: boolean } | undefined)?.alertFailed);
       } else if (ready.kind === 'complaint_note') {
         await sendOnce(ready.submissionKey, () => handlers.submitNote({
           ...ready.payload,
@@ -850,11 +901,12 @@ export function createOfflineQueueManager(config: {
         }));
       } else if (ready.kind === 'activity_area') {
         const photos = mergeUniqueAttachments(ready.payload.photos, uploaded);
-        await sendOnce(ready.submissionKey, () => handlers.submitActivityArea({
+        const result = await sendOnce(ready.submissionKey, () => handlers.submitActivityArea({
           ...ready.payload,
           photos,
           submissionKey: ready.submissionKey,
         }));
+        alertFailed = Boolean(result.alertFailed);
       } else {
         const photosOrMaps = mergeUniqueAttachments(ready.payload.photosOrMaps, uploaded);
         const result = await sendOnce(ready.submissionKey, () => handlers.submitBaitingRequest({
@@ -874,10 +926,13 @@ export function createOfflineQueueManager(config: {
         complaintId: working.complaintId,
         status: 'synced',
         sentToPestec,
+        alertFailed,
       };
     } catch (error) {
       // A lapsed sign-in throws a redirect. The item is fine, so it waits.
       const offline = isOfflineOrNetworkError(error, checkOnline()) || isRedirect(error);
+      const serverErrorCount = (working.serverErrorCount ?? 0) + (!offline && isServerError(error) ? 1 : 0);
+      const willRetry = !offline && isServerError(error) && serverErrorCount < MAX_SERVER_ERROR_TRIES;
       const message = error instanceof Error && error.message.trim()
         ? error.message.trim()
         : 'Could not sync this item. Try again when signal improves.';
@@ -886,7 +941,8 @@ export function createOfflineQueueManager(config: {
       const latest = (await store.get(working.submissionKey)) ?? working;
       const next: OfflineQueueItem = {
         ...latest,
-        status: offline ? 'queued' : 'failed',
+        status: offline || willRetry ? 'queued' : 'failed',
+        serverErrorCount,
         lastError: offline ? 'Connection lost while syncing. Waiting for signal.' : message,
         updatedAt: nowIso(),
       };
@@ -898,7 +954,8 @@ export function createOfflineQueueManager(config: {
         submissionKey: working.submissionKey,
         kind: working.kind,
         complaintId: working.complaintId,
-        status: offline ? 'deferred_offline' : 'failed',
+        status: offline ? 'deferred_offline' : willRetry ? 'deferred_server' : 'failed',
+        serverBusy: isBusyServer(error),
         error: next.lastError ?? undefined,
       };
     }
@@ -930,11 +987,74 @@ export function createOfflineQueueManager(config: {
     return run;
   }
 
+  /** Someone tapped to send. A sync already going may have skipped or just failed theirs, so theirs runs after it. */
+  async function runAfterActive(isDone: (result: OfflineSyncResult) => boolean, task: () => Promise<OfflineSyncResult>): Promise<OfflineSyncResult> {
+    while (activeSyncPromise) {
+      const result = await activeSyncPromise.catch(emptyResult);
+      if (isDone(result)) return result;
+    }
+    return runSerialized(task);
+  }
+
+  async function enqueue(input: EnqueueItemInput): Promise<OfflineQueueItem> {
+    await ensureLoaded();
+    const key = input.submissionKey?.trim();
+    if (key) {
+      const existing = await store.get(key);
+      if (existing) return existing;
+    }
+    const item = createOfflineQueueItem(input, nowIso());
+    try {
+      await store.put(item);
+    } catch (error) {
+      throw new Error(NOT_STORED, { cause: error });
+    }
+    items = sortQueueItems([...items.filter(entry => entry.submissionKey !== item.submissionKey), item]);
+    emit();
+    return item;
+  }
+
+  async function remove(submissionKey: string): Promise<boolean> {
+    await ensureLoaded();
+    const existing = await store.get(submissionKey);
+    if (!existing || existing.status === 'syncing') return false;
+    await store.delete(submissionKey);
+    items = items.filter(entry => entry.submissionKey !== submissionKey);
+    emit();
+    return true;
+  }
+
   return {
     load: refreshFromStore,
 
     async sendNow(submissionKey, start, timeoutMs) {
-      await sendOnce(submissionKey, start, timeoutMs);
+      return sendOnce(submissionKey, start, timeoutMs);
+    },
+
+    async saveNote(note, timeoutMs) {
+      const { submissionKey } = note;
+      let notStored: unknown;
+      try {
+        await enqueue({ kind: 'complaint_note', ...note });
+      } catch (error) {
+        // A full phone is no reason not to send it.
+        if (!checkOnline()) throw error;
+        notStored = error;
+      }
+      if (!checkOnline()) return 'waiting';
+      try {
+        await sendOnce(submissionKey, () => handlers.submitNote({ ...note.payload, submissionKey }), timeoutMs);
+      } catch (error) {
+        if (isOfflineOrNetworkError(error, checkOnline()) || isRedirect(error) || isServerError(error)) {
+          if (notStored) throw notStored;
+          return 'waiting';
+        }
+        if (!notStored) await remove(submissionKey);
+        throw error;
+      }
+      // If the queue is sending it right now, it waits on the same request and clears it.
+      if (!notStored) await remove(submissionKey);
+      return 'sent';
     },
 
     getSnapshot() {
@@ -949,37 +1069,12 @@ export function createOfflineQueueManager(config: {
       };
     },
 
-    async enqueue(input) {
-      await ensureLoaded();
-      const key = input.submissionKey?.trim();
-      if (key) {
-        const existing = await store.get(key);
-        if (existing) return existing;
-      }
-      const item = createOfflineQueueItem(input, nowIso());
-      try {
-        await store.put(item);
-      } catch (error) {
-        throw new Error(NOT_STORED, { cause: error });
-      }
-      items = sortQueueItems([...items.filter(entry => entry.submissionKey !== item.submissionKey), item]);
-      emit();
-      return item;
-    },
-
-    async remove(submissionKey) {
-      await ensureLoaded();
-      const existing = await store.get(submissionKey);
-      if (!existing || existing.status === 'syncing') return false;
-      await store.delete(submissionKey);
-      items = items.filter(entry => entry.submissionKey !== submissionKey);
-      emit();
-      return true;
-    },
+    enqueue,
+    remove,
 
     syncAll(options = {}) {
       const includeFailed = options.includeFailed ?? false;
-      return runSerialized(async () => {
+      const task = async () => {
         if (!checkOnline()) return emptyResult();
         const current = sortQueueItems(await store.getAll());
         // Another tab may have sent or removed some of these.
@@ -996,17 +1091,19 @@ export function createOfflineQueueManager(config: {
           const outcome = await syncSingleUnlocked(target.submissionKey);
           if (!outcome) continue;
           outcomes.push(outcome);
-          if (outcome.status === 'deferred_offline') {
-            // Stop the rest of the batch once connectivity drops again.
+          if (outcome.status === 'deferred_offline' || outcome.serverBusy) {
+            // Stop the rest of the batch once connectivity drops again, or the server asks for a break.
             break;
           }
         }
         return summarizeOutcomes(outcomes);
-      });
+      };
+      return includeFailed ? runAfterActive(() => items.length === 0, task) : runSerialized(task);
     },
 
     syncItem(submissionKey) {
-      return runSerialized(async () => {
+      const isDone = (result: OfflineSyncResult) => result.outcomes.some(outcome => outcome.submissionKey === submissionKey && outcome.status === 'synced');
+      return runAfterActive(isDone, async () => {
         if (!checkOnline() || !(await checkSignIn())) return emptyResult();
         const outcome = await syncSingleUnlocked(submissionKey);
         return outcome ? summarizeOutcomes([outcome]) : emptyResult();

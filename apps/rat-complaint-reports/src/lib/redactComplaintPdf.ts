@@ -1,147 +1,180 @@
-const FORM_ASPECT_RATIO = 1275 / 1649;
-const REDACTION_BOXES = [
-  { left: 0.066, top: 0.393, right: 0.37, bottom: 0.417 }, // Complainant name
-  { left: 0.355, top: 0.393, right: 0.94, bottom: 0.417 }, // Complainant email
-  { left: 0.066, top: 0.43, right: 0.37, bottom: 0.454 }, // Complainant phone number
-  { left: 0.355, top: 0.43, right: 0.94, bottom: 0.454 }, // Complainant address
-];
+import type { BatchFileKind } from './batch-pdf-intake';
+import { PHOTO_BOX, findRedactionBoxes, rotateBox, type RedactionBox, type TextPiece } from './redaction-boxes';
 
-/** Slightly wider redaction band used on camera photos to account for framing variance. */
-const CAMERA_REDACTION_BAND = { left: 0.04, top: 0.38, right: 0.96, bottom: 0.465 };
-const MAX_CAMERA_DIMENSION = 2200;
+// Turns a complaint file into page images on the device, and paints the covered parts in.
+// Only the result of buildCoveredFile may leave the device: flat images, with no text or photo details behind them.
 
-export type RedactedDocumentResult = {
-  blob: Blob;
-  previewDataUrl: string;
-};
+/** `width` and `height` are the page's own size: points for a PDF, pixels for a photo. */
+export type PreparedPage = { image: Blob; url: string; width: number; height: number; boxes: RedactionBox[]; /** The app found little or no text to search here. */ unread: boolean };
+export type PreparedFile = { kind: BatchFileKind; pages: PreparedPage[]; /** False when staff have to find the details themselves. */ labelsFound: boolean };
 
-export async function redactComplaintPdfWithPreview(file: File): Promise<RedactedDocumentResult> {
-  const [{ getDocument, GlobalWorkerOptions }, worker, { PDFDocument }] = await Promise.all([
-    import('pdfjs-dist'),
-    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-    import('pdf-lib'),
-  ]);
-  GlobalWorkerOptions.workerSrc = worker.default;
-  const source = await getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const output = await PDFDocument.create();
-  let previewDataUrl = '';
+const MAX_SIDE = 2200;
+const QUALITY = 0.92;
+const NOT_PREPARED = 'This file could not be prepared on your device. It was not uploaded.';
 
-  try {
-    for (let pageNumber = 1; pageNumber <= source.numPages; pageNumber += 1) {
-      const page = await source.getPage(pageNumber);
-      const baseViewport = page.getViewport({ scale: 1 });
-      if (pageNumber === 1 && Math.abs(baseViewport.width / baseViewport.height - FORM_ASPECT_RATIO) > 0.025) {
-        throw new Error('This PDF does not match the complaint form layout. It was not uploaded.');
-      }
-      const scale = 1.5;
-      const viewport = page.getViewport({ scale });
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      const context = canvas.getContext('2d', { alpha: false });
-      if (!context) throw new Error('The PDF could not be prepared for secure redaction. It was not uploaded.');
-      context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: context, viewport }).promise;
-
-      if (pageNumber === 1) {
-        context.fillStyle = '#000000';
-        for (const box of REDACTION_BOXES) {
-          const paddingX = canvas.width * 0.003;
-          const paddingY = canvas.height * 0.003;
-          const left = box.left * canvas.width - paddingX;
-          const top = box.top * canvas.height - paddingY;
-          const right = box.right * canvas.width + paddingX;
-          const bottom = box.bottom * canvas.height + paddingY;
-          context.fillRect(left, top, right - left, bottom - top);
-        }
-        previewDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      }
-
-      const image = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('The PDF page could not be converted securely. It was not uploaded.'))), 'image/jpeg', 0.92);
-      });
-      const embeddedImage = await output.embedJpg(new Uint8Array(await image.arrayBuffer()));
-      const outputPage = output.addPage([baseViewport.width, baseViewport.height]);
-      outputPage.drawImage(embeddedImage, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
-      canvas.width = 0;
-      canvas.height = 0;
-      page.cleanup();
-    }
-    const saved = await output.save();
-    const pdfBuffer = new ArrayBuffer(saved.byteLength);
-    new Uint8Array(pdfBuffer).set(saved);
-    return {
-      blob: new Blob([pdfBuffer], { type: 'application/pdf' }),
-      previewDataUrl,
-    };
-  } finally {
-    await source.destroy();
-  }
+function blankCanvas(width: number, height: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width));
+  canvas.height = Math.max(1, Math.round(height));
+  const context = canvas.getContext('2d', { alpha: false });
+  if (!context) throw new Error(NOT_PREPARED);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return { canvas, context };
 }
 
-export async function redactComplaintPdf(file: File): Promise<Blob> {
-  const { blob } = await redactComplaintPdfWithPreview(file);
+/** Phones allow little canvas memory, so each one is emptied as soon as it is saved. */
+async function saveCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
+  const blob = await new Promise<Blob | null>(resolve => { canvas.toBlob(resolve, 'image/jpeg', QUALITY); });
+  canvas.width = 0;
+  canvas.height = 0;
+  if (!blob) throw new Error(NOT_PREPARED);
   return blob;
 }
 
-/**
- * Redacts a camera scan or image of a complaint form on-device before upload.
- * Re-encoding through canvas strips EXIF metadata and masks the complainant band.
- */
-export async function redactComplaintImage(file: File): Promise<RedactedDocumentResult> {
-  const objectUrl = URL.createObjectURL(file);
+async function loadImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = url;
+  try { await image.decode(); } catch { throw new Error('This image could not be opened. It was not uploaded.'); }
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error('This image is empty. It was not uploaded.');
+  return image;
+}
+
+/** Where each letter sits across a run of text, measured in the closest font the browser has. */
+function letterStops(ruler: CanvasRenderingContext2D, text: string, fontFamily: string): number[] | undefined {
+  ruler.font = `100px ${fontFamily}`;
+  const total = ruler.measureText(text).width;
+  if (!(total > 0)) return undefined;
+  return Array.from({ length: text.length + 1 }, (_, i) => ruler.measureText(text.slice(0, i)).width / total);
+}
+
+async function preparePdf(file: File): Promise<PreparedFile> {
+  const [{ getDocument, GlobalWorkerOptions, Util }, worker] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ]);
+  GlobalWorkerOptions.workerSrc = worker.default;
+  const source = await getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages: PreparedPage[] = [];
+  const text: TextPiece[][] = [];
+  const ruler = blankCanvas(1, 1).context;
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const element = new Image();
-      element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error('This image could not be opened for redaction. It was not uploaded.'));
-      element.src = objectUrl;
-    });
+    for (let number = 1; number <= source.numPages; number += 1) {
+      const page = await source.getPage(number);
+      const { width, height, transform } = page.getViewport({ scale: 1 });
+      const pieces: TextPiece[] = [];
+      const addPiece = (value: string, xs: number[], ys: number[], more: Pick<TextPiece, 'stops' | 'whole' | 'sideways'>) => {
+        if (value.trim()) pieces.push({ text: value, left: Math.min(...xs) / width, right: Math.max(...xs) / width, top: Math.min(...ys) / height, bottom: Math.max(...ys) / height, ...more });
+      };
+      const content = await page.getTextContent();
+      for (const item of content.items) {
+        if (!('str' in item)) continue;
+        const [a, b, c, d, x, y] = Util.transform(transform, item.transform) as [number, number, number, number, number, number];
+        const along = Math.hypot(a, b) || 1;
+        // From a little below the line the letters sit on, up to their full height.
+        const corners = [[0, -0.22], [0, 0.9], [item.width, -0.22], [item.width, 0.9]].map(([w, h]) => [x + (a / along) * w! + c * h!, y + (b / along) * w! + d * h!]);
+        addPiece(item.str, corners.map(corner => corner[0]!), corners.map(corner => corner[1]!), a > 0 && Math.abs(b) < a / 5
+          ? { stops: letterStops(ruler, item.str, content.styles[item.fontName]?.fontFamily ?? 'sans-serif') }
+          : { whole: true, sideways: true });
+      }
+      // Typed answers in a fillable form, and comments typed on the page, are drawn but aren't part of its text.
+      for (const note of await page.getAnnotations()) {
+        if (!Array.isArray(note.rect) || note.subtype === 'Popup') continue;
+        const value = [note.fieldValue, note.contentsObj?.str].flat().filter(part => typeof part === 'string').join('\n');
+        const [x1, y1, x2, y2] = note.rect as [number, number, number, number];
+        const [left, top] = Util.applyTransform([x1, y1], transform) as [number, number];
+        const [right, bottom] = Util.applyTransform([x2, y2], transform) as [number, number];
+        addPiece(value, [left, right], [top, bottom], { whole: true });
+      }
+      text.push(pieces);
 
-    const naturalWidth = img.naturalWidth || img.width;
-    const naturalHeight = img.naturalHeight || img.height;
-    if (!naturalWidth || !naturalHeight) {
-      throw new Error('This image appears to be empty. It was not uploaded.');
+      const viewport = page.getViewport({ scale: Math.min(2, MAX_SIDE / Math.max(width, height)) });
+      const { canvas, context } = blankCanvas(viewport.width, viewport.height);
+      await page.render({ canvasContext: context, viewport }).promise;
+      const image = await saveCanvas(canvas);
+      pages.push({ image, url: URL.createObjectURL(image), width, height, boxes: [], unread: false });
+      page.cleanup();
     }
-
-    const scale = Math.min(1, MAX_CAMERA_DIMENSION / Math.max(naturalWidth, naturalHeight));
-    const width = Math.max(1, Math.round(naturalWidth * scale));
-    const height = Math.max(1, Math.round(naturalHeight * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d', { alpha: false });
-    if (!context) {
-      throw new Error('The image could not be prepared for secure redaction. It was not uploaded.');
-    }
-
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, width, height);
-    context.drawImage(img, 0, 0, width, height);
-
-    // Mask the complainant contact band on-device before any upload occurs.
-    context.fillStyle = '#000000';
-    const left = CAMERA_REDACTION_BAND.left * width;
-    const top = CAMERA_REDACTION_BAND.top * height;
-    const right = CAMERA_REDACTION_BAND.right * width;
-    const bottom = CAMERA_REDACTION_BAND.bottom * height;
-    context.fillRect(left, top, right - left, bottom - top);
-
-    const previewDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        result => (result ? resolve(result) : reject(new Error('The image could not be converted securely. It was not uploaded.'))),
-        'image/jpeg',
-        0.9,
-      );
-    });
-
-    canvas.width = 0;
-    canvas.height = 0;
-    return { blob, previewDataUrl };
+  } catch (error) {
+    for (const page of pages) URL.revokeObjectURL(page.url);
+    throw error;
   } finally {
-    URL.revokeObjectURL(objectUrl);
+    await source.destroy();
   }
+  const { boxes, labelsFound, unread } = findRedactionBoxes(text);
+  return { kind: 'pdf', pages: pages.map((page, i) => ({ ...page, boxes: boxes[i] ?? [], unread: unread[i] ?? true })), labelsFound };
+}
+
+async function preparePhoto(file: File): Promise<PreparedFile> {
+  const original = URL.createObjectURL(file);
+  try {
+    const photo = await loadImage(original);
+    const scale = Math.min(1, MAX_SIDE / Math.max(photo.naturalWidth, photo.naturalHeight));
+    const { canvas, context } = blankCanvas(photo.naturalWidth * scale, photo.naturalHeight * scale);
+    const { width, height } = canvas;
+    context.drawImage(photo, 0, 0, width, height);
+    const image = await saveCanvas(canvas);
+    return { kind: 'image', pages: [{ image, url: URL.createObjectURL(image), width, height, boxes: [{ ...PHOTO_BOX }], unread: true }], labelsFound: false };
+  } finally { URL.revokeObjectURL(original); }
+}
+
+/** Reads a file on the device and suggests what to cover. Nothing is uploaded. */
+export const prepareComplaintFile = (file: File, kind: BatchFileKind): Promise<PreparedFile> => (kind === 'pdf' ? preparePdf(file) : preparePhoto(file));
+
+/** Turns a page a quarter turn clockwise, with its boxes. The old page's `url` stops working. */
+export async function rotatePage(page: PreparedPage): Promise<PreparedPage> {
+  const source = await loadImage(page.url);
+  const { canvas, context } = blankCanvas(source.naturalHeight, source.naturalWidth);
+  context.translate(canvas.width, 0);
+  context.rotate(Math.PI / 2);
+  context.drawImage(source, 0, 0);
+  const image = await saveCanvas(canvas);
+  URL.revokeObjectURL(page.url);
+  return { image, url: URL.createObjectURL(image), width: page.height, height: page.width, boxes: page.boxes.map(rotateBox), unread: page.unread };
+}
+
+async function paintPage(page: PreparedPage): Promise<Blob> {
+  const source = await loadImage(page.url);
+  const { canvas, context } = blankCanvas(source.naturalWidth, source.naturalHeight);
+  context.drawImage(source, 0, 0);
+  context.fillStyle = '#000000';
+  for (const box of page.boxes) {
+    // Whole pixels, rounded outward, so no edge is left half covered.
+    const left = Math.floor(box.left * canvas.width);
+    const top = Math.floor(box.top * canvas.height);
+    context.fillRect(left, top, Math.ceil(box.right * canvas.width) - left, Math.ceil(box.bottom * canvas.height) - top);
+  }
+  return saveCanvas(canvas);
+}
+
+const asDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result));
+  reader.onerror = () => reject(new Error(NOT_PREPARED));
+  reader.readAsDataURL(blob);
+});
+
+/** The file to upload, with every box painted into its page. */
+export async function buildCoveredFile(prepared: PreparedFile): Promise<{ blob: Blob; previewDataUrl: string }> {
+  const [first, ...rest] = prepared.pages;
+  if (!first) throw new Error('This file has no pages. It was not uploaded.');
+  const cover = await paintPage(first);
+  const previewDataUrl = await asDataUrl(cover);
+  if (prepared.kind === 'image') return { blob: cover, previewDataUrl };
+
+  const { PDFDocument } = await import('pdf-lib');
+  const output = await PDFDocument.create();
+  const addPage = async (page: PreparedPage, image: Blob) => {
+    const embedded = await output.embedJpg(new Uint8Array(await image.arrayBuffer()));
+    output.addPage([page.width, page.height]).drawImage(embedded, { x: 0, y: 0, width: page.width, height: page.height });
+  };
+  await addPage(first, cover);
+  for (const page of rest) await addPage(page, await paintPage(page));
+  const saved = await output.save();
+  return { blob: new Blob([new Uint8Array(saved)], { type: 'application/pdf' }), previewDataUrl };
+}
+
+/** Forgets the uncovered pages. */
+export function releasePrepared(prepared: PreparedFile | null | undefined) {
+  for (const page of prepared?.pages ?? []) URL.revokeObjectURL(page.url);
 }

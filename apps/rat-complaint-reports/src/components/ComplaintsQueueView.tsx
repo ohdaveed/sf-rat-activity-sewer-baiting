@@ -1,0 +1,680 @@
+import { useState, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Loading } from '@project/components/ui/loading';
+import { SegmentedButtons, type SegmentedOption } from '@project/components/ui/segmented-buttons';
+import { FilterChip } from '@project/components/ui/filter-chip';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
+import { Button } from '@project/components/ui/button';
+import { Badge } from '@project/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@project/components/ui/dropdown-menu';
+import { cn } from '@project/components/lib/utils';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { SearchBar } from '@project/components/ui/search-bar';
+import { Skeleton } from '@project/components/ui/skeleton';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Download,
+  FlaskConical,
+  Mail,
+  MapPin,
+  Plus,
+  Upload,
+  UserRound,
+  CheckCheck,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { withoutComplaintText } from '../lib/attention';
+import { PlainTooltip } from './PlainTooltip';
+import { RichTooltip } from './RichTooltip';
+import {
+  ariaSortForColumn,
+  complaintNeedsPin,
+  describeDisabledBulkClose,
+  formatQueueCountPill,
+  hasActiveQueueFilters,
+  hasDirtyQueueControls,
+  QUEUE_DATE_RANGE_LABELS,
+  QUEUE_DATE_RANGES,
+  type QueueDateRange,
+  type QueueSortDir,
+  type QueueSortField,
+  type ResolvedQueueSort,
+} from '../lib/queue-triage';
+import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
+import { formatFullDay } from '../lib/dates';
+import { addressLinkClass } from './AddressLink';
+import { FilterSelect } from './FilterSelect';
+import { QueuePestecBadges } from './queue-pestec-badges';
+import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
+import { Spinner } from '@project/components/ui/spinner';
+
+export type QueueWho = 'mine' | 'all';
+export const STATUS_OPTIONS = ['Active', 'Needs attention', 'Open', 'Inspected', 'No Activity', 'Request Sent', 'Closed', 'Active and closed', 'Archived'] as const;
+export type QueueStatus = (typeof STATUS_OPTIONS)[number];
+
+export const SORT_DROPDOWN_OPTIONS: Array<{
+  value: string;
+  label: string;
+  sortBy: QueueSortField;
+  sortDir: QueueSortDir;
+}> = [
+  { value: 'dateReceived:desc', label: 'Received: Newest first', sortBy: 'dateReceived', sortDir: 'desc' },
+  { value: 'dateReceived:asc', label: 'Received: Oldest first', sortBy: 'dateReceived', sortDir: 'asc' },
+  { value: 'complaintId:asc', label: 'Complaint ID (A to Z)', sortBy: 'complaintId', sortDir: 'asc' },
+  { value: 'complaintId:desc', label: 'Complaint ID (Z to A)', sortBy: 'complaintId', sortDir: 'desc' },
+  { value: 'address:asc', label: 'Location (A to Z)', sortBy: 'address', sortDir: 'asc' },
+  { value: 'address:desc', label: 'Location (Z to A)', sortBy: 'address', sortDir: 'desc' },
+  { value: 'status:asc', label: 'Status (A to Z)', sortBy: 'status', sortDir: 'asc' },
+  { value: 'status:desc', label: 'Status (Z to A)', sortBy: 'status', sortDir: 'desc' },
+];
+
+/** A click on a table row opens its complaint, unless it landed on the link, the checkbox or another control, or the person was selecting text. */
+function rowClickOpens(target: EventTarget): boolean {
+  if (target instanceof Element && target.closest('a, button, input, label, [role="checkbox"]')) return false;
+  return !window.getSelection()?.toString();
+}
+
+export function ReportsPage({
+  reports,
+  total,
+  page,
+  pageSize,
+  loading,
+  refreshing,
+  error,
+  search,
+  status,
+  statusOptions,
+  activeSort,
+  who,
+  inspectorId,
+  dateRange,
+  needsPinOnly,
+  userId,
+  technicians,
+  inspectorNames,
+  isSupervisor,
+  canSelectRows,
+  selectablePageIds,
+  selectedIds,
+  closeableSelectedCount,
+  skippedCloseAlreadyClosedCount,
+  skippedCloseUnauthorizedCount,
+  reassigning,
+  closing,
+  deliveryOff,
+  withoutComplaint,
+  countFailed,
+  checkingCount,
+  onCheckAgain,
+  demoMode,
+  exportingCsv,
+  exportingSelectedCsv,
+  onSettings,
+  onExportCsv,
+  onExportSelectedCsv,
+  onImportCsv,
+  setSearch,
+  setStatus,
+  onSortChange,
+  onSortColumn,
+  mapView,
+  setMapView,
+  setWho,
+  setInspectorId,
+  setDateRange,
+  setNeedsPinOnly,
+  resetControls,
+  setPage,
+  onToggleRow,
+  onToggleAll,
+  onClearSelection,
+  onChooseBulkAssign,
+  onRequestBulkClose,
+  onOpen,
+  onNew,
+}: {
+  reports: ComplaintSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  loading: boolean;
+  refreshing: boolean;
+  error: string;
+  search: string;
+  status: QueueStatus;
+  statusOptions: readonly QueueStatus[];
+  activeSort: ResolvedQueueSort;
+  who: QueueWho;
+  inspectorId: string;
+  dateRange: QueueDateRange;
+  needsPinOnly: boolean;
+  userId: string;
+  technicians: TeamMember[];
+  inspectorNames: Map<string, string>;
+  isSupervisor: boolean;
+  canSelectRows: boolean;
+  selectablePageIds: string[];
+  selectedIds: Set<string>;
+  closeableSelectedCount: number;
+  skippedCloseAlreadyClosedCount: number;
+  skippedCloseUnauthorizedCount: number;
+  reassigning: boolean;
+  closing: boolean;
+  deliveryOff: boolean;
+  withoutComplaint: number;
+  countFailed: boolean;
+  checkingCount: boolean;
+  onCheckAgain: () => void;
+  demoMode: boolean;
+  exportingCsv: boolean;
+  exportingSelectedCsv: boolean;
+  onSettings: () => void;
+  onExportCsv: () => void;
+  onExportSelectedCsv: () => void;
+  onImportCsv: () => void;
+  setSearch: (value: string) => void;
+  setStatus: (value: QueueStatus) => void;
+  onSortChange: (value: ResolvedQueueSort) => void;
+  onSortColumn: (column: QueueSortField) => void;
+  mapView: ReactNode;
+  setMapView: (on: boolean) => void;
+  setWho: (value: QueueWho) => void;
+  setInspectorId: (value: string) => void;
+  setDateRange: (value: QueueDateRange) => void;
+  setNeedsPinOnly: (value: boolean) => void;
+  resetControls: () => void;
+  setPage: (page: number) => void;
+  onToggleRow: (id: string) => void;
+  onToggleAll: () => void;
+  onClearSelection: () => void;
+  onChooseBulkAssign: (inspectorId: string) => void;
+  onRequestBulkClose: () => void;
+  onOpen: (id: string) => void;
+  onNew: () => void;
+}) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const isMapView = Boolean(mapView);
+  // Search stays in view, so the phone fold button counts only what it hides.
+  const foldedCount = [
+    status !== 'Active',
+    Boolean(inspectorId),
+    dateRange !== 'all',
+    needsPinOnly,
+    activeSort.sortBy !== 'dateReceived' || activeSort.sortDir !== 'desc',
+  ].filter(Boolean).length;
+  const hasFilters = hasActiveQueueFilters({ q: search, status, inspectorId, dateRange, needsPinOnly });
+  const isDirty = hasDirtyQueueControls({ q: search, status, inspectorId, dateRange, needsPinOnly, activeSort });
+  const first = total ? page * pageSize + 1 : 0;
+  const last = Math.min(total, page * pageSize + reports.length);
+  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  const activeSortValue = `${activeSort.sortBy}:${activeSort.sortDir}`;
+
+  const selectedCount = selectedIds.size;
+  const allOnPageSelected = selectablePageIds.length > 0 && selectablePageIds.every(id => selectedIds.has(id));
+  const someOnPageSelected = selectablePageIds.some(id => selectedIds.has(id));
+  const bulkBusy = reassigning || closing || exportingSelectedCsv;
+
+  const summarySuffix = inspectorId
+    ? inspectorId === userId
+      ? ' assigned to you'
+      : ` assigned to ${inspectorNames.get(inspectorId) ?? 'selected inspector'}`
+    : who === 'mine'
+      ? ' assigned to you'
+      : '';
+
+  const liveAnnouncement = refreshing
+    ? 'Updating...'
+    : loading
+      ? 'Loading complaints...'
+      : error
+        ? 'Complaints did not load'
+        : `${total} complaint${total === 1 ? '' : 's'}${summarySuffix}${total > pageSize && !isMapView ? ` · showing ${first} to ${last}` : ''}`;
+
+  const disabledCloseNote = describeDisabledBulkClose({
+    closeableCount: closeableSelectedCount,
+    alreadyClosedCount: skippedCloseAlreadyClosedCount,
+    unauthorizedCount: skippedCloseUnauthorizedCount,
+  });
+
+  return (
+    <div className="space-y-3">
+      {/* Phones show only the Test mode pill in the header. */}
+      {demoMode && (
+        <Banner icon={FlaskConical} className="hidden sm:flex" action={<Button asChild variant="outline"><Link to="/settings">Open Settings</Link></Button>}>
+          Test mode: baiting request emails go to a test address, not to Pestec.
+        </Banner>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <h1 className="shrink-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Complaints</h1>
+          {!loading && !error && (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 font-label text-label-sm text-muted-foreground tabular-nums sm:px-2.5">
+              {formatQueueCountPill(total, status)}
+            </span>
+          )}
+        </div>
+
+        <div className="order-3 flex w-full items-center justify-between gap-2 sm:order-none sm:w-auto sm:justify-center">
+          <SegmentedButtons optionClassName="min-w-[3.25rem]" label="Whose complaints" options={WHO_OPTIONS} value={inspectorId ? 'all' : who} onChange={setWho} />
+          <SegmentedButtons optionClassName="min-w-[3.25rem]" label="View" options={VIEW_OPTIONS} value={isMapView ? 'map' : 'list'} onChange={value => setMapView(value === 'map')} />
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="min-h-tap gap-1 px-2.5 font-label text-label-md hover:bg-muted hover:text-foreground sm:gap-1.5 sm:px-3" aria-label="CSV import and export options">
+                {exportingCsv && <Spinner />}
+                <span>CSV</span>
+                <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              <DropdownMenuItem onSelect={onImportCsv}>
+                <Upload aria-hidden="true" />
+                Import CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem
+               
+                disabled={exportingCsv || loading || total === 0}
+                onSelect={onExportCsv}
+              >
+                <Download aria-hidden="true" />
+                {exportingCsv ? 'Exporting…' : 'Export CSV'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button onClick={onNew} className="min-h-tap gap-1 px-2.5 font-label text-label-md sm:gap-1.5 sm:px-3.5" aria-label="New complaint">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">New complaint</span>
+          </Button>
+        </div>
+      </div>
+
+      <section aria-label="Filter complaints" className="flex flex-wrap items-end gap-sm rounded-lg border border-border bg-surface p-md">
+        <SearchBar
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search ID, address, ZIP, facility..."
+          aria-label="Search complaints"
+          containerClassName="min-w-[180px] flex-1 sm:min-w-[240px]"
+        />
+
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={filtersOpen}
+          aria-controls="queue-filters"
+          onClick={() => setFiltersOpen(open => !open)}
+          className="min-h-tap px-3 font-label text-label-md tabular-nums hover:bg-muted hover:text-foreground sm:hidden"
+        >
+          Filters{foldedCount > 0 && ` (${foldedCount})`}
+          <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </Button>
+
+        <div id="queue-filters" className={`${filtersOpen ? 'flex w-full flex-wrap items-end gap-2' : 'hidden'} sm:contents`}>
+          <FilterSelect
+            className="w-full sm:w-40" label="Status" value={status} onChange={value => setStatus(value as QueueStatus)}
+            options={statusOptions.map(option => ({ value: option, label: complaintStatusLabel(option) }))}
+          />
+          <FilterSelect
+            className="w-full sm:w-40" label="Inspector" value={inspectorId} onChange={setInspectorId} all="All inspectors"
+            options={technicians.map(member => ({ value: member.id, label: `${member.name || member.email}${member.id === userId ? ' (You)' : ''}` }))}
+          />
+          <FilterSelect
+            className="w-full sm:w-40" label="Date received" value={dateRange} onChange={value => setDateRange(value as QueueDateRange)}
+            options={QUEUE_DATE_RANGES.map(range => ({ value: range, label: QUEUE_DATE_RANGE_LABELS[range] }))}
+          />
+          <FilterSelect
+            className="w-full sm:w-52" label="Sort by" value={activeSortValue} options={SORT_DROPDOWN_OPTIONS}
+            onChange={value => {
+              const matched = SORT_DROPDOWN_OPTIONS.find(option => option.value === value);
+              if (matched) onSortChange({ sortBy: matched.sortBy, sortDir: matched.sortDir });
+            }}
+          />
+
+          <span className="inline-flex min-h-tap items-center gap-1">
+          <FilterChip on={needsPinOnly} icon={<MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={() => setNeedsPinOnly(!needsPinOnly)} className="shrink-0">
+            Needs Pin
+          </FilterChip>
+          <RichTooltip
+            title="Needs Pin"
+            description="Complaints missing map coordinates. They stay hidden from the Activity map until someone places a pin."
+            label="About Needs Pin"
+          />
+          </span>
+        </div>
+
+        {isDirty && (
+          <button
+            type="button"
+            onClick={resetControls}
+            className="inline-flex min-h-tap shrink-0 cursor-pointer items-center rounded px-sm font-label text-label-md text-link underline underline-offset-2 transition-colors duration-state-change ease-state-change hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            Reset
+          </button>
+        )}
+      </section>
+
+      {countFailed && (
+        <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border border-border bg-surface px-lg py-md font-body text-body-sm">
+          <p role="alert">Couldn’t check for requests with no complaint. Some may need attention.</p>
+          {/* Not disabled while checking, so the keyboard keeps its place. */}
+          <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" aria-disabled={checkingCount} onClick={onCheckAgain}>{checkingCount ? 'Checking…' : 'Try again'}</Button>
+        </div>
+      )}
+
+      {/* Outside the list's card: the number ignores the filters. */}
+      {withoutComplaint > 0 && (
+        <Banner title={<span className="tabular-nums">{withoutComplaintText(withoutComplaint)}</span>} action={<Button asChild variant="outline"><Link to="/pestec">See Pestec results</Link></Button>}>
+          <p>Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
+        </Banner>
+      )}
+
+      <section aria-label="Complaints results" className="overflow-hidden rounded-lg border border-border bg-surface">
+        <p aria-live="polite" className="sr-only">{liveAnnouncement}</p>
+
+        {canSelectRows && selectedCount > 0 && !isMapView && (
+          <div
+            role="region"
+            aria-label="Bulk actions for selected complaints"
+            className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center gap-x-xs border-b border-border bg-secondary px-xs py-xs font-label text-label-md text-on-secondary"
+          >
+            <PlainTooltip label="Clear"><Button type="button" variant="ghost" size="icon" aria-label="Clear the ticked complaints" disabled={bulkBusy} onClick={onClearSelection}><X aria-hidden="true" /></Button></PlainTooltip>
+            <span aria-live="polite" className="mr-sm font-semibold tabular-nums">{selectedCount} selected</span>
+            <div className="flex flex-wrap items-center gap-x-xs max-sm:w-full max-sm:px-xs">
+              {isSupervisor && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" className={bulkButton} disabled={bulkBusy || technicians.length === 0}><UserPlus aria-hidden="true" />Assign<ChevronDown aria-hidden="true" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="max-h-72 min-w-52 overflow-y-auto">
+                    {technicians.map(member => (
+                      <DropdownMenuItem key={member.id} onSelect={() => onChooseBulkAssign(member.id)}>
+                        {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <Button type="button" variant="ghost" className={bulkButton} disabled={bulkBusy} onClick={onExportSelectedCsv}>
+                {exportingSelectedCsv ? <Spinner /> : <Download aria-hidden="true" />}{exportingSelectedCsv ? 'Exporting…' : 'Export'}
+              </Button>
+              <PlainTooltip label={disabledCloseNote} disabled={!disabledCloseNote} wrapDisabled>
+                <Button type="button" variant="ghost" className={bulkButton} disabled={bulkBusy || closeableSelectedCount === 0} onClick={onRequestBulkClose}>
+                  {closing ? <Spinner /> : <CheckCheck aria-hidden="true" />}{closing ? 'Closing…' : 'Mark closed'}
+                </Button>
+              </PlainTooltip>
+            </div>
+            {disabledCloseNote && <span className="px-md text-label-sm text-muted-foreground">({disabledCloseNote})</span>}
+          </div>
+        )}
+
+        {error ? (
+          <NoComplaints title="Could not load complaints" body={error} action={<Button variant="outline" onClick={() => window.location.reload()}>Try again</Button>} />
+        ) : loading ? (
+          <Loading label="Loading complaints" className="space-y-sm p-md sm:p-lg">{[0, 1, 2].map(index => <Skeleton key={index} className="h-12" />)}</Loading>
+        ) : isMapView ? (
+          mapView
+        ) : reports.length === 0 ? (
+          who === 'mine' && !hasFilters
+            ? <NoComplaints title="No active complaints assigned to you" body="Complaints assigned to you show up here until they are closed." action={<Button onClick={() => setWho('all')}>Show all complaints</Button>} />
+            : hasFilters
+              ? <NoComplaints title="No matching complaints" body="Try changing the search, inspector, date range, or status filters." action={<><Button className="min-h-tap font-label text-label-md" variant="outline" onClick={resetControls}>Reset filters</Button>{status === 'Active' && search.trim() && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setStatus('Active and closed')}>Search closed complaints too</Button>}{who === 'mine' && <Button className="min-h-tap font-label text-label-md" variant="outline" onClick={() => setWho('all')}>Show all complaints</Button>}</>} />
+              : who === 'mine'
+                ? <NoComplaints title="No active complaints assigned to you" body="Yours are closed or archived." action={<Button onClick={() => setWho('all')}>Show all complaints</Button>} />
+                : <NoComplaints title="No active complaints" body="New complaints show up here until they are closed." action={<Button onClick={onNew}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />New complaint</Button>} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="hidden w-full min-w-[860px] text-left font-body text-body-sm lg:table">
+              <caption className="sr-only">
+                Complaints list showing {total} matching complaint{total === 1 ? '' : 's'}
+              </caption>
+              <thead>
+                <tr className={tableHeadClass}>
+                  {canSelectRows && (
+                    <th scope="col" className="w-tap px-3 py-2.5 font-medium leading-tight">
+                      <label className="-m-2 inline-flex min-h-tap w-tap cursor-pointer items-center justify-center">
+                        <PlainTooltip
+                          label={selectablePageIds.length === 0 ? 'No selectable complaints on this page' : 'Select all on this page'}
+                          wrapDisabled={selectablePageIds.length === 0}
+                        >
+                          <Checkbox
+                            checked={allOnPageSelected ? true : someOnPageSelected ? 'indeterminate' : false}
+                            onCheckedChange={() => onToggleAll()}
+                            disabled={selectablePageIds.length === 0}
+                            aria-label="Select all complaints on this page"
+                          />
+                        </PlainTooltip>
+                      </label>
+                    </th>
+                  )}
+                  <SortableHeader label="Location" column="address" activeSort={activeSort} onSort={onSortColumn} />
+                  <SortableHeader label="Received" column="dateReceived" activeSort={activeSort} onSort={onSortColumn} />
+                  <th scope="col" className="px-3 py-2.5 font-medium leading-tight">Type</th>
+                  <SortableHeader label="Status" column="status" activeSort={activeSort} onSort={onSortColumn} />
+                  <th
+                    scope="col"
+                    className="px-3 py-2.5 font-medium leading-tight"
+                  >
+                    <RichTooltip
+                      title="Pestec status & review"
+                      description="Shows the latest state of baiting requests sent to Pestec and counts reports not yet marked Reviewed."
+                      action={{ label: 'Pestec results', to: '/pestec' }}
+                    >
+                      <button type="button" className="inline-flex items-center gap-1 font-label text-label-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Pestec</button>
+                    </RichTooltip>
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium leading-tight">Inspector</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {reports.map(report => {
+                  const isSelected = selectedIds.has(report.id);
+                  const needsPin = complaintNeedsPin(report);
+                  return (
+                    <tr
+                      key={report.id}
+                      className={`cursor-pointer hover:bg-muted/35 ${isSelected ? 'bg-secondary/50' : ''}`}
+                      // A shortcut for the mouse. The address link is what the keyboard and screen readers use.
+                      onClick={event => { if (rowClickOpens(event.target)) onOpen(report.id); }}
+                    >
+                      {canSelectRows && (
+                        <td className="w-tap px-3 py-2.5 text-sm leading-tight">
+                          <label className="-m-2 inline-flex min-h-tap w-tap cursor-pointer items-center justify-center">
+                            <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
+                              <Checkbox
+                                checked={isSelected}
+                                disabled={report.archived}
+                                onCheckedChange={() => onToggleRow(report.id)}
+                                aria-label={`Select complaint ${report.complaintId}`}
+                              />
+                            </PlainTooltip>
+                          </label>
+                        </td>
+                      )}
+                      <td className="px-3 py-2.5 leading-tight">
+                        <Link
+                          to="/complaints/$id"
+                          params={{ id: report.id }}
+                          // Two complaints can share an address, so the link's name for screen readers is the address and the number.
+                          id={`complaint-address-${report.id}`}
+                          aria-labelledby={`complaint-address-${report.id} complaint-number-${report.id}`}
+                          className={cn(addressLinkClass('table'), 'inline-block')}
+                        >
+                          {report.address || 'No address'}
+                        </Link>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-mono-sm text-muted-foreground tabular-nums">
+                          <span id={`complaint-number-${report.id}`} className="whitespace-nowrap">{report.complaintId}</span>
+                          {report.caseNumber && <span className="whitespace-nowrap">· 311 {report.caseNumber}</span>}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 font-body text-body-sm text-muted-foreground">
+                          <span className="tabular-nums">
+                            {[report.crossStreet, report.zipCode].filter(Boolean).join(' · ') || report.locationType}
+                          </span>
+                          {needsPin && (
+                            <span className="inline-flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 font-label text-label-sm text-accent-foreground">
+                              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              Needs pin
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 font-body text-body-sm leading-tight tabular-nums">
+                        {formatFullDay(report.dateReceived) || <span className="text-muted-foreground">No date</span>}
+                      </td>
+                      <td className="px-3 py-2.5 font-body text-body-sm leading-tight">
+                        {report.complaintType.split('/').at(-1)?.trim() || <span className="text-muted-foreground">Not recorded</span>}
+                      </td>
+                      <td className="px-3 py-2.5 leading-tight"><StatusBadge report={report} /></td>
+                      <td className="px-3 py-2.5 leading-tight tabular-nums">
+                        <QueuePestecBadges pestec={report.pestec} empty={<span className="text-muted-foreground">No request</span>} />
+                      </td>
+                      <td className="px-3 py-2.5 font-body text-body-sm leading-tight">
+                        <InspectorName report={report} names={inspectorNames} userId={userId} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <ul className="divide-y divide-border lg:hidden">
+              {reports.map(report => {
+                const isSelected = selectedIds.has(report.id);
+                const needsPin = complaintNeedsPin(report);
+                return (
+                  <li key={report.id} className={`flex items-stretch ${isSelected ? 'bg-secondary/50' : ''}`}>
+                    {canSelectRows && (
+                      <label className="flex w-tap shrink-0 cursor-pointer items-center justify-center pl-2">
+                        <PlainTooltip label="Archived complaints cannot be selected" disabled={!report.archived} wrapDisabled>
+                          <Checkbox
+                            checked={isSelected}
+                            disabled={report.archived}
+                            onCheckedChange={() => onToggleRow(report.id)}
+                            aria-label={`Select complaint ${report.complaintId}`}
+                          />
+                        </PlainTooltip>
+                      </label>
+                    )}
+                    <Link to="/complaints/$id" params={{ id: report.id }} className="block min-w-0 flex-1 px-3.5 py-3 text-left transition-colors hover:bg-muted/35 active:bg-muted/50">
+                      <span className="flex items-start justify-between gap-3">
+                        <span className={cn(addressLinkClass(), 'min-w-0')}>{report.address || 'No address'}</span>
+                        <StatusBadge report={report} />
+                      </span>
+                      <span className="mt-1 block font-mono text-mono-sm text-muted-foreground tabular-nums">{report.complaintId}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-body-sm text-muted-foreground">
+                        <span className="tabular-nums">{formatFullDay(report.dateReceived) || 'No date'}</span>
+                        <span aria-hidden="true">·</span>
+                        <InspectorName report={report} names={inspectorNames} userId={userId} />
+                        {needsPin && (
+                          <span className="inline-flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 font-label text-label-sm text-accent-foreground">
+                            <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            Needs pin
+                          </span>
+                        )}
+                      </span>
+                      {report.pestec && (report.pestec.state || report.pestec.unreviewed > 0) && (
+                        <span className="mt-1.5 block tabular-nums"><QueuePestecBadges pestec={report.pestec} plain /></span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+        {total > pageSize && !isMapView && (
+          <nav aria-label="Complaint pages" className="flex items-center justify-between gap-3 border-t border-border px-3 py-2.5 sm:px-4">
+            <Button variant="outline" className="min-h-tap font-label text-label-md hover:bg-muted hover:text-foreground" onClick={() => setPage(page - 1)} disabled={page <= 0 || refreshing}><ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Previous</Button>
+            <p className="font-label text-label-sm text-muted-foreground tabular-nums">Page {page + 1} of {lastPage + 1} · {first}–{last} of {total}</p>
+            <Button variant="outline" className="min-h-tap font-label text-label-md hover:bg-muted hover:text-foreground" onClick={() => setPage(page + 1)} disabled={page >= lastPage || refreshing}>Next<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" /></Button>
+          </nav>
+        )}
+      </section>
+      {deliveryOff && (
+        <Banner icon={Mail} announce="off" action={<Button variant="outline" onClick={onSettings}>Open Settings</Button>}>
+          Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.
+        </Banner>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Content-sized native select wrapper ("Status: Active ▾") so width fits the active short label
+ * rather than stretching to the widest <option>, while keeping native OS/keyboard select menus and 16px mobile text.
+ */
+function SortableHeader({
+  label,
+  column,
+  activeSort,
+  onSort,
+}: {
+  label: string;
+  column: QueueSortField;
+  activeSort: ResolvedQueueSort;
+  onSort: (column: QueueSortField) => void;
+}) {
+  const sortState = ariaSortForColumn(activeSort, column);
+  const isActive = sortState !== 'none';
+  return (
+    <th scope="col" aria-sort={sortState} className="px-3 py-2.5 font-medium leading-tight">
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={`-my-2 inline-flex min-h-tap cursor-pointer items-center gap-1 rounded font-label text-label-sm font-medium transition-colors duration-state-change ease-state-change hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+          isActive ? 'text-foreground' : 'text-muted-foreground'
+        }`}
+      >
+        <span>{label}</span>
+        {sortState === 'ascending' ? (
+          <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        ) : sortState === 'descending' ? (
+          <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        ) : (
+          <ArrowUpDown className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+        )}
+      </button>
+    </th>
+  );
+}
+
+/** An action on the ticked rows. On a phone the icon goes, so all three fit on one line. */
+const bulkButton = 'min-h-12 px-md font-label text-label-md max-sm:px-sm max-sm:[&>svg:first-child]:hidden';
+
+const WHO_OPTIONS: Array<SegmentedOption<QueueWho>> = [{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'All' }];
+const VIEW_OPTIONS: Array<SegmentedOption<'list' | 'map'>> = [{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }];
+
+/** In place of the rows, inside the list's own card. */
+function NoComplaints({ title, body, action }: { title: string; body: string; action: ReactNode }) {
+  return <EmptyState look="plain" heading="h3" icon={<ClipboardList />} title={title} action={action}>{body}</EmptyState>;
+}
+
+function StatusBadge({ report }: { report: ComplaintSummary }) {
+  return <Badge tone={complaintStatusTone(report.status, report.archived)} className="shrink-0">{report.archived ? 'Archived' : complaintStatusLabel(report.status)}</Badge>;
+}
+
+function InspectorName({ report, names, userId }: { report: ComplaintSummary; names: Map<string, string>; userId: string }) {
+  const id = report.assignedInspector[0];
+  if (!id) return <span className="text-muted-foreground">Unassigned</span>;
+  if (id === userId) return <span className="inline-flex items-center gap-1 font-medium text-foreground"><UserRound className="h-3 w-3" aria-hidden="true" />You</span>;
+  return <span>{names.get(id) ?? 'Assigned'}</span>;
+}

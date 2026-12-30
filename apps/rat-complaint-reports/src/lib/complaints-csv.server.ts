@@ -1,9 +1,13 @@
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
+import { APP_ID } from './app-id';
 import { autoLinkComplaint } from './locations.server';
 import { ZiteError } from 'zitejs/start';
 import { complaintAccess, isSupervisor, requireSupervisor } from './access.server';
 import { findAllQueueIds, type QueueQuery } from './complaint-list.server';
+import { sfToday, statusChange } from './complaint-status.server';
 import { buildComplaintsExportCsv } from './complaints-csv';
+import { dedupeComplaintIds, planBulkClose } from './queue-triage';
+import type { ExistingComplaintMatch } from './batch-pdf-intake';
 import type {
   ComplaintExportRow,
   CsvImportContext,
@@ -13,9 +17,9 @@ import type {
   NormalizedComplaintImportRow,
   StaffMemberOption,
 } from './complaints-csv.types';
-import { isInSf, resolveSfLocation, type SfLocation } from './sf-location.server';
+import { isInSf } from './sf-bounds';
+import { resolveSfLocation, type SfLocation } from './sf-location.server';
 
-const APP_ID = '4zm1c9duzo';
 
 const SAFE_EXPORT_FIELDS = [
   'complaintId',
@@ -56,14 +60,17 @@ export async function loadTeamDirectory(): Promise<StaffMemberOption[]> {
   }));
 }
 
-/** Load every existing normalized Complaint ID across all rows (including archived) in paginated chunks. */
-export async function loadAllExistingComplaintIds(): Promise<string[]> {
+/**
+ * Every Complaint ID in the app, a page at a time. Archived ones are for supervisors only: a technician's row with an archived ID
+ * is still skipped when the import runs.
+ */
+async function loadExistingComplaintIds(withArchived: boolean): Promise<string[]> {
   const ids: string[] = [];
   const chunk = 1_500;
   for (let offset = 0; offset < 15_000; offset += chunk) {
     const { rows } = await zite.sql({
-      query: `SELECT TRIM("complaintId") AS cid FROM "Complaints" WHERE TRIM(COALESCE("complaintId", '')) <> '' ORDER BY id LIMIT ${chunk} OFFSET $1::int`,
-      params: [offset],
+      query: `SELECT TRIM("complaintId") AS cid FROM "Complaints" WHERE TRIM(COALESCE("complaintId", '')) <> '' AND ($2::boolean OR NOT COALESCE("archived", false)) ORDER BY id LIMIT ${chunk} OFFSET $1::int`,
+      params: [offset, withArchived],
     });
     for (const row of rows) {
       const cid = String(row.cid ?? '').trim();
@@ -75,11 +82,8 @@ export async function loadAllExistingComplaintIds(): Promise<string[]> {
 }
 
 export async function loadCsvImportContext(user: { id: string; name?: string | null; email: string }): Promise<CsvImportContext> {
-  const [supervisor, staff, existingComplaintIds] = await Promise.all([
-    isSupervisor(user.email),
-    loadTeamDirectory(),
-    loadAllExistingComplaintIds(),
-  ]);
+  const supervisor = await isSupervisor(user.email);
+  const [staff, existingComplaintIds] = await Promise.all([loadTeamDirectory(), loadExistingComplaintIds(supervisor)]);
   return {
     currentUserId: user.id,
     currentUserName: user.name?.trim() || user.email,
@@ -88,6 +92,37 @@ export async function loadCsvImportContext(user: { id: string; name?: string | n
     staff,
     existingComplaintIds,
   };
+}
+
+/**
+ * Which of these IDs are taken, archived complaints included. A technician can't open an archived complaint, so its record ID is
+ * left out and the queue shows no link to it.
+ */
+export async function findExistingComplaintIds(user: { email: string }, complaintIds: readonly string[]): Promise<Record<string, ExistingComplaintMatch>> {
+  const wanted = [...new Set(complaintIds.map(id => id.trim().toUpperCase()).filter(Boolean))];
+  if (!wanted.length) return {};
+  const [supervisor, { rows }] = await Promise.all([
+    isSupervisor(user.email),
+    zite.sql({
+      query: `
+        SELECT c.id::text AS id, TRIM(c."complaintId") AS "complaintId", COALESCE(c."archived", false) AS archived
+        FROM "Complaints" c
+        WHERE UPPER(TRIM(COALESCE(c."complaintId", ''))) IN (
+          SELECT jsonb_array_elements_text($1::jsonb)
+        )
+        ORDER BY c.created_at ASC, c.id ASC
+      `,
+      params: [JSON.stringify(wanted)],
+    }),
+  ]);
+  const existing: Record<string, ExistingComplaintMatch> = {};
+  for (const row of rows) {
+    const complaintId = String(row.complaintId ?? '').trim();
+    const key = complaintId.toUpperCase();
+    if (!wanted.includes(key) || existing[key]) continue;
+    existing[key] = { recordId: row.archived && !supervisor ? '' : String(row.id), complaintId };
+  }
+  return existing;
 }
 
 async function complaintsWithId(complaintId: string): Promise<string[]> {
@@ -105,9 +140,9 @@ async function complaintsWithId(complaintId: string): Promise<string[]> {
 async function linkOrphanedBaitingRequestsForImport(
   complaintNumber: string,
   complaintRecordId: string,
-): Promise<number> {
+): Promise<{ linked: number; missed: number }> {
   const trimmed = complaintNumber.trim();
-  if (!trimmed) return 0;
+  if (!trimmed) return { linked: 0, missed: 0 };
 
   const { rows } = await zite.sql({
     query: `SELECT r.id::text AS id
@@ -118,8 +153,6 @@ async function linkOrphanedBaitingRequestsForImport(
       LIMIT 100`,
     params: [trimmed],
   });
-  if (!rows.length) return 0;
-
   let linked = 0;
   for (const row of rows) {
     const reqId = String(row.id);
@@ -134,7 +167,31 @@ async function linkOrphanedBaitingRequestsForImport(
     }
   }
 
-  return linked;
+  return { linked, missed: rows.length - linked };
+}
+
+/** Takes back a complaint this import just made. Left behind without its notes, it would block importing the row again. */
+async function undoImportedComplaint(id: string) {
+  const { records } = await zite.complaintNotes.findAll({ filters: { complaint: id }, limit: 200 });
+  for (const note of records) await zite.complaintNotes.delete({ id: note.id });
+  await zite.complaints.delete({ id });
+}
+
+/** Saves the notes read from a complaint's PDF, all or none. If they can't be saved, the new complaint is taken back too. */
+export async function saveInitialNotes(complaintId: string, records: Array<{ noteDate: string; note: string; author: string[] }>) {
+  if (!records.length) return;
+  try {
+    await zite.complaintNotes.bulkCreate({ records: records.map(record => ({ ...record, complaint: [complaintId], noteType: 'Field Note' as const })) });
+  } catch (error) {
+    console.error('Could not save the notes of a new complaint.', complaintId, error);
+    const undone = await undoImportedComplaint(complaintId).then(() => true, undoError => {
+      console.error('Could not undo a complaint saved without its notes.', complaintId, undoError);
+      return false;
+    });
+    throw new ZiteError('INTERNAL_ERROR', undone
+      ? 'This complaint was not saved, because its notes could not be saved. Try again.'
+      : 'The complaint is saved, but some of its notes may be missing. Open it from Complaints and add them by hand.');
+  }
 }
 
 export async function importComplaintsBatchServer(
@@ -153,9 +210,11 @@ export async function importComplaintsBatchServer(
     notesCreated: 0,
     linkedBaitingRequests: 0,
     failed: [],
+    warnings: [],
   };
 
   for (const row of rows) {
+    let unfinishedId = '';
     try {
       const holders = await complaintsWithId(row.complaintId);
       if (holders.length > 0) {
@@ -202,6 +261,8 @@ export async function importComplaintsBatchServer(
         },
       });
 
+      unfinishedId = created.id;
+
       // Concurrent duplicate race protection: earliest row keeps the ID.
       const owners = await complaintsWithId(row.complaintId);
       if (owners.length > 1 && owners[0] !== created.id && owners.includes(created.id)) {
@@ -211,26 +272,29 @@ export async function importComplaintsBatchServer(
       }
 
       // Insert split dated Complaint Notes.
-      for (const note of row.notes) {
-        const body = note.note.trim();
-        if (!body) continue;
-        try {
-          await zite.complaintNotes.create({
-            record: {
-              complaint: [created.id],
-              noteDate: note.noteDate || row.dateReceived || null,
-              note: body,
-              noteType: 'Field Note',
-            },
-          });
-          result.notesCreated += 1;
-        } catch (noteErr) {
-          console.warn('Could not save imported complaint note.', created.id, noteErr);
-        }
+      const notes = row.notes.filter(note => note.note.trim());
+      if (notes.length) {
+        await zite.complaintNotes.bulkCreate({
+          records: notes.map(note => ({
+            complaint: [created.id],
+            noteDate: note.noteDate || row.dateReceived || null,
+            note: note.note.trim(),
+            noteType: 'Field Note' as const,
+          })),
+        });
       }
+      unfinishedId = '';
+      result.notesCreated += notes.length;
 
-      const linked = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id);
+      // The complaint and its notes are safe now, so a missed link is something to report, not a reason to undo them.
+      const { linked, missed } = await linkOrphanedBaitingRequestsForImport(row.complaintId, created.id).catch(error => {
+        console.warn('Could not look for baiting requests to link during CSV import.', created.id, error);
+        return { linked: 0, missed: 1 };
+      });
       result.linkedBaitingRequests += linked;
+      if (missed) {
+        result.warnings.push({ rowNumber: row.rowNumber, complaintId: row.complaintId, error: 'The complaint is saved, but a baiting request with this Complaint ID may not be linked. Open the request and save it with this ID.' });
+      }
 
       await autoLinkComplaint(created);
 
@@ -245,11 +309,17 @@ export async function importComplaintsBatchServer(
         needsGeocode: !hasCoords || !row.crossStreet.trim() || (!row.isIntersection && !row.blockLot.trim()),
       });
     } catch (error) {
-      result.failed.push({
-        rowNumber: row.rowNumber,
-        complaintId: row.complaintId,
-        error: error instanceof Error ? error.message : 'Could not save complaint row.',
-      });
+      let message = error instanceof Error ? error.message : 'Could not save complaint row.';
+      if (unfinishedId) {
+        message = await undoImportedComplaint(unfinishedId).then(
+          () => `Not saved (${message}). Import this row again.`,
+          undoError => {
+            console.error('Could not undo a half-imported complaint.', unfinishedId, undoError);
+            return `The complaint is saved, but some of its notes are missing (${message}). Add them by hand.`;
+          },
+        );
+      }
+      result.failed.push({ rowNumber: row.rowNumber, complaintId: row.complaintId, error: message });
     }
   }
 
@@ -346,15 +416,17 @@ export async function saveGeocodedBatchServer(
 
 export async function exportFilteredComplaintsServer(
   user: { id: string; email: string },
-  query: Omit<QueueQuery, 'userId' | 'page'>,
+  query: Omit<QueueQuery, 'userId' | 'page'> & { complaintIds?: readonly string[] },
 ): Promise<{ csv: string; count: number; truncated: boolean }> {
-  if (query.status === 'Archived') {
+  const requestedIds = query.complaintIds ? dedupeComplaintIds(query.complaintIds) : null;
+  if (!requestedIds && query.status === 'Archived') {
     await requireSupervisor(user, 'export archived complaints');
   }
 
   const maxRows = 5_000;
-  const [ids, staff] = await Promise.all([
-    findAllQueueIds({ ...query, userId: user.id }, maxRows + 1),
+  const [canIncludeArchived, ids, staff] = await Promise.all([
+    requestedIds ? isSupervisor(user.email) : Promise.resolve(query.status === 'Archived'),
+    requestedIds ? Promise.resolve(requestedIds) : findAllQueueIds({ ...query, userId: user.id }, maxRows + 1),
     loadTeamDirectory(),
   ]);
   const truncated = ids.length > maxRows;
@@ -376,6 +448,7 @@ export async function exportFilteredComplaintsServer(
       limit: slice.length,
     });
     for (const r of records) {
+      if (requestedIds && r.archived && !canIncludeArchived) continue;
       const inspectorId = [r.assignedInspector ?? []].flat()[0] as string | undefined;
       byId.set(r.id, {
         complaintId: r.complaintId ?? '',
@@ -410,7 +483,7 @@ export async function exportFilteredComplaintsServer(
     return row ? [row] : [];
   });
 
-  if (ordered.length === 0 && exportIds.length > 0) {
+  if (!requestedIds && ordered.length === 0 && exportIds.length > 0) {
     throw new ZiteError('INTERNAL_ERROR', 'Could not load complaints for CSV export.');
   }
 
@@ -418,5 +491,48 @@ export async function exportFilteredComplaintsServer(
     csv: buildComplaintsExportCsv(ordered),
     count: ordered.length,
     truncated,
+  };
+}
+
+export async function bulkCloseComplaintsServer(
+  user: { id: string; email: string },
+  complaintIds: readonly string[],
+): Promise<{
+  updatedCount: number;
+  skippedArchivedCount: number;
+  skippedAlreadyClosedCount: number;
+  skippedUnauthorizedCount: number;
+}> {
+  const uniqueIds = dedupeComplaintIds(complaintIds);
+  if (!uniqueIds.length) {
+    return {
+      updatedCount: 0,
+      skippedArchivedCount: 0,
+      skippedAlreadyClosedCount: 0,
+      skippedUnauthorizedCount: 0,
+    };
+  }
+
+  const [supervisor, { records }] = await Promise.all([
+    isSupervisor(user.email),
+    zite.complaints.findAll({
+      filters: { id: { in: uniqueIds } },
+      fields: ['archived', 'status', 'dateClosed', 'assignedInspector'],
+      limit: uniqueIds.length,
+    }),
+  ]);
+
+  const plan = planBulkClose(uniqueIds, records, { userId: user.id, isSupervisor: supervisor }, sfToday());
+
+  for (let index = 0; index < plan.updates.length; index += 10) {
+    const batch = plan.updates.slice(index, index + 10);
+    await Promise.all(batch.map(item => zite.complaints.update({ id: item.id, record: statusChange('Closed', item.patch.dateClosed) })));
+  }
+
+  return {
+    updatedCount: plan.updates.length,
+    skippedArchivedCount: plan.skippedArchivedIds.length,
+    skippedAlreadyClosedCount: plan.skippedAlreadyClosedIds.length,
+    skippedUnauthorizedCount: plan.skippedUnauthorizedIds.length,
   };
 }

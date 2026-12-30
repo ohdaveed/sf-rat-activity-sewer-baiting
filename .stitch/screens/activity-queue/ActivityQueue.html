@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complaint List (Mobile) — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background pb-2xl">
+    <!-- SF.gov Navy Header -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="flex items-center justify-between gap-md px-lg py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <!-- City and County of San Francisco Seal (simplified geometric emblem) -->
+          <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="block font-label text-label-md text-on-brand truncate">SF Vector Activity &amp; Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <a href="../settings-mobile/SettingsMobile.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-sm rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings-mobile/SettingsMobile.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col gap-md px-lg pt-lg pb-2xl">
+      <!-- Page Title & Primary Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-foreground">Complaints</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground tabular-nums">25 active</span>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <!-- COMPONENT: button-secondary -->
+          <button
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            aria-label="CSV import and export options"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full bg-surface text-foreground border border-input hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">CSV</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+          </button>
+
+          <!-- COMPONENT: button-with-icon -->
+          <a
+            href="../new-complaint-mobile/NewComplaintMobile.html"
+            data-component-id="button-with-icon"
+            data-component-type="button"
+            data-component-variant="with-icon"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg rounded-full bg-primary text-on-primary hover:bg-link transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">New</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Segmented Control: Mine/All & Show on map link -->
+      <div class="flex items-center justify-between gap-sm">
+        <div role="group" aria-label="Whose complaints" class="inline-flex rounded-full border border-input bg-surface overflow-hidden divide-x divide-input">
+          <button
+            type="button"
+            data-toggle-group="who"
+            data-toggle-value="mine"
+            aria-pressed="true"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg font-label text-label-md bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Mine</span>
+          </button>
+          <button
+            type="button"
+            data-toggle-group="who"
+            data-toggle-value="all"
+            aria-pressed="false"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-lg font-label text-label-md bg-surface text-foreground hover:bg-muted/60 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md">All</span>
+          </button>
+        </div>
+
+        <a href="#map" class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-link hover:bg-muted font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <i data-lucide="map" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="underline underline-offset-2">Show on map</span>
+        </a>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <section aria-label="Filter complaints" class="flex flex-col gap-sm rounded bg-surface border border-border p-md">
+        <div class="flex items-center gap-sm">
+          <!-- COMPONENT: searchbar-outlined -->
+          <div
+            data-component-id="searchbar-outlined"
+            data-component-type="searchbar"
+            data-component-variant="outlined"
+            class="flex items-center gap-sm flex-1 min-w-0 min-h-[48px] rounded-full bg-surface border border-input pl-lg pr-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-ring transition-colors duration-state-change"
+          >
+            <i data-lucide="search" class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Search ID, address, ZIP..."
+              aria-label="Search complaints"
+              class="w-full bg-transparent border-0 focus:ring-0 p-0 font-body text-body-md text-foreground placeholder:text-muted-foreground"
+            >
+          </div>
+
+          <button
+            type="button"
+            id="filters-toggle-btn"
+            aria-expanded="false"
+            aria-controls="queue-filters-panel"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Filters (1)</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted-foreground" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- M3 Filter Chips -->
+        <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Quick filters">
+          <button type="button" data-m3-chip aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <i data-lucide="map-pin" data-chip-icon class="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Needs Pin</span>
+          </button>
+          <button type="button" data-m3-chip aria-pressed="false" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-md rounded-lg border border-input bg-surface text-foreground hover:bg-foreground/[0.08] font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <i data-lucide="check" data-chip-check hidden class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-chip-icon aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-danger shrink-0"></span>
+            <span data-design-text-token="label-md">Overdue</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Filter Drawer -->
+        <div id="queue-filters-panel" hidden class="flex flex-col gap-sm pt-sm border-t border-border">
+          <div class="grid grid-cols-2 gap-sm">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Status</span>
+              <span class="relative flex items-center">
+                <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>Active</option>
+                  <option>Needs attention</option>
+                  <option>Open</option>
+                  <option>Request Sent</option>
+                  <option>Closed</option>
+                </select>
+                <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </span>
+              </span>
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Date received</span>
+              <span class="relative flex items-center">
+                <select class="w-full min-h-tap appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>All dates</option>
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                </select>
+                <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </span>
+              </span>
+            </label>
+          </div>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-tap rounded-full border border-primary bg-secondary text-on-secondary px-md font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Needs Pin only</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bulk Action Bar (shown when rows are selected) -->
+      <div
+        id="bulk-action-bar"
+        hidden
+        role="region"
+        aria-label="Bulk actions for selected complaints"
+        class="flex items-center justify-between gap-sm rounded bg-secondary text-on-secondary border border-border px-lg py-xs"
+      >
+        <div class="flex items-center gap-sm">
+          <span id="bulk-selected-count" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">0 selected</span>
+          <span aria-hidden="true" class="text-muted-foreground">·</span>
+          <button type="button" class="min-h-tap px-xs font-label text-label-md text-link underline underline-offset-2">
+            <span data-design-text-token="label-md">Mark closed</span>
+          </button>
+        </div>
+        <button id="bulk-clear-btn" type="button" class="min-h-tap px-xs font-label text-label-sm text-muted-foreground underline underline-offset-2">
+          <span data-design-text-token="label-sm">Clear</span>
+        </button>
+      </div>
+
+      <!-- Complaints Queue List -->
+      <section aria-label="Complaints results" class="rounded bg-surface border border-border overflow-hidden">
+        <ul class="divide-y divide-border">
+          <!-- Row 1: Open -->
+          <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
+            </label>
+            <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-link underline underline-offset-2 tabular-nums">HHVC-20261225-D1331C</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap">Open</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">4095 California Street</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">3rd Ave · 94118</span>
+              <div class="flex flex-wrap items-center gap-x-sm gap-y-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Dec 25, 2026</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Rats</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-foreground">
+                  <i data-lucide="user" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="body-sm">You</span>
+                </span>
+              </div>
+            </a>
+          </li>
+
+          <!-- Row 2: Open -->
+          <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
+            </label>
+            <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-link underline underline-offset-2 tabular-nums">DEMO-20261224-YC032</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap">Open</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 118 - 3rd St and Evans Ave</span>
+              <div class="flex flex-wrap items-center gap-x-sm gap-y-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Dec 23, 2026</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Mice</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-foreground">
+                  <i data-lucide="user" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="body-sm">You</span>
+                </span>
+              </div>
+            </a>
+          </li>
+
+          <!-- Row 3: Open + No pin -->
+          <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
+            </label>
+            <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-link underline underline-offset-2 tabular-nums">DEMO-20261226-C06</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap">Open</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 207 - Leland Ave and Bayshore Blvd</span>
+                <span role="status" class="inline-flex items-center gap-xs rounded-full bg-pill border border-pill-border px-sm py-xs whitespace-nowrap shrink-0">
+                  <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring shrink-0"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pill-foreground">No pin</span>
+                </span>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">94134</span>
+              <div class="flex flex-wrap items-center gap-x-sm gap-y-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Dec 22, 2026</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Other</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-foreground">
+                  <i data-lucide="user" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="body-sm">You</span>
+                </span>
+              </div>
+            </a>
+          </li>
+
+          <!-- Row 4: Activity logged -->
+          <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
+            </label>
+            <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-link underline underline-offset-2 tabular-nums">DEMO-20261224-YC060</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap">Activity logged</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 150 - Burrows Dr and University St</span>
+              <div class="flex flex-wrap items-center gap-x-sm gap-y-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Dec 22, 2026</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Rats</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-foreground">
+                  <i data-lucide="user" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="body-sm">You</span>
+                </span>
+              </div>
+            </a>
+          </li>
+
+          <!-- Row 5: Activity logged -->
+          <li class="flex items-stretch hover:bg-muted transition-colors duration-state-change ease-state-change">
+            <label class="group relative flex min-h-tap w-tap shrink-0 cursor-pointer items-center justify-center pl-sm select-none">
+              <input type="checkbox" class="row-checkbox peer sr-only" aria-label="Select complaint">
+              <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+                <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+                </span>
+              </span>
+            </label>
+            <a href="#complaint-detail" class="flex-1 min-w-0 py-md pr-lg pl-xs flex flex-col gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-link underline underline-offset-2 tabular-nums">DEMO-20261224-YC053</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground whitespace-nowrap">Activity logged</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">DEMO 91 - 21st St and Eureka St</span>
+              <div class="flex flex-wrap items-center gap-x-sm gap-y-xs">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Dec 22, 2026</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-foreground">Rats</span>
+                <span aria-hidden="true" class="text-muted-foreground">·</span>
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-foreground">
+                  <i data-lucide="user" class="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"></i>
+                  <span data-design-text-token="body-sm">You</span>
+                </span>
+              </div>
+            </a>
+          </li>
+        </ul>
+
+        <!-- Empty State (shown when search/filters match 0 complaints) -->
+        <div id="queue-empty-state" hidden role="status" class="flex flex-col items-center text-center gap-sm px-lg py-2xl border-t border-border bg-surface">
+          <span class="grid w-11 h-11 place-items-center rounded-full bg-muted text-muted-foreground" aria-hidden="true">
+            <i data-lucide="search-x" class="w-5 h-5"></i>
+          </span>
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-foreground">No matching complaints</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground max-w-prose">Try clearing your search or changing the status filter.</p>
+          <button type="button" id="queue-reset-filters-btn" class="inline-flex items-center justify-center min-h-tap px-lg rounded-full bg-secondary text-on-secondary border border-border hover:bg-brand-soft font-label text-label-md">
+            <span data-design-text-token="label-md">Reset filters</span>
+          </button>
+        </div>
+
+        <!-- Pagination Footer -->
+        <nav aria-label="Complaint pages" class="flex items-center justify-between gap-sm border-t border-border px-md py-md bg-surface">
+          <button
+            type="button"
+            disabled
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded border border-border bg-surface text-foreground disabled:opacity-50 disabled:pointer-events-none"
+          >
+            <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Prev</span>
+          </button>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground tabular-nums">Page 1 of 5 · 1–5 of 25</span>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">Next</span>
+            <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </nav>
+      </section>
+    </main>
+
+    <!-- More Menu Backdrop & Drawer -->
+    <div id="mobile-more-backdrop" hidden class="fixed inset-0 z-20 bg-foreground/30" aria-hidden="true"></div>
+    <div id="mobile-more-drawer" hidden role="dialog" aria-label="More pages" class="fixed inset-x-0 bottom-20 z-30 rounded-t-[28px] border-t border-x border-border bg-surface shadow-md overflow-hidden">
+      <div class="flex justify-center pt-sm pb-xs" aria-hidden="true"><span class="w-8 h-1 rounded-full bg-muted-foreground/40"></span></div>
+      <div class="flex items-center justify-between px-lg pb-sm border-b border-border">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">More</span>
+        <button type="button" id="mobile-more-close" aria-label="Close menu" class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <ul class="divide-y divide-border">
+        <li>
+          <a href="../review-activity-mobile/ReviewActivityMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">81</span>
+          </a>
+        </li>
+        <li>
+          <a href="../locations-mobile/LocationsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="map-pin" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Locations</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pestec-results-mobile/PestecResultsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="droplets" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pestec results</span>
+          </a>
+        </li>
+        <li>
+          <a href="../pur-log-mobile/PurLogMobile.html" class="flex items-center justify-between gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <span class="flex items-center gap-md">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">PUR Log</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm text-on-warning tabular-nums">2</span>
+          </a>
+        </li>
+        <li>
+          <a href="../email-samples-mobile/EmailSamplesMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="mail" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Email samples</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings-mobile/SettingsMobile.html" class="flex items-center gap-md min-h-tap px-lg py-sm text-foreground hover:bg-muted">
+            <i data-lucide="settings-2" class="w-5 h-5 text-muted-foreground" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Mobile Bottom Navigation (M3 Navigation Bar) -->
+    <nav aria-label="Mobile navigation" class="fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border">
+      <ul class="grid grid-cols-5 h-20">
+        <li class="flex">
+          <a href="../activity-queue/ActivityQueue.html" aria-current="page" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full bg-secondary text-on-secondary transition-colors duration-state-change ease-state-change">
+              <i data-lucide="clipboard-list" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-medium text-primary">Complaints</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../map/Map.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="map" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Map</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../log-activity/LogActivity.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="plus-circle" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Log</span>
+          </a>
+        </li>
+        <li class="flex">
+          <a href="../baiting-requests-mobile/BaitingRequestsMobile.html" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+          </a>
+        </li>
+        <li class="flex">
+          <button type="button" id="mobile-more-toggle" aria-expanded="false" aria-controls="mobile-more-drawer" class="group flex flex-1 flex-col items-center justify-center gap-xs pt-md pb-md min-h-tap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="relative inline-flex items-center justify-center w-16 h-8 rounded-full group-hover:bg-muted/60 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+              <span aria-hidden="true" class="absolute top-1 right-4 w-2 h-2 rounded-full bg-pill-danger"></span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const filtersBtn = document.getElementById('filters-toggle-btn');
+      const filtersPanel = document.getElementById('queue-filters-panel');
+      if (filtersBtn && filtersPanel) {
+        filtersBtn.addEventListener('click', () => {
+          const expanded = filtersBtn.getAttribute('aria-expanded') === 'true';
+          filtersBtn.setAttribute('aria-expanded', String(!expanded));
+          filtersPanel.hidden = expanded;
+        });
+      }
+
+      document.querySelectorAll('[data-toggle-group="who"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-toggle-group="who"]').forEach(other => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.classList.toggle('bg-surface', active);
+            other.classList.toggle('text-foreground', active);
+            other.classList.toggle('shadow-sm', active);
+            other.classList.toggle('text-muted-foreground', !active);
+          });
+        });
+      });
+
+      const checkboxes = Array.from(document.querySelectorAll('.row-checkbox'));
+      const bulkBar = document.getElementById('bulk-action-bar');
+      const bulkCount = document.getElementById('bulk-selected-count');
+      const bulkClear = document.getElementById('bulk-clear-btn');
+
+      const syncBulkBar = () => {
+        const count = checkboxes.filter(cb => cb.checked).length;
+        if (bulkBar && bulkCount) {
+          bulkBar.hidden = count === 0;
+          bulkCount.textContent = count + ' selected';
+        }
+      };
+
+      checkboxes.forEach(cb => cb.addEventListener('change', syncBulkBar));
+      if (bulkClear) {
+        bulkClear.addEventListener('click', () => {
+          checkboxes.forEach(cb => { cb.checked = false; });
+          syncBulkBar();
+        });
+      }
+
+      const searchInput = document.querySelector('input[aria-label="Search complaints"]');
+      const rowsList = document.querySelector('section[aria-label="Complaints results"] ul');
+      const emptyState = document.getElementById('queue-empty-state');
+      const resetBtn = document.getElementById('queue-reset-filters-btn');
+      const paginationNav = document.querySelector('nav[aria-label="Complaint pages"]');
+      const applySearch = () => {
+        if (!searchInput || !rowsList || !emptyState) return;
+        const q = searchInput.value.trim().toLowerCase();
+        const items = Array.from(rowsList.children);
+        let visible = 0;
+        items.forEach(li => {
+          const match = !q || li.textContent.toLowerCase().includes(q);
+          li.hidden = !match;
+          if (match) visible++;
+        });
+        emptyState.hidden = visible > 0;
+        if (paginationNav) paginationNav.hidden = visible === 0;
+      };
+      if (searchInput) searchInput.addEventListener('input', applySearch);
+      if (resetBtn && searchInput) {
+        resetBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          applySearch();
+          searchInput.focus();
+        });
+      }
+
+      document.querySelectorAll('[data-m3-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const active = chip.getAttribute('aria-pressed') === 'true';
+          const next = !active;
+          chip.setAttribute('aria-pressed', String(next));
+          chip.classList.toggle('border-transparent', next);
+          chip.classList.toggle('bg-secondary', next);
+          chip.classList.toggle('text-on-secondary', next);
+          chip.classList.toggle('border-input', !next);
+          chip.classList.toggle('bg-surface', !next);
+          chip.classList.toggle('text-foreground', !next);
+          const check = chip.querySelector('[data-chip-check]');
+          const icon = chip.querySelector('[data-chip-icon]');
+          if (check) check.hidden = !next;
+          if (icon) icon.hidden = next;
+        });
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('mobile-more-toggle');
+      const moreDrawer = document.getElementById('mobile-more-drawer');
+      const moreBackdrop = document.getElementById('mobile-more-backdrop');
+      const moreClose = document.getElementById('mobile-more-close');
+      if (!moreBtn || !moreDrawer) return;
+      function setMoreOpen(open) {
+        moreDrawer.hidden = !open;
+        if (moreBackdrop) moreBackdrop.hidden = !open;
+        moreBtn.setAttribute('aria-expanded', String(open));
+      }
+      moreBtn.addEventListener('click', () => setMoreOpen(moreDrawer.hidden));
+      if (moreBackdrop) moreBackdrop.addEventListener('click', () => setMoreOpen(false));
+      if (moreClose) moreClose.addEventListener('click', () => setMoreOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !moreDrawer.hidden) setMoreOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>

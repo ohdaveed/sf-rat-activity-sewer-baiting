@@ -19,6 +19,7 @@ import {
   splitDatedComplaintNotes,
   validateImportRows,
 } from './complaints-csv';
+import { importRowSchema } from './complaints-csv.schema';
 import { readXlsxRows } from './xlsx-reader';
 import type { StaffMemberOption } from './complaints-csv.types';
 
@@ -232,9 +233,23 @@ describe('splitDatedComplaintNotes', () => {
       '2026-03-01',
     ]);
     assert.equal(entries[1]?.note, 'Conducted initial inspection from sidewalk.');
+    // A day that doesn't exist keeps what was typed, so nobody takes the 30th for the real date.
+    assert.equal(entries[5]?.note, '9/31/25\nTypo day clamped safely.');
     assert.equal(entries[1]?.note.includes('_x000d_'), false);
     assert.equal(entries[7]?.note, 'Abatement notes: Burrows filled');
     assert.equal(entries[8]?.note, 'Reason for closure: Abated');
+  });
+
+  it('picks the likely year for a date without one', () => {
+    const days = (raw: string, received: string, today = '2026-12-24') => splitDatedComplaintNotes(raw, received, undefined, today).map(entry => entry.noteDate);
+    assert.deepEqual(days('12/20: Called\n1/5: Visited', '2025-12-18'), ['2025-12-20', '2026-01-05']);
+    // Newest first.
+    assert.deepEqual(days('1/5/2026: Visited\n12/20: Called', '2025-12-18'), ['2026-01-05', '2025-12-20']);
+    // Months later, but not the September before the complaint came in.
+    assert.deepEqual(days('1/10/2026: Visited\n9/15: Closed', '2026-01-05'), ['2026-01-10', '2026-09-15']);
+    // Never in the future.
+    assert.deepEqual(days('10/1: Called', '2025-12-18', '2025-12-25'), ['2025-10-01']);
+    assert.deepEqual(days('12/30: Called', '2026-01-02'), ['2025-12-30']);
   });
 });
 
@@ -279,6 +294,9 @@ describe('normalizers, intersections & footer detection', () => {
     assert.equal(normalizeComplaintType('Overgrown vegetation', 'Vegetation', '').isRodentRelated, false);
     assert.equal(parseFlexibleDate('3/12/2026'), '2026-03-12');
     assert.equal(parseFlexibleDate('3/12/26'), '2026-03-12');
+    // Refused, not moved to a day nobody wrote.
+    for (const day of ['2/31/2026', '2026-02-31', 'February 31, 2026']) assert.equal(parseFlexibleDate(day), null);
+    assert.equal(parseFlexibleDate('2/29/2028'), '2028-02-29');
     assert.equal(isReportFooterOrBlankRow(['Generated on: 12/22/2026 1:58 AM', '', '']), true);
     assert.equal(isReportFooterOrBlankRow(['Status Filter: Open']), true);
   });
@@ -297,7 +315,33 @@ describe('normalizers, intersections & footer detection', () => {
   });
 });
 
+describe('quotes in a CSV', () => {
+  it('keeps a quote in the middle of a cell, and the rows after it', () => {
+    assert.deepEqual(parseCsvText('ID,Details\n1,5" gap by door\n2,ok'), [['ID', 'Details'], ['1', '5" gap by door'], ['2', 'ok']]);
+  });
+  it('says which row has a quote that swallows the rows after it', () => {
+    assert.throws(() => parseCsvText('ID,Details\n1,"Rats by door\n2,ok\n3,ok'), /Row 2 has a quote mark/);
+    assert.throws(() => parseCsvText('ID,Details\n1,ok\n2,"Rats by door\n3,"Gap, by gate"'), /Row 3 has a quote mark/);
+  });
+  it('still reads quoted commas, quotes and lines', () => {
+    assert.deepEqual(parseCsvText('a,"b, ""c""\nd",""\r\n"",e'), [['a', 'b, "c"\nd', ''], ['', 'e']]);
+  });
+});
+
 describe('validateImportRows, problem CSV & privacy-safe export', () => {
+  it('reports a row the server would refuse, so it cannot stop the rows sent with it', () => {
+    const mapping = autoMapHeaders(['Complaint Number', 'Address', 'Complaint Type', 'Complaint Details', 'Unit #']);
+    const check = (...rows: string[][]) => validateImportRows({ rows, mapping, existingComplaintIds: [], staff: [], currentUserId: 'u1', currentUserName: 'A', isSupervisor: false, todayIso: '2026-12-22' });
+    const result = check(['9-1', '1 Main St', 'Rats', 'x'.repeat(20_001), 'u'.repeat(61)], ['9-1', '1 Main St', 'Rats', 'Burrows', '']);
+    assert.deepEqual(result.problems[0]?.reasons, ['Unit # is too long. The limit is 60 characters.', 'Complaint Details is too long. The limit is 20,000 characters.']);
+    // The later copy of the ID is fine, so it is imported.
+    assert.equal(result.ready.length, 1);
+    // Only shown on screen, never saved, so a long one is no reason to stop a row.
+    const long = check(['9-2', '1 Main St', `Rats ${'x'.repeat(200)}`, 'Burrows', '']);
+    assert.equal(long.ready.length, 1);
+    assert.ok(importRowSchema.safeParse(long.ready[0]!.record).success);
+  });
+
   it('classifies ready, skipped, problem, and footer rows and enforces Technician vs Supervisor assignment', () => {
     const headers = [
       'Complaint Number',

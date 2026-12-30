@@ -1,8 +1,9 @@
 import { ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import type { ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { canCoverTogether } from './source-request';
+import { countsAsSent } from './test-sends.server';
 
 // Activity nearby that backs a request. It has its own table: a link between activity and requests means "sent to Pestec".
 
@@ -31,6 +32,22 @@ export async function deleteRequestWithSupport(requestId: string) {
     .catch(error => console.error(`Support row ${id} was left over from request ${requestId}.`, error))));
 }
 
+/**
+ * Deletes the reports sent through a test email's link, so none is left without its request. A report that came
+ * another way could be real, so with one of those nothing is deleted.
+ */
+export async function deleteTestVisits(requestId: string) {
+  const of = { filters: { baitingRequest: requestId }, limit: 500 };
+  const [visits, places] = await Promise.all([
+    zite.pestecTreatmentVisits.findAll({ ...of, fields: ['source'] }),
+    zite.pestecTreatmentLocations.findAll({ ...of, fields: ['rowKey'] }),
+  ]);
+  if (visits.records.some(visit => visit.source !== 'Link form')) throw new ZiteError('BAD_REQUEST', 'This request has an imported Pestec report, so it can’t be deleted.');
+  // Before the request itself, so one that fails can be tried again.
+  await Promise.all(places.records.map(({ id }) => zite.pestecTreatmentLocations.delete({ id })));
+  await Promise.all(visits.records.map(({ id }) => zite.pestecTreatmentVisits.delete({ id })));
+}
+
 /** Marks supporting activity as covered by a sent request, or puts it back in Review. Callers must check that the user is a supervisor. */
 export async function setCovered({ requestId, activityIds, covered }: { requestId: string; activityIds: string[]; covered: boolean }): Promise<void> {
   const ids = [...new Set(activityIds)];
@@ -40,7 +57,7 @@ export async function setCovered({ requestId, activityIds, covered }: { requestI
     loadReviewSpots({ ids }),
   ]);
   if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request.');
-  if (covered && !request.sentToPestecAt && !request.demoSentAt) throw new ZiteError('BAD_REQUEST', 'Send this request before marking activity as covered.');
+  if (covered && !(await countsAsSent(request))) throw new ZiteError('BAD_REQUEST', 'Send this request before marking activity as covered.');
   if (covered && ids.length > 1 && canCoverTogether(spots).length !== spots.length) throw new ZiteError('BAD_REQUEST', 'Mark tree well burrows as covered one at a time.');
   const chosen = rows.records.filter(row => [row.activity ?? []].flat().some(id => ids.includes(id)));
   if (chosen.length !== ids.length) throw new ZiteError('CONFLICT', 'Some of this activity no longer supports the request. Refresh the page and try again.');

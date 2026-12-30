@@ -1,39 +1,30 @@
 import * as React from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
 
+import { BADGE_TONES, PILL_DOTS, isPillTone, type BadgeTone } from '../lib/badge-tones';
 import { cn } from '../lib/utils';
 
-// No hover background here: a `hover:bg-*` in the variant outranks a plain
-// `bg-*` passed through className (the :hover pseudo-class wins on specificity),
-// so tinted badges would flip to the variant colour on hover.
-const badgeVariants = cva(
-  'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-  {
-    variants: {
-      variant: {
-        default:
-          'border-transparent bg-primary text-primary-foreground shadow',
-        secondary:
-          'border-transparent bg-secondary text-secondary-foreground',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground shadow',
-        outline: 'text-foreground',
-      },
-    },
-    defaultVariants: {
-      variant: 'default',
-    },
-  },
-);
+// One component for every status. A pill tone draws a white pill, with a dot when it asks for action (danger, caution);
+// the other tones are text (DESIGN.md, "Status badges"). The older `variant` names stay so existing
+// badges keep working: destructive is the danger pill, secondary is gray text, the rest plain text.
+const VARIANT_TONES = { default: 'plain', secondary: 'quiet', destructive: 'danger', outline: 'plain' } as const;
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** How the status is shown. Wins over `variant`. */
+  tone?: BadgeTone;
+  variant?: keyof typeof VARIANT_TONES;
+  /** Drawn in a pill in place of its dot. */
+  icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: 'true' }>;
+}
 
-function Badge({ className, variant, ...props }: BadgeProps) {
+function Badge({ className, variant = 'default', tone, icon: Icon, children, ...props }: BadgeProps) {
+  const shown = tone ?? VARIANT_TONES[variant];
+  const dot = isPillTone(shown) ? PILL_DOTS[shown] : undefined;
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span data-badge={isPillTone(shown) ? 'pill' : 'text'} className={cn(BADGE_TONES[shown], className)} {...props}>
+      {Icon && isPillTone(shown) ? <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : dot && <span aria-hidden="true" className={dot} />}
+      {children}
+    </span>
   );
 }
 
-export { Badge, badgeVariants };
+export { Badge };

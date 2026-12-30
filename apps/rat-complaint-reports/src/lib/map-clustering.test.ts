@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { clusterStacks, groupBySharedGps, opensAsList } from './map-clustering';
+import { clusterStacks, groupBySharedGps, listOf, opensAsList } from './map-clustering';
 import { pestPinUrl } from './map-pins';
 import type { MapComplaintItem, MapRecord } from './activity-map.types';
 
@@ -16,6 +16,7 @@ function makePoint(id: string, lat: number, lng: number, dateDay = '2026-12-20')
     latitude: lat,
     longitude: lng,
     status: 'Open',
+    complaintType: '',
     locationType: 'Business',
     technicianId: 'u1',
     technicianName: 'Alex',
@@ -119,6 +120,17 @@ describe('clusterStacks', () => {
     assert.ok(rest.length === 0 && node.type === 'cluster' && node.items.length === 2);
     assert.equal(opensAsList(node, 17), true);
     assert.equal(opensAsList(node, 12), false);
+  });
+
+  it('opens a badge at its own reports, not at the marker it is drawn on', () => {
+    const report = (id: string, lng: number) => ({ ...makePoint(id, 37.775, lng), kind: 'areas', pests: ['Mosquitoes'], signsObserved: [], repeatCount: 0 }) as unknown as MapRecord;
+    const nodes = clusterStacks(groupBySharedGps([report('m1', -122.419), report('m2', -122.418989), makePoint('c1', 37.775, -122.4208)]), 13, null);
+    const badge = nodes.find(node => node.badge);
+    assert.ok(badge?.type === 'cluster' && badge.longitude === -122.4208 && opensAsList(badge, 13));
+    const list = listOf(badge);
+    assert.ok(Math.abs(list.longitude - -122.4189945) < 1e-6 && Math.abs(list.latitude - 37.775) < 1e-6);
+    assert.deepEqual(list.items.map(item => item.id), ['m1', 'm2']);
+    assert.equal(list.key, '37.77500,-122.41899');
   });
 
   it('never draws one badge over another of the same pest', () => {

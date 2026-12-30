@@ -1,0 +1,33 @@
+import { useEffect, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@project/components/ui/button';
+import { PlainTooltip } from './PlainTooltip';
+import { cn } from '@project/components/lib/utils';
+
+/**
+ * Copies a number someone has to type somewhere else, such as a registration number into the state's site.
+ * `name` says what the number is, in lower case: "registration number".
+ */
+export function CopyNumber({ value, name, className }: { value: string; name: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const Name = name.charAt(0).toUpperCase() + name.slice(1);
+  const copy = () => navigator.clipboard.writeText(value).then(
+    () => { setCopied(true); toast.success(`${Name} copied.`); },
+    () => toast.error('Could not copy. Select the number and copy it.'),
+  );
+  const Icon = copied ? Check : Copy;
+  return (
+    <PlainTooltip label="Copy" side="right">
+      {/* 48px to tap. The negative margin keeps the line of text its usual height. */}
+      <Button type="button" variant="ghost" size="icon" aria-label={`Copy ${name} ${value}`} className={cn('-my-3.5 shrink-0', className)} onClick={copy}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </Button>
+    </PlainTooltip>
+  );
+}

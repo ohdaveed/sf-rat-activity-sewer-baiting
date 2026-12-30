@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text Fields &amp; Dropdowns — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Text Fields &amp; Dropdowns</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Outlined text fields, dropdowns, and textareas tuned for outdoor field work: 1px input border (#7A8494, 3.8:1), 44px+ touch target, 16px body text to prevent iPhone auto-zoom, 2px primary active border on focus, static label above, and supporting or error text below.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Outlined Text Field</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Standard single-line M3 Outlined text field in default, error, and disabled states.
+    </p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-xl bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: input-field-text -->
+      <label
+        data-component-id="input-field-text"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Manhole ID</span>
+        <input
+          type="text"
+          placeholder="e.g. MH-4410-SF"
+          aria-describedby="input-field-text-1-hint"
+          class="min-h-tap w-full rounded border border-input bg-surface px-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+        >
+        <span id="input-field-text-1-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Stamped on the rim or shown on the map pin</span>
+      </label>
+
+      <!-- COMPONENT: input-field-text-error -->
+      <label
+        data-component-id="input-field-text-error"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Blocks placed</span>
+        <div class="relative flex items-center">
+          <input
+            type="number"
+            inputmode="numeric"
+            placeholder="0"
+            aria-invalid="true"
+            aria-describedby="input-text-1-error"
+            class="min-h-tap w-full rounded border-2 border-destructive bg-surface pl-md pr-10 font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-destructive focus:ring-1 focus:ring-destructive"
+          >
+          <span aria-hidden="true" class="absolute right-md text-destructive pointer-events-none flex items-center">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <span id="input-text-1-error" role="alert" data-design-text-token="body-sm" class="font-body text-body-sm text-destructive">Enter a number between 1 and 12 blocks</span>
+      </label>
+
+      <!-- COMPONENT: input-field-text-disabled -->
+      <label
+        data-component-id="input-field-text-disabled"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-muted-foreground">District (locked)</span>
+        <input
+          type="text"
+          value="District 6 — Tenderloin"
+          disabled
+          class="min-h-tap w-full rounded border border-border bg-muted px-md font-body text-body-md text-muted-foreground opacity-75 cursor-not-allowed"
+        >
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Assigned automatically from GPS pin</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">With Leading Icon &amp; Outlined Dropdown</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Search input with a leading icon and M3 Outlined dropdown select with a consistent trailing chevron.
+    </p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-xl bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: input-field-icon -->
+      <label
+        data-component-id="input-field-icon"
+        data-component-type="input-field"
+        data-component-variant="with-icon"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Search street or manhole</span>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="absolute left-md text-muted-foreground pointer-events-none flex items-center">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="search"
+            placeholder="Market St, MH-4410..."
+            aria-describedby="input-field-icon-1-hint"
+            class="min-h-tap w-full rounded border border-input bg-surface pl-[40px] pr-md font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          >
+        </div>
+        <span id="input-field-icon-1-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Filter by address, ID, or Pestec job number</span>
+      </label>
+
+      <!-- COMPONENT: input-field-select -->
+      <label
+        data-component-id="input-field-select"
+        data-component-type="input-field"
+        data-component-variant="select"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Assigned inspector</span>
+        <div class="relative flex items-center">
+          <select
+            aria-describedby="input-field-select-1-hint"
+            class="min-h-tap w-full appearance-none rounded border border-input bg-surface pl-md pr-10 font-body text-body-md text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          >
+            <option value="">All inspectors</option>
+            <option value="m-rivera">M. Rivera</option>
+            <option value="j-chen">J. Chen</option>
+            <option value="d-okafor">D. Okafor</option>
+          </select>
+          <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <span id="input-field-select-1-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Native mobile wheel on touch devices</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Outlined Multiline Textarea</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Multi-line M3 Outlined text field for inspection notes and follow-up details.
+    </p>
+    <div class="bg-surface border border-border rounded p-xl max-w-xl">
+      <!-- COMPONENT: input-field-textarea -->
+      <label
+        data-component-id="input-field-textarea"
+        data-component-type="input-field"
+        data-component-variant="textarea"
+        class="flex flex-col gap-xs w-full"
+      >
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Field notes</span>
+        <textarea
+          rows="3"
+          placeholder="Write what you observed..."
+          class="w-full rounded border border-input bg-surface px-md py-sm font-body text-body-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+        ></textarea>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Shared with Pestec and supervisors</span>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

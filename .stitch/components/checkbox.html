@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkbox — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Checkboxes</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Checkboxes for selecting one or more options from a list or toggling an independent option: 18px × 18px container with 2px stroke and 2px corners, primary fill with white checkmark when checked, 40px circular state layer, and 44px+ touch target.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Inline checkbox group</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Use when users can select multiple options at once (for example, "What did you see?" in Log Activity).
+    </p>
+    <div class="bg-surface border border-border rounded p-xl">
+      <!-- COMPONENT: checkbox-group-inline -->
+      <fieldset
+        data-component-id="checkbox-group-inline"
+        data-component-type="checkbox"
+        data-component-variant="inline"
+        class="flex flex-col gap-xs"
+      >
+        <legend data-design-text-token="label-md" class="font-label text-label-md text-foreground">What did you see?</legend>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">Choose all that apply.</p>
+        <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+          <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+            <input type="checkbox" name="demo-pests" value="rats" checked class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rats</span>
+          </label>
+
+          <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+            <input type="checkbox" name="demo-pests" value="mosquitoes" class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mosquitoes</span>
+          </label>
+
+          <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+            <input type="checkbox" name="demo-pests" value="cockroaches" class="peer sr-only">
+            <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+              <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+              </span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Cockroaches</span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-sm text-foreground mb-xs">Standalone &amp; row selection checkbox</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg max-w-prose">
+      Use for table row selection, bulk actions, or single boolean toggles with a full 44px+ tap target.
+    </p>
+    <div class="bg-surface border border-border rounded p-xl flex flex-wrap items-center gap-xl">
+      <!-- COMPONENT: checkbox-standalone -->
+      <label
+        data-component-id="checkbox-standalone"
+        data-component-type="checkbox"
+        data-component-variant="standalone"
+        class="group relative inline-flex items-center justify-center min-h-tap min-w-tap cursor-pointer select-none"
+      >
+        <input type="checkbox" aria-label="Select row" checked class="peer sr-only">
+        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+          <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+          </span>
+        </span>
+      </label>
+
+      <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+        <input type="checkbox" class="peer sr-only">
+        <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span]:bg-primary peer-checked:[&>span>svg]:scale-100">
+          <span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-[2px] border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-primary scale-0 transition-transform duration-state-change ease-state-change" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
+          </span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Compare with the period before</span>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

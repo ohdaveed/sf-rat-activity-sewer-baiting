@@ -1,51 +1,32 @@
 import { z } from 'zod';
-import { zite } from 'zitejs/db';
-import { signedInFn, ZiteError } from 'zitejs/start';
-import { isSupervisor } from './access.server';
+import { signedInFn } from 'zitejs/start';
 import { PESTICIDE_UNITS } from './pest-details';
-import { correctPesticide, readCorrections } from './pesticide';
-import { savePurMark } from './pesticide.server';
+import { CORRECTION_REASONS, PUR_MARK_MAX } from './pesticide';
+import { correctApplication, savePurMark } from './pesticide.server';
 
 export const correctPesticideApplication = signedInFn({ method: 'POST', description: 'Corrects a logged pesticide application and keeps the old value' })
   .validator(z.object({
     id: z.string().min(1),
     /** How many corrections the person saw, so two people can't overwrite each other. */
     seen: z.number().int().min(0),
-    /** null means nothing was applied: the record is marked as a mistake and keeps its values. */
+    /** null takes the application out. Left out, the product stays as it is. */
     applied: z.object({
       product: z.string().trim().min(1).max(200),
       registration: z.string().trim().min(1).max(60),
       amount: z.number().positive().max(99999.99),
       unit: z.enum(PESTICIDE_UNITS),
-    }).nullable(),
-    reason: z.string().trim().min(1, 'Say why you are changing this.').max(500),
+    }).nullish(),
+    /** For "Wrong date or time" only. */
+    appliedAt: z.string().datetime().optional(),
+    code: z.enum(CORRECTION_REASONS),
+    /** Needed only for "Other". */
+    note: z.string().trim().max(500).default(''),
   }))
-  .handler(async ({ data, context }) => {
-    const record = await zite.pesticideApplications.findOne({ id: data.id });
-    if (!record) throw new ZiteError('NOT_FOUND', 'This pesticide record no longer exists.');
-    if (![record.appliedBy ?? []].flat().includes(context.user.id) && !(await isSupervisor(context.user.email))) {
-      throw new ZiteError('FORBIDDEN', 'Only the technician who applied it or a supervisor can correct this.');
-    }
-    const history = readCorrections(record.corrections);
-    if (history.length !== data.seen) throw new ZiteError('CONFLICT', 'Someone else just corrected this. Close this and open it again.');
-    const saved = { product: record.product ?? '', registration: record.registrationNumber ?? '', amount: record.amount ?? null, unit: record.unit ?? '', mistake: Boolean(record.enteredByMistake) };
-    const next = data.applied ? { ...data.applied, mistake: false } : { ...saved, mistake: true };
-    const corrections = correctPesticide(saved, next, history, { name: context.user.name?.trim() || context.user.email, at: new Date().toISOString(), reason: data.reason });
-    if (!corrections) throw new ZiteError('BAD_REQUEST', 'Nothing was changed.');
-    await zite.pesticideApplications.update({
-      id: record.id,
-      record: {
-        ...(data.applied && { product: data.applied.product, registrationNumber: data.applied.registration, amount: data.applied.amount, unit: data.applied.unit }),
-        enteredByMistake: next.mistake,
-        corrections: JSON.stringify(corrections),
-      },
-    });
-    return { ok: true };
-  });
+  .handler(({ data, context }) => correctApplication(data, context.user));
 
-export const markPur = signedInFn({ method: 'POST', description: "Records that the state's Pesticide Use Report matches a mosquito report's pesticide, or undoes that" })
+export const markPur = signedInFn({ method: 'POST', description: "Records that the pesticide on one or more mosquito reports is in the state's Pesticide Use Report, or undoes that" })
   .validator(z.object({
-    records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(50),
+    records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(PUR_MARK_MAX),
     /** The time of the mark to take back. */
     undo: z.string().datetime().optional(),
   }))

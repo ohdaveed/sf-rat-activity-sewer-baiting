@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Complaint — SF Vector Activity and Treatment Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-foreground font-body antialiased">
+
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- SF.gov Navy Header & Desktop Navigation -->
+    <header class="sticky top-0 z-20 bg-brand text-on-brand border-b border-border">
+      <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-md px-xl py-md">
+        <a href="#main-content" class="flex items-center gap-md min-h-tap min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand rounded">
+          <svg viewBox="0 0 40 40" class="w-10 h-10 shrink-0 text-on-brand" aria-label="City and County of San Francisco seal" role="img">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M20 9 L23 16 L20 28 L17 16 Z" fill="currentColor" />
+            <path d="M12 22 Q20 26 28 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <div class="min-w-0">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-brand truncate">SF Vector Activity and Treatment Tracker</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-brand-soft truncate">Healthy Housing and Vector Control</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <a href="../settings/Settings.html" title="Test mode: baiting request emails go to a test address, not to Pestec" class="inline-flex items-center gap-xs min-h-[32px] px-md rounded-full bg-surface text-brand font-label text-label-sm hover:bg-brand-soft transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand">
+            <span aria-hidden="true" class="w-2 h-2 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring"></span>
+            <span data-design-text-token="label-sm">Test mode</span>
+          </a>
+          <a
+            href="../settings/Settings.html"
+            aria-label="Settings"
+            class="inline-flex items-center justify-center min-h-tap w-tap rounded-full text-on-brand hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-brand shrink-0"
+          >
+            <i data-lucide="settings-2" class="w-5 h-5" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+    </header>
+
+    <div class="flex flex-1 min-h-0">
+      <!-- M3 Standard Navigation Drawer (Desktop) -->
+      <aside aria-label="Desktop navigation" class="w-60 shrink-0 border-r border-border bg-surface">
+        <nav aria-label="Primary" class="sticky top-[73px] flex flex-col gap-xs p-md">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Field work</span>
+          <a href="../complaint-list/ComplaintList.html" aria-current="page" class="flex items-center gap-sm min-h-[48px] px-md rounded-full bg-secondary text-on-secondary font-medium font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Complaints</span>
+          </a>
+          <a href="../map-desktop/MapDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Map</span>
+          </a>
+          <a href="../log-activity-desktop/LogActivityDesktop.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="plus-circle" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Log activity</span>
+          </a>
+          <a href="../review-activity/ReviewActivity.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="list-checks" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Review</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">81</span>
+          </a>
+          <a href="../baiting-requests/BaitingRequests.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="send" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Requests</span>
+          </a>
+
+          <hr class="border-border my-xs mx-sm">
+          <span data-design-text-token="label-sm" class="px-md pt-xs pb-xs font-label text-label-sm text-muted-foreground">Records &amp; admin</span>
+          <a href="../locations/Locations.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="map-pin" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Locations</span>
+          </a>
+          <a href="../pestec-results/PestecResults.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Pestec results</span>
+          </a>
+          <a href="../pur-log/PurLog.html" class="flex items-center justify-between gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span class="flex items-center gap-sm">
+              <i data-lucide="bug" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">PUR Log</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-warning text-on-warning px-sm py-xs font-label text-label-sm tabular-nums">2</span>
+          </a>
+          <a href="../email-samples/EmailSamples.html" class="flex items-center gap-sm min-h-[48px] px-md rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <i data-lucide="mail" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">Email samples</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main id="main-content" class="mx-auto w-full max-w-[760px] flex-1 flex flex-col gap-lg px-xl py-lg">
+      <!-- Back Link -->
+      <div>
+        <a href="../complaint-list/ComplaintList.html" class="inline-flex items-center gap-xs min-h-tap text-link hover:underline font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+          <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Complaints</span>
+        </a>
+      </div>
+
+      <!-- Page Header -->
+      <div class="flex flex-wrap items-end justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-foreground">New complaint</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground">
+            <span class="text-destructive font-label">*</span> Required
+          </p>
+        </div>
+
+        <!-- COMPONENT: progress-linear -->
+        <div data-component-id="progress-linear" data-component-type="progress" data-component-variant="linear" class="flex flex-col gap-xs min-w-[220px]">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted-foreground">Required fields</span>
+            <span id="form-progress-label" data-design-text-token="label-sm" class="font-label text-label-sm text-foreground tabular-nums">2 of 5 complete</span>
+          </div>
+          <div id="form-progress-bar" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-label="Required form fields completed" class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
+            <div id="form-progress-fill" class="h-full rounded-full bg-primary transition-all duration-surface-enter" style="width: 40%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complaint Form Card -->
+      <form id="new-complaint-form" class="rounded-lg border border-border bg-card p-xl flex flex-col gap-lg">
+        <!-- Complaint ID -->
+        <div class="flex flex-col gap-xs">
+          <label for="complaint-id" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">Complaint ID</span> <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <div class="flex flex-wrap items-center gap-sm">
+            <input
+              id="complaint-id"
+              type="text"
+              inputmode="numeric"
+              required
+              placeholder="For example 420151"
+              class="flex-1 min-w-[200px] min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-mono text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+            <button
+              id="generate-id-btn"
+              type="button"
+              class="inline-flex items-center justify-center min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span data-design-text-token="label-md">Generate ID</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Date received & Type -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+          <div class="flex flex-col gap-xs">
+            <label for="date-received" class="font-label text-label-md text-foreground">
+              <span data-design-text-token="label-md">Date received</span> <span class="text-destructive" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="date-received"
+              type="date"
+              required
+              value="2026-12-26"
+              class="w-full min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+          </div>
+
+          <fieldset class="flex flex-col gap-xs sm:col-span-2">
+            <legend class="font-label text-label-md text-foreground">
+              <span data-design-text-token="label-md">Type</span> <span class="text-destructive" aria-hidden="true">*</span>
+            </legend>
+            <div class="flex flex-wrap items-center gap-x-lg gap-y-xs pt-xs">
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="cockroaches" required class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Cockroaches</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="rodents" checked class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Rodents</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="mosquitoes" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Mosquitoes</span>
+              </label>
+              <label class="group relative inline-flex items-center gap-xs min-h-tap pr-sm cursor-pointer select-none">
+                <input type="radio" name="complaint-type" value="other" class="peer sr-only">
+                <span class="relative inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 transition-colors duration-state-change ease-state-change group-hover:bg-primary/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:[&>span]:border-primary peer-checked:[&>span>span]:scale-100">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 border-muted-foreground transition-colors duration-state-change ease-state-change">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary scale-0 transition-transform duration-state-change ease-state-change"></span>
+                  </span>
+                </span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-foreground">Other</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Address + Use My Location -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="complaint-address" class="font-label text-label-md text-foreground">
+              <span data-design-text-token="label-md">Address</span> <span class="text-destructive" aria-hidden="true">*</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-sm">
+              <input
+                id="complaint-address"
+                type="text"
+                required
+                placeholder="Street address or corner"
+                class="flex-1 min-w-[240px] min-h-tap px-md rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              >
+              <button
+                id="use-location-btn"
+                type="button"
+                class="inline-flex items-center gap-xs min-h-tap px-md rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md whitespace-nowrap transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Use my location</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- What Was Reported -->
+        <div class="flex flex-col gap-xs">
+          <label for="what-reported" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">What was reported</span> <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="what-reported"
+            rows="4"
+            required
+            placeholder="Leave out names and phone numbers"
+            class="w-full px-md py-sm rounded border border-input bg-surface text-foreground placeholder:text-muted-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          ></textarea>
+        </div>
+
+        <!-- Assigned To -->
+        <div class="flex flex-col gap-xs max-w-xs">
+          <label for="assigned-to" class="font-label text-label-md text-foreground">
+            <span data-design-text-token="label-md">Assigned to</span>
+          </label>
+          <div class="relative flex items-center">
+            <select
+              id="assigned-to"
+              class="w-full min-h-tap appearance-none pl-md pr-10 rounded border border-input bg-surface text-foreground font-body text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            >
+              <option value="me">Me</option>
+              <option value="sam">Sam Rivera</option>
+              <option value="lee">Lee Chan</option>
+              <option value="unassigned">Unassigned</option>
+            </select>
+            <span aria-hidden="true" class="absolute right-md text-muted-foreground pointer-events-none flex items-center">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Business Details Disclosure -->
+        <details class="rounded border border-border bg-background">
+          <summary class="flex items-center justify-between min-h-[52px] px-md cursor-pointer font-label text-label-md text-foreground list-none">
+            <span>
+              <span data-design-text-token="label-md">Business details</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted-foreground"> (only for a business)</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true"></i>
+          </summary>
+          <div class="border-t border-border p-md grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="business-name" class="font-label text-label-md text-foreground"><span data-design-text-token="label-md">Business name</span></label>
+              <input id="business-name" type="text" placeholder="e.g. Mission Bakery" class="min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="business-type" class="font-label text-label-md text-foreground"><span data-design-text-token="label-md">Facility / permit type</span></label>
+              <input id="business-type" type="text" placeholder="e.g. Retail food" class="min-h-tap px-md rounded border border-input bg-surface text-foreground font-body text-body-md">
+            </div>
+          </div>
+        </details>
+
+        <!-- Form Actions -->
+        <div class="flex flex-wrap items-center justify-end gap-sm pt-md border-t border-border">
+          <a
+            href="../complaint-list/ComplaintList.html"
+            class="inline-flex items-center justify-center min-h-tap px-lg rounded-full border border-input bg-surface text-foreground hover:bg-muted font-label text-label-md transition-colors duration-state-change ease-state-change"
+          >
+            <span data-design-text-token="label-md">Cancel</span>
+          </a>
+          <button
+            type="submit"
+            class="inline-flex items-center justify-center min-h-tap px-xl rounded-full bg-primary text-on-primary hover:bg-brand font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span data-design-text-token="label-md">Save complaint</span>
+          </button>
+        </div>
+      </form>
+          </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const genBtn = document.getElementById('generate-id-btn');
+      const cidInput = document.getElementById('complaint-id');
+      const locBtn = document.getElementById('use-location-btn');
+      const addrInput = document.getElementById('complaint-address');
+
+      const form = document.getElementById('new-complaint-form');
+      const dateInput = document.getElementById('date-received');
+      const whatInput = document.getElementById('what-reported');
+      const typeRadios = Array.from(document.querySelectorAll('input[name="complaint-type"]'));
+      const progressLabel = document.getElementById('form-progress-label');
+      const progressBar = document.getElementById('form-progress-bar');
+      const progressFill = document.getElementById('form-progress-fill');
+
+      function updateFormProgress() {
+        const done = [
+          Boolean(cidInput && cidInput.value.trim()),
+          Boolean(dateInput && dateInput.value),
+          typeRadios.some(r => r.checked),
+          Boolean(addrInput && addrInput.value.trim()),
+          Boolean(whatInput && whatInput.value.trim()),
+        ].filter(Boolean).length;
+        const pct = Math.round((done / 5) * 100);
+        if (progressLabel) progressLabel.textContent = `${done} of 5 complete`;
+        if (progressBar) progressBar.setAttribute('aria-valuenow', String(pct));
+        if (progressFill) progressFill.style.width = `${pct}%`;
+      }
+
+      [cidInput, dateInput, addrInput, whatInput].forEach(el => {
+        if (el) el.addEventListener('input', updateFormProgress);
+      });
+      typeRadios.forEach(r => r.addEventListener('change', updateFormProgress));
+      updateFormProgress();
+
+      const snackbar = document.getElementById('m3-snackbar');
+      const snackbarText = document.getElementById('m3-snackbar-text');
+      const snackbarDismiss = document.getElementById('m3-snackbar-dismiss');
+      let snackTimer;
+      function showSnackbar(msg) {
+        if (!snackbar || !snackbarText) return;
+        snackbarText.textContent = msg;
+        snackbar.hidden = false;
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => { snackbar.hidden = true; }, 4000);
+      }
+      if (snackbarDismiss && snackbar) {
+        snackbarDismiss.addEventListener('click', () => { snackbar.hidden = true; });
+      }
+
+      if (genBtn && cidInput) {
+        genBtn.addEventListener('click', () => {
+          cidInput.value = String(Math.floor(400000 + Math.random() * 599999));
+          updateFormProgress();
+          showSnackbar('Generated complaint ID ' + cidInput.value);
+        });
+      }
+
+      if (locBtn && addrInput) {
+        locBtn.addEventListener('click', () => {
+          addrInput.value = '2415 Mission St (20th St & 21st St)';
+          updateFormProgress();
+          showSnackbar('Filled address from current location');
+        });
+      }
+
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          showSnackbar('Complaint saved to queue');
+        });
+      }
+    })();
+  </script>
+
+  <!-- COMPONENT: snackbar-basic -->
+  <div
+    id="m3-snackbar"
+    hidden
+    data-component-id="snackbar-basic"
+    data-component-type="snackbar"
+    data-component-variant="basic"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-lg right-lg z-50 flex items-center justify-between gap-md min-h-[48px] max-w-md rounded bg-inverse-surface text-inverse-on-surface pl-lg pr-sm py-xs shadow-md"
+  >
+    <span id="m3-snackbar-text" data-design-text-token="body-sm" class="font-body text-body-sm text-inverse-on-surface">Action completed</span>
+    <button type="button" id="m3-snackbar-dismiss" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-inverse-on-surface/80 hover:text-inverse-on-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+</body>
+</html>

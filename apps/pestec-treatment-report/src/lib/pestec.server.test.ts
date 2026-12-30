@@ -1,10 +1,11 @@
 /// <reference types="bun-types/test" />
-import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 // Runs the real saving code against a pretend database and mailbox. Nothing leaves this file.
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
-let sent: Array<{ subject: string; html: string; idempotencyKey: string }> = [];
+let sent: Array<{ to: string[]; cc?: string[]; subject: string; html: string; idempotencyKey: string }> = [];
+let usersDown = false;
 let mailDown = false;
 let placesDown = false;
 
@@ -28,13 +29,17 @@ const table = (name: string) => {
     delete: async ({ id }: { id: string }) => { tables[name] = rows().filter(row => row.id !== id); },
   };
 };
-const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) });
+const zite = new Proxy({} as Row, { get: (_, name: string) => (name === 'auth' ? { findAllUsers: async ({ filters }: { filters: { id: string } }) => { if (usersDown) throw new Error('staff list is down'); return { records: tables.users?.filter(user => user.id === filters.id) ?? [] }; } } : table(name)) });
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 
 mock.module('zitejs/db', () => ({ zite }));
 mock.module('zitejs/start', () => ({ ZiteError }));
-mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } }));
-const { recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
+const fakeEmail = () => ({ Email: { send: async (email: (typeof sent)[number]) => { if (mailDown) throw new Error('mail is down'); sent.push(email); return { success: true }; } } });
+mock.module('zitejs/email', fakeEmail);
+// The shared sender is a staff app file, so in tests its 'zitejs/email' is the staff app's copy.
+mock.module('../../../rat-complaint-reports/.zite/integrations/email', fakeEmail);
+const { signPestecLink } = await import('../../../rat-complaint-reports/src/lib/pestec-link.server');
+const { checkLink, listRequestSpots, loadRequestLocation, loadSentVisits, recordLinkOpened, recordPestecVisit, toPublicRequest, updatePestecTreatmentVisit } = await import('./pestec.server');
 const { emptyLocation } = await import('./pestec-form');
 
 type Request = Parameters<typeof recordPestecVisit>[0]['request'];
@@ -54,7 +59,32 @@ beforeEach(() => {
   sent = [];
   mailDown = false;
   placesDown = false;
+  usersDown = false;
   tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', locationOfSewer: '50 Request St', zipCode: '94110', createdAt: '2026-12-10T18:00:00Z', sentToPestecAt: '2026-12-22T18:00:00Z', complaint: ['c1'] }] };
+});
+
+describe('the link in a test email', () => {
+  const saved = { ...process.env };
+  afterEach(() => { process.env = { ...saved } as typeof process.env; });
+  const check = async (fields: Row, recipient: string) => {
+    const secret = 'x'.repeat(32);
+    Object.assign(process.env, { ZITE_PESTEC_LINK_SECRET: secret, ZITE_MAILTRAP_API_KEY: '' });
+    Object.assign(tables.sewerBaitingRequests![0]!, fields);
+    tables.emailRecipients = [{ recipientType: 'Pestec', email: recipient }];
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const result = await checkLink({ requestId: 'r1', v: 1, exp, sig: await signPestecLink(secret, 'r1', 1, exp) });
+    return result.ok ? 'ok' : result.reason;
+  };
+  const testOnly = { sentToPestecAt: null, demoSentAt: '2026-12-20T18:00:00Z' };
+  it('works only while emails are tests', async () => {
+    expect(await check(testOnly, 'tester@sfdph.org')).toBe('ok');
+    expect(await check(testOnly, 'crew@pestecipm.com')).toBe('expired');
+  });
+  it('is no reason to refuse a request Pestec was really sent', async () => {
+    expect(await check({ demoSentAt: '2026-12-20T18:00:00Z' }, 'crew@pestecipm.com')).toBe('ok');
+    // Emailed, but the app could not save that.
+    expect(await check({ sentToPestecAt: null, demoSentAt: null }, 'crew@pestecipm.com')).toBe('ok');
+  });
 });
 
 describe('a correction to a sent visit', () => {
@@ -210,10 +240,140 @@ describe('rules checked on the server', () => {
     expect(subjects()).toHaveLength(1);
   });
 
+  it('gives Pestec their sent visits without DPH\'s review of them', async () => {
+    await send(report());
+    Object.assign(visits()[0]!, { reviewStatus: 'Needs follow-up', reviewedBy: ['u1'], reviewedAt: '2026-12-21T00:00:00Z', mosquitoAlertSentAt: '2026-12-21T01:00:00Z' });
+    const [shown] = await loadSentVisits('r1');
+    expect(shown).toMatchObject({ pestecTechnician: 'Test Tech', submissionKey: 'key-1', locations: [{ location: '100 Main St' }] });
+    expect(Object.keys(shown!).sort()).toEqual(['dateResponded', 'id', 'lastEditedAt', 'locations', 'overallNotes', 'pestecTechnician', 'photos', 'submissionKey', 'submittedAt', 'visitType']);
+  });
+
   it('tells Pestec a request is closed, without the reason', () => {
     Object.assign(tables.sewerBaitingRequests![0]!, { pestecStatus: 'Closed', closeReason: 'Private reason' });
     const shown = toPublicRequest(request());
     expect(shown.closed).toBe(true);
     expect(JSON.stringify(shown)).not.toContain('Private reason');
+  });
+});
+
+describe('a second request for the same place', () => {
+  const repeat = (extra: Row) => {
+    tables.sewerBaitingRequests = [{ id: 'r1', sentToPestecAt: '2026-12-01T18:00:00Z' }, { id: 'r2', createdAt: '2026-12-20T18:00:00Z', activityArea: ['a1'], ...extra }];
+    tables.activityAreas = [{ id: 'a1', treatmentPoint: 'Catch basin', pestsObserved: ['Rats'], signsObserved: [], location: '100 Main St', dateObserved: '2026-11-30', sewerBaitingRequests: ['r1', 'r2'] }];
+    return tables.sewerBaitingRequests[1] as unknown as Request;
+  };
+  it('gives a repeat request a card for the same pin', async () => {
+    expect((await listRequestSpots(repeat({ previousRequestId: 'r1' })))[0]!.sentBefore).toBe(false);
+    expect((await listRequestSpots(repeat({ previousRequestId: null })))[0]!.sentBefore).toBe(true);
+    // Sent again after this request was made. The link still shows it first went on December 1.
+    const resent = repeat({ previousRequestId: null });
+    Object.assign(tables.sewerBaitingRequests![0]!, { sentToPestecAt: '2026-12-24T18:00:00Z', pestecLinkExpiresAt: '2027-03-31T18:00:00Z' });
+    expect((await listRequestSpots(resent))[0]!.sentBefore).toBe(true);
+  });
+  it('shows what is different, and never the message or the close reason', () => {
+    const shown = toPublicRequest(repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed', additionalInformation: 'STAFF NOTE', closeReason: 'CLOSE REASON' }));
+    expect(shown.whatsDifferent).toBe('Other: Tree removed');
+    expect(JSON.stringify(shown)).not.toMatch(/STAFF NOTE|CLOSE REASON/);
+  });
+});
+
+describe('the linked addresses Pestec sees', () => {
+  it('leaves out archived and merged locations', async () => {
+    tables.locations = [
+      { id: 'l1', locationId: 'L-1', nearbyLocations: ['l2', 'l3', 'l4'] }, { id: 'l2', address: '2 Main St' },
+      { id: 'l3', address: '3 Main St', archived: true }, { id: 'l4', address: '4 Main St', mergedIntoId: 'l2' },
+    ];
+    expect((await loadRequestLocation({ locationRecord: ['l1'] } as unknown as Request)).nearbyAddresses).toEqual(['2 Main St']);
+  });
+});
+
+describe('the note on each complaint', () => {
+  const notes = () => (tables.complaintNotes ?? []).map(note => [note.complaint, note.submissionKey]);
+  beforeEach(() => {
+    tables.complaints = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3', archived: true }];
+    tables.sewerBaitingRequests![0]!.complaint = ['c1', 'c2', 'c3'];
+  });
+  it('goes on every complaint on the request that is not archived', async () => {
+    await send(report());
+    expect(notes()).toEqual([[['c1'], 'pestec-key-1'], [['c2'], 'pestec-key-1-c2']]);
+    // A retry adds nothing.
+    await send(report());
+    expect(notes()).toHaveLength(2);
+    await correct(report({ pestecTechnician: 'Other Tech' }));
+    expect(notes()).toHaveLength(4);
+  });
+  it('is not repeated when an older report is sent again', async () => {
+    await send(report());
+    // Before every complaint got one, only the first did.
+    tables.complaintNotes = tables.complaintNotes!.slice(0, 1);
+    await send(report());
+    expect(notes()).toHaveLength(2);
+  });
+});
+
+describe('who gets a copy of the report', () => {
+  const summary = () => sent[0]!;
+  beforeEach(() => {
+    const pin = (id: string, by: string, on: string[]) => ({ id, addedBy: [by], pestsObserved: ['Rats'], signsObserved: [], sewerBaitingRequests: on });
+    tables.users = ['boss', 'tech', 'earlier'].map(id => ({ id, email: `${id}@SFDPH.org` }));
+    tables.emailRecipients = [{ recipientType: 'Pestec replies', email: 'replies@sfdph.org' }];
+    tables.activityAreas = [pin('a1', 'tech', ['r1']), pin('a2', 'tech', ['r1']), pin('a3', 'earlier', ['r0', 'r1'])];
+    Object.assign(tables.sewerBaitingRequests![0]!, { requestedBy: ['boss'], activityArea: ['a1', 'a2', 'a3'] });
+    tables.sewerBaitingRequests!.push({ id: 'r0', sentToPestecAt: '2026-12-01T18:00:00Z' });
+  });
+  it('copies the sender and each technician once', async () => {
+    await send(report());
+    expect(summary().cc?.sort()).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+  });
+  it('leaves out anyone the report already goes to', async () => {
+    tables.emailRecipients![0]!.email = 'tech@sfdph.org';
+    await send(report());
+    expect(summary().cc).toEqual(['boss@sfdph.org']);
+  });
+  it('still sends the report when staff cannot be looked up', async () => {
+    usersDown = true;
+    await send(report());
+    expect(summary().to).toEqual(['replies@sfdph.org']);
+    expect(summary().cc).toBeUndefined();
+  });
+});
+
+describe('the staff who are told', () => {
+  beforeEach(() => {
+    tables.users = [{ id: 'boss', email: 'Boss@sfdph.org' }];
+    tables.emailRecipients = [
+      { recipientType: 'Pestec replies', email: 'replies@sfdph.org' }, { recipientType: 'Mosquito alerts', email: 'bugs@sfdph.org' },
+      { recipientType: 'Technician emails', email: 'Tech@sfdph.org' }, { recipientType: 'Technician emails', email: 'boss@sfdph.org' },
+    ];
+    Object.assign(tables.sewerBaitingRequests![0]!, { requestedBy: ['boss'] });
+  });
+  it('tells the supervisor and the technician list once, when Pestec confirms receipt', async () => {
+    await recordLinkOpened(request(), false);
+    expect(sent).toHaveLength(0);
+    expect(await recordLinkOpened(request(), true)).toEqual({ acknowledged: true });
+    await recordLinkOpened(request(), true);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.to).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+    expect(sent[0]!.subject).toBe('Pestec confirmed receipt - 50 Request St, 94110');
+    for (const part of ['SBR-1', 'https://4zm1c9duzo.zite.so/baiting-requests/r1', 'Jan 5, 2027']) expect(sent[0]!.html).toContain(part);
+    expect(sent[0]!.html).not.toContain('confirm=1');
+  });
+  it('confirms receipt even when the email fails', async () => {
+    mailDown = true;
+    expect(await recordLinkOpened(request(), true)).toEqual({ acknowledged: true });
+    expect(tables.sewerBaitingRequests![0]!.acknowledgedAt).toBeTruthy();
+  });
+  it('keeps a confirmed test request away from the technician list', async () => {
+    tables.sewerBaitingRequests![0]!.sentToPestecAt = null;
+    await recordLinkOpened(request(), true);
+    expect(sent[0]!.to).toEqual(['boss@sfdph.org']);
+    expect(sent[0]!.subject).toStartWith('[Test] ');
+  });
+  it('copies the technician list on Pestec’s report, and tells everyone about mosquitoes', async () => {
+    await send(report({}, place(larvae)));
+    const mosquito = sent.find(email => email.subject.startsWith('Mosquito'))!;
+    const summary = sent.find(email => email.subject.startsWith('Pestec'))!;
+    expect(summary.cc?.sort()).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
+    expect([...mosquito.to].sort()).toEqual(['boss@sfdph.org', 'bugs@sfdph.org', 'tech@sfdph.org']);
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crosshair, Loader2, Upload, X } from 'lucide-react';
+import { Crosshair, X } from 'lucide-react';
+import { FilterChip } from '@project/components/ui/filter-chip';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -8,16 +9,23 @@ import { useUpload } from 'zitejs/upload';
 import { toast } from 'sonner';
 import { lookupCrossStreet } from '../lib/location.functions';
 import { saveActivityArea } from '../lib/case-file.functions';
+import { afterSignChange, missingEditedSigns } from '../lib/activity-groups';
+import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from '../lib/baiting-logic';
 import {
   ACTIVITY_SIGNS,
-  LOCATION_TYPES,
+  ACTIVITY_LOCATION_TYPES,
+  activityLocationType,
+  type ActivityLocationType,
   type ActivitySign,
 } from '../lib/case-file-logic';
 import { highestSignLevel, signsMissingLevel, type SignLevelMap } from '../lib/sign-levels';
 import type { ActivityView, AttachmentRef, ComplaintSummary } from '../lib/reports.types';
 import { LocationPicker } from './LocationPicker';
 import { SignLevelList } from './SignLevelList';
-import { Field, fieldInputClass, fieldTextareaClass } from './field-controls';
+import { Field, FieldError, fieldInputClass, fieldTextareaClass, focusProblem } from './field-controls';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
+import { FileButton } from '@project/components/ui/file-button';
 
 type LocationMode = 'complaint' | 'address' | 'intersection';
 
@@ -39,7 +47,7 @@ export function ActivityAreaDialog({
   const [mode, setMode] = useState<LocationMode>('complaint');
   const [location, setLocation] = useState('');
   const [crossStreet, setCrossStreet] = useState('');
-  const [locationType, setLocationType] = useState<(typeof LOCATION_TYPES)[number]>('Residential');
+  const [locationType, setLocationType] = useState<ActivityLocationType>('Residential');
   const [zipCode, setZipCode] = useState('');
   const [latitude, setLatitude] = useState<number | undefined>(undefined);
   const [longitude, setLongitude] = useState<number | undefined>(undefined);
@@ -50,6 +58,14 @@ export function ActivityAreaDialog({
   const [details, setDetails] = useState('');
   const [photos, setPhotos] = useState<AttachmentRef[]>([]);
   const [error, setError] = useState('');
+  /** Which answer needs fixing, and why. The message goes under that question. */
+  const [problem, setProblem] = useState<{ field: 'location' | 'pin' | 'signs'; message: string } | null>(null);
+  const problemAt = (field: 'location' | 'pin' | 'signs') => (problem?.field === field ? problem.message : undefined);
+  const clearProblem = (field: 'location' | 'pin' | 'signs') => setProblem(current => (current?.field === field ? null : current));
+  useEffect(() => {
+    if (problem?.field === 'location') document.getElementById('area-location')?.focus();
+    else if (problem) focusProblem(document.getElementById(problem.field === 'pin' ? 'area-pin' : 'area-signs'));
+  }, [problem]);
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
 
@@ -65,10 +81,7 @@ export function ActivityAreaDialog({
       setMode(matchesComplaint ? 'complaint' : /[&/@]|\bat\b/i.test(area.location) ? 'intersection' : 'address');
       setLocation(area.location || complaint.address);
       setCrossStreet(area.crossStreet || '');
-      const validType = (LOCATION_TYPES as readonly string[]).includes(area.locationType)
-        ? (area.locationType as (typeof LOCATION_TYPES)[number])
-        : 'Residential';
-      setLocationType(validType);
+      setLocationType(activityLocationType(area.locationType) ?? 'Residential');
       setZipCode(area.zipCode || complaint.zipCode || '');
       setLatitude(area.latitude ?? complaint.latitude ?? undefined);
       setLongitude(area.longitude ?? complaint.longitude ?? undefined);
@@ -83,10 +96,7 @@ export function ActivityAreaDialog({
       setMode('complaint');
       setLocation(complaint.address || '');
       setCrossStreet(complaint.crossStreet || '');
-      const validType = (LOCATION_TYPES as readonly string[]).includes(complaint.locationType)
-        ? (complaint.locationType as (typeof LOCATION_TYPES)[number])
-        : 'Residential';
-      setLocationType(validType);
+      setLocationType(activityLocationType(complaint.locationType) ?? 'Residential');
       setZipCode(complaint.zipCode || '');
       setLatitude(complaint.latitude ?? undefined);
       setLongitude(complaint.longitude ?? undefined);
@@ -122,6 +132,7 @@ export function ActivityAreaDialog({
         const lng = Number(pos.coords.longitude.toFixed(6));
         setLatitude(lat);
         setLongitude(lng);
+        clearProblem('pin');
         setLocating(false);
         const seq = ++crossLookupSeq.current;
         void lookupCrossStreet({ data: { latitude: lat, longitude: lng } })
@@ -161,29 +172,38 @@ export function ActivityAreaDialog({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
+    setProblem(null);
 
     if (!location.trim()) {
-      setError('Enter the location for this activity.');
+      setProblem({ field: 'location', message: 'Enter the location for this activity.' });
       return;
     }
     if (latitude === undefined || longitude === undefined) {
-      setError('Drop a pin on the map or tap Use my location so GPS coordinates are saved.');
+      setProblem({ field: 'pin', message: 'Drop a pin on the map or tap Use my location so GPS coordinates are saved.' });
+      return;
+    }
+    const otherActivity = area.otherPestsOnly || area.pestDetails.length > 0 ? MOSQUITO_LARVAE_CATCH_BASIN_TAG : '';
+    const after = afterSignChange({ pests: area.pests, signs: area.signsObserved, otherActivity, treatmentPoint: area.treatmentPoint }, signsObserved);
+    if (missingEditedSigns({ noActivityObserved: area.noActivityObserved, groupKey: 'edit', pests: area.pests, signs: area.signsObserved, otherActivity }, { pests: after.pests, signs: signsObserved })) {
+      setShowMissing(false);
+      setProblem({ field: 'signs', message: 'Choose at least one sign.' });
       return;
     }
     const activityLevel = highestSignLevel(signsObserved, signLevels);
     const missing = signsMissingLevel(signsObserved, signLevels);
     if (missing.length) {
       setShowMissing(true);
-      setError(`Choose Low, Moderate or High for: ${missing.join(', ')}.`);
+      setProblem({ field: 'signs', message: `Choose Low, Moderate or High for: ${missing.join(', ')}.` });
       return;
     }
 
     setSaving(true);
     try {
-      await saveActivityArea({
+      const { movedTo } = await saveActivityArea({
         data: {
           complaintId: complaint.id,
           areaId: area.id,
+          seen: area.editCount,
           location: location.trim(),
           crossStreet: crossStreet.trim(),
           locationType,
@@ -198,7 +218,10 @@ export function ActivityAreaDialog({
           photos: photos.map(p => ({ url: p.url, filename: p.filename || 'photo.jpg' })),
         },
       });
-      toast.success('Activity updated.');
+      if (!movedTo) toast.success('Activity updated.');
+      else if (movedTo.stayed) toast.warning(`Activity updated, but it’s still under ${movedTo.address || 'its old location'}. You can move it on that location’s page.`);
+      else if (movedTo.address) toast.success(`Activity updated and moved to ${movedTo.address}.`);
+      else toast.warning('Activity updated. It no longer matches its old location, so a supervisor has to choose the new one.');
       await onSaved();
       onOpenChange(false);
     } catch (err) {
@@ -210,7 +233,7 @@ export function ActivityAreaDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+      <DialogContent form className="max-h-[90dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit activity</DialogTitle>
           <DialogDescription>
@@ -219,58 +242,39 @@ export function ActivityAreaDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
           <div className="space-y-1.5">
-            <span className="text-sm font-semibold">Location mode</span>
-            <div className="grid grid-cols-3 gap-2">
+            <span id="area-mode" className="text-sm font-semibold">Location mode</span>
+            <div role="group" aria-labelledby="area-mode" className="flex flex-wrap gap-2">
               {([
                 ['complaint', 'Complaint address'],
                 ['address', 'Street address'],
                 ['intersection', 'Intersection'],
               ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => applyMode(key)}
-                  aria-pressed={mode === key}
-                  className={`min-h-11 rounded-md border px-3 text-xs font-semibold transition sm:text-sm ${
-                    mode === key
-                      ? 'border-primary bg-secondary text-primary'
-                      : 'border-input bg-background text-foreground hover:bg-muted/60'
-                  }`}
-                >
-                  {label}
-                </button>
+                <FilterChip key={key} on={mode === key} onClick={() => applyMode(key)}>{label}</FilterChip>
               ))}
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Location" htmlFor="area-location">
+            <Field label="Location" htmlFor="area-location" error={problemAt('location')}>
               <Input
                 id="area-location"
                 className={fieldInputClass}
                 value={location}
-                onChange={e => setLocation(e.target.value)}
+                onChange={e => { setLocation(e.target.value); clearProblem('location'); }}
                 placeholder={mode === 'intersection' ? 'e.g. Market St & 2nd St' : 'Street address or spot'}
               />
             </Field>
             <Field label="Location type" htmlFor="area-location-type">
-              <select
+              <NativeSelect
                 id="area-location-type"
                 value={locationType}
-                onChange={e => setLocationType(e.target.value as (typeof LOCATION_TYPES)[number])}
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+                onChange={e => setLocationType(e.target.value as ActivityLocationType)}
               >
-                {LOCATION_TYPES.map(opt => (
+                {ACTIVITY_LOCATION_TYPES.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
 
@@ -295,11 +299,11 @@ export function ActivityAreaDialog({
             </Field>
           </div>
 
-          <div className="space-y-2">
+          <div id="area-pin" role="group" aria-label="GPS pin" aria-describedby={problemAt('pin') ? 'area-pin-error' : undefined} className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold">GPS pin (required)</span>
               <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={locateMe} disabled={locating}>
-                {locating ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+                {locating ? <Spinner /> : <Crosshair className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
                 Use my location
               </Button>
             </div>
@@ -308,6 +312,7 @@ export function ActivityAreaDialog({
               onChange={point => {
                 setLatitude(point.latitude);
                 setLongitude(point.longitude);
+                clearProblem('pin');
                 if (point.address && mode !== 'complaint') setLocation(point.address);
                 if (point.zipCode) setZipCode(point.zipCode);
                 const seq = ++crossLookupSeq.current;
@@ -318,6 +323,7 @@ export function ActivityAreaDialog({
                   .catch(() => {});
               }}
             />
+            {problemAt('pin') && <FieldError id="area-pin-error">{problemAt('pin')}</FieldError>}
             {latitude !== undefined && longitude !== undefined && (
               <p className="font-mono text-xs text-muted-foreground">
                 Saved GPS: {latitude.toFixed(6)}, {longitude.toFixed(6)}
@@ -325,7 +331,7 @@ export function ActivityAreaDialog({
             )}
           </div>
 
-          <div className="space-y-2">
+          <div id="area-signs" role="group" aria-label="Signs observed" aria-describedby={problemAt('signs') && !showMissing ? 'area-signs-error' : undefined} className="space-y-2">
             <span className="text-sm font-semibold">Signs observed (required)</span>
             <p className="text-xs text-muted-foreground">Tap a sign to add it, then choose its level. Add as many as you saw.</p>
             <SignLevelList
@@ -335,9 +341,12 @@ export function ActivityAreaDialog({
               onChange={(signs, levels) => {
                 setSignsObserved(signs);
                 setSignLevels(levels);
+                clearProblem('signs');
               }}
               showMissing={showMissing}
             />
+            {/* A sign with no level says so itself. */}
+            {problemAt('signs') && !showMissing && <FieldError id="area-signs-error">{problemAt('signs')}</FieldError>}
           </div>
 
           <Field label="Where exactly? (optional)" htmlFor="area-spot" hint="Pestec sees this. Example: NW corner, in front of the bus stop.">
@@ -363,18 +372,7 @@ export function ActivityAreaDialog({
                   Avoid photos showing complainant names, unit numbers, or private info.
                 </p>
               </div>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted">
-                {isUploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-                {isUploading ? 'Uploading...' : 'Add photos'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  disabled={isUploading || photos.length >= MAX_PHOTOS}
-                  onChange={e => void handlePhotoUpload(e.target.files)}
-                  className="sr-only"
-                />
-              </label>
+              <FileButton accept="image/*" multiple busy={isUploading} disabled={photos.length >= MAX_PHOTOS} onFiles={picked => void handlePhotoUpload(picked)}>{isUploading ? 'Uploading…' : 'Add photos'}</FileButton>
             </div>
             {photos.length > 0 && (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -385,9 +383,9 @@ export function ActivityAreaDialog({
                       type="button"
                       aria-label={`Remove photo ${photo.filename || idx + 1}`}
                       onClick={() => setPhotos(prev => prev.filter((_, i) => i !== idx))}
-                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm"
+                      className="absolute right-0 top-0 grid h-11 w-11 place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="grid h-7 w-7 place-items-center rounded-full border bg-background shadow-sm"><X className="h-4 w-4" aria-hidden="true" /></span>
                     </button>
                   </div>
                 ))}
@@ -395,12 +393,13 @@ export function ActivityAreaDialog({
             )}
           </div>
 
-          <DialogFooter className="gap-2 pt-2">
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)} disabled={saving}>
+          {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" className="min-h-11" disabled={saving || isUploading}>
-              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {saving && <Spinner />}
               Save changes
             </Button>
           </DialogFooter>

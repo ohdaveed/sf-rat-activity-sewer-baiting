@@ -1,16 +1,19 @@
 import { z } from 'zod';
+import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from './db.server';
 import { loadVisibleComplaint, requireSupervisor } from './access.server';
 import { loadReviewSpots } from './activity-spots.server';
 import { submissionKeySchema } from './offline-sync.server';
 import { toNoteView } from './reports.server';
+import { requestAgainSchema } from './request-again';
+import { requestAgain } from './request-again.server';
 import { setCovered } from './request-support.server';
 import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
-import { sendSourceRequest } from './source-request.server';
+import { requestsHere, sendSourceRequest } from './source-request.server';
 
 /** The parts of a logged source the map doesn't carry. */
-export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, details and linked complaints for one activity a supervisor wants treated (supervisors only)' })
+export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, details, linked complaints and earlier requests for one activity a supervisor wants treated (supervisors only)' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');
@@ -22,7 +25,15 @@ export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photo
       harborageSitesObserved: spot.harborageSitesObserved,
       treeWellsWithActivity: spot.treeWellsWithActivity,
       catchBasinsWithActivity: spot.catchBasinsWithActivity,
+      requests: await requestsHere({ locationRecordId: spot.locationRecordId }),
     } : null;
+  });
+
+export const getRequestsAtPoint = signedInFn({ method: 'GET', description: 'Baiting requests not sent or not finished at a point a supervisor placed on the map (supervisors only)' })
+  .validator(z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }))
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'send baiting requests');
+    return requestsHere(data);
   });
 
 export const listNotesForComplaints = signedInFn({ method: 'GET', description: 'Staff notes on up to 20 complaints (supervisors only). These never go to Pestec.' })
@@ -62,9 +73,16 @@ export const sendSourceBaitingRequest = signedInFn({ method: 'POST', description
     supportingIds: z.array(z.string().min(1)).max(MAX_SUPPORTING, `Choose up to ${MAX_SUPPORTING} supporting activities.`),
     confirmOpen: z.boolean(),
     additionalInformation: z.string().max(5000).optional(),
-    photoUrls: z.array(z.string().url()).max(3, 'Choose up to 3 photos.'),
+    photoUrls: z.array(z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD)).max(3, 'Choose up to 3 photos.'),
   }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'send baiting requests');
     return sendSourceRequest(data, context.user);
+  });
+
+export const sendRequestAgain = signedInFn({ method: 'POST', description: 'Makes a second baiting request for locations Pestec did not bait and emails it to Pestec (supervisors only)' })
+  .validator(requestAgainSchema)
+  .handler(async ({ data, context }) => {
+    await requireSupervisor(context.user, 'ask Pestec again');
+    return requestAgain(data, context.user);
   });

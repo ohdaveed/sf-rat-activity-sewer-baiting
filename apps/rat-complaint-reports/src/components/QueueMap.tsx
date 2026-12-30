@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { LocateFixed, Navigation } from 'lucide-react';
+import { Loading } from '@project/components/ui/loading';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -11,16 +12,23 @@ import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl, MAP_COLORS, PIN_SVG_PATHS } from '../lib/map-pins';
 import { groupBySpot, milesBetween, milesLabel, nearestFirst, type Place, type QueueMapComplaint } from '../lib/queue-map';
 import { listQueueMap } from '../lib/queue-map.functions';
-import { complaintStatusClass, complaintStatusLabel } from '../lib/status';
+import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
-const ME_COLOR = '#1A73E8';
+const ME_COLOR = MAP_COLORS.me;
 /** Smaller moves are ignored, so the list doesn't reorder under someone's finger. */
 const MOVED_MILES = 0.02;
 /** Farther away than this, the map stays on the complaints. */
 const NEARBY_MILES = 30;
 
-type Filters = NonNullable<Parameters<typeof listQueueMap>[0]>['data'];
+export type QueueMapFilters = NonNullable<Parameters<typeof listQueueMap>[0]>['data'];
+
+/** The page's loader and the map share this, so the loader's answer is the one the map uses. */
+export const queueMapQuery = (filters: QueueMapFilters) => queryOptions({
+  queryKey: ['complaints', 'map', filters],
+  queryFn: () => listQueueMap({ data: filters }),
+  staleTime: 30_000,
+});
 
 /** Follows the device while the map is open. The location stays on the device. */
 function useMyLocation() {
@@ -49,14 +57,14 @@ function useMyLocation() {
 }
 
 /** The queue as a map: every complaint that matches the filters, where the technician is, and directions to each one. */
-export function QueueMap({ filters }: { filters: Filters }) {
-  const query = useQuery({ queryKey: ['complaints', 'map', filters], queryFn: () => listQueueMap({ data: filters }) });
+export function QueueMap({ filters }: { filters: QueueMapFilters }) {
+  const query = useQuery(queueMapQuery(filters));
   const { me, problem, retry } = useMyLocation();
   const [selected, setSelected] = useState<string[]>([]);
   const complaints = query.data?.complaints;
   const rows = useMemo(() => nearestFirst(complaints ?? [], me), [complaints, me]);
 
-  if (query.isPending) return <div className="p-4 sm:p-5"><Skeleton className="h-80 w-full" /></div>;
+  if (query.isPending) return <Loading label="Loading the map" className="p-lg"><Skeleton className="h-80" /></Loading>;
   if (query.isError) {
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
@@ -92,7 +100,7 @@ function ComplaintRow({ row }: { row: QueueMapComplaint & { miles: number | null
       <div className="min-w-0 flex-1 basis-52">
         <Link to="/complaints/$id" params={{ id: row.id }} className="inline-flex min-h-11 items-center break-words font-semibold text-link underline underline-offset-4">{row.address || row.complaintId}</Link>
         <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <Badge className={complaintStatusClass(row.status, row.archived)}>{complaintStatusLabel(row.status)}</Badge>
+          <Badge tone={complaintStatusTone(row.status, row.archived)}>{complaintStatusLabel(row.status)}</Badge>
           {[row.miles === null ? '' : milesLabel(row.miles), row.address && row.complaintId, row.crossStreet && `Near ${row.crossStreet}`, row.dateReceived && `Received ${formatDay(row.dateReceived)}`].filter(Boolean).join(' · ')}
         </div>
       </div>

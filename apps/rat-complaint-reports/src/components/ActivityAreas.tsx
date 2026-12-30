@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { History, MapPin, Target } from 'lucide-react';
+import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Button } from '@project/components/ui/button';
+import { FilterSelect } from './FilterSelect';
 import { MAP_COLORS } from '../lib/map-pins';
 import {
   AREA_MEASURES,
-  AREA_MEASURE_LABELS,
   MAP_VIEWS,
   MIN_STABLE_RECORDS,
   NEIGHBORHOODS,
+  areaMeasureLabels,
   breakLabels,
   cellBreaks,
   cellCorners,
@@ -18,10 +20,13 @@ import {
   rateBreaks,
   rateClass,
   type AreaMeasure,
+  type AreaMeasureLabels,
   type AreaSummary,
   type MapView,
 } from '../lib/map-areas';
 import type { MapRange } from '../lib/activity-map.types';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
+import { Checkbox } from '@project/components/ui/checkbox';
 
 /** Light to dark for more records. One hue, so it reads the same with any color vision. */
 export const AREA_RAMP = ['#FBE3D6', '#F4B79A', '#E3825F', '#C55236', '#7F2A18'] as const;
@@ -41,24 +46,10 @@ const VIEW_LABELS: Record<MapView, string> = { grid: 'Grid', neighborhoods: 'Nei
 
 export function ViewPicker({ value, onChange }: { value: MapView; onChange: (view: MapView) => void }) {
   return (
-    <div role="group" aria-label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] rounded-lg border bg-card p-1 panel-shadow sm:grid-cols-3">
-      {MAP_VIEWS.map(option => {
-        const active = option === value;
-        return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(option)}
-            className={`min-h-11 cursor-pointer rounded-md px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${
-              active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
-            }`}
-          >
-            {VIEW_LABELS[option]}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedButtons
+      label="Show as" className="grid shrink-0 grid-cols-[1fr_auto_1fr] sm:grid-cols-[auto_auto_auto]"
+      value={value} onChange={onChange} options={MAP_VIEWS.map(option => ({ value: option, label: VIEW_LABELS[option] }))}
+    />
   );
 }
 
@@ -74,33 +65,23 @@ export function AreaControls({
   compareNote: string;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-      <label htmlFor="map-area-count" className="block min-w-48 flex-1 sm:flex-none">
-        <span className="mb-1 block text-xs font-medium text-muted-foreground">Count</span>
-        <select
-          id="map-area-count"
-          value={state.measure}
-          onChange={event => onChange({ ...state, measure: event.target.value as AreaMeasure })}
-          className="h-11 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 sm:text-sm"
-        >
-          {AREA_MEASURES.map(measure => (
-            <option key={measure} value={measure}>{AREA_MEASURE_LABELS[measure].option}</option>
-          ))}
-        </select>
-      </label>
+    <div className="flex flex-wrap items-end gap-x-lg gap-y-sm">
+      <FilterSelect
+        id="map-area-count" label="Count" value={state.measure} className="min-w-48 flex-1 sm:flex-none"
+        onChange={measure => onChange({ ...state, measure: measure as AreaMeasure })}
+        options={AREA_MEASURES.map(measure => ({ value: measure, label: areaMeasureLabels(measure, '').option }))}
+      />
       <div>
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted-foreground">
-          <input
-            type="checkbox"
+        <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted-foreground">
+          <Checkbox
             checked={state.compare && !compareNote}
             disabled={Boolean(compareNote)}
-            onChange={event => onChange({ ...state, compare: event.target.checked })}
+            onCheckedChange={next => onChange({ ...state, compare: next === true })}
             aria-describedby={compareNote ? 'map-compare-note' : undefined}
-            className="h-5 w-5 cursor-pointer accent-primary disabled:cursor-not-allowed"
           />
           Compare with the period before
         </label>
-        {compareNote && <p id="map-compare-note" className="text-xs text-muted-foreground">{compareNote}</p>}
+        {compareNote && <p id="map-compare-note" className="font-label text-label-sm text-muted-foreground">{compareNote}</p>}
       </div>
     </div>
   );
@@ -193,20 +174,19 @@ function Chip({ color, label, pattern = false }: { color: string; label: string;
 
 export function AreaLegend({
   view,
-  measure,
+  labels: { plural },
   range,
   compare,
   rateLimits,
   period,
 }: {
   view: MapView;
-  measure: AreaMeasure;
+  labels: AreaMeasureLabels;
   range: MapRange;
   compare: boolean;
   rateLimits: number[];
   period: AreaPeriod;
 }) {
-  const { plural } = AREA_MEASURE_LABELS[measure];
   if (compare) {
     return (
       <>
@@ -217,13 +197,13 @@ export function AreaLegend({
     );
   }
   if (view === 'neighborhoods') {
-    const labels = rateLimits.length
+    const steps = rateLimits.length
       ? rateLimits.map((limit, i) => (i === 0 ? `Up to ${fmtRate(limit)}` : `${fmtRate(rateLimits[i - 1])}–${fmtRate(limit)}`)).concat(`Over ${fmtRate(rateLimits[rateLimits.length - 1])}`)
       : [];
     return (
       <>
         <span className="font-medium text-foreground">{`${cap(plural)} per square mile, ${period.now}:`}</span>
-        {labels.map((label, i) => <Chip key={label} color={AREA_RAMP[i]} label={label} />)}
+        {steps.map((label, i) => <Chip key={label} color={AREA_RAMP[i]} label={label} />)}
         <Chip color={TOO_FEW} label={`Fewer than ${MIN_STABLE_RECORDS}: too few to rate`} />
       </>
     );
@@ -246,7 +226,7 @@ function changeText(summary: AreaSummary): string {
 /** Numbers for the picked area, or a hint when nothing is picked. */
 export function AreaPanel({
   view,
-  measure,
+  labels,
   compare,
   period,
   area,
@@ -256,7 +236,7 @@ export function AreaPanel({
   onClose,
 }: {
   view: MapView;
-  measure: AreaMeasure;
+  labels: AreaMeasureLabels;
   compare: boolean;
   period: AreaPeriod;
   area: AreaShape | null;
@@ -265,18 +245,17 @@ export function AreaPanel({
   onShowPins: (area: AreaShape) => void;
   onClose: () => void;
 }) {
-  const labels = AREA_MEASURE_LABELS[measure];
   const unit = view === 'grid' ? 'cell' : 'neighborhood';
   if (!area) {
     return (
-      <section aria-labelledby="area-panel-heading" className="rounded-lg border bg-card p-4 panel-shadow">
-        <h2 id="area-panel-heading" className="text-base font-semibold">Citywide, {period.now}</h2>
-        <p className="mt-2 text-3xl font-semibold tracking-tight">{totals.now.toLocaleString()}</p>
-        <p className="text-sm text-muted-foreground">
+      <section aria-labelledby="area-panel-heading" className="rounded-lg border bg-surface p-lg panel-shadow">
+        <h2 id="area-panel-heading" className="font-headline text-headline-sm">Citywide, {period.now}</h2>
+        <p className="mt-sm font-headline text-headline-lg tabular-nums">{totals.now.toLocaleString()}</p>
+        <p className="font-body text-body-sm tabular-nums text-muted-foreground">
           {totals.now === 1 ? labels.one : labels.plural} in {totals.areas.toLocaleString()} {totals.areas === 1 ? unit : `${unit}s`}
           {compare && ` · ${totals.before.toLocaleString()} in ${period.before}`}
         </p>
-        <p className="mt-3 text-sm text-muted-foreground">Tap a {unit} on the map, or a row in the table below, to see its numbers.</p>
+        <p className="mt-md font-body text-body-sm text-muted-foreground">Tap a {unit} on the map, or a row in the table below, to see its numbers.</p>
       </section>
     );
   }
@@ -284,46 +263,46 @@ export function AreaPanel({
   const levelTotal = area.levels.Low + area.levels.Moderate + area.levels.High;
   const weekText = area.weeks.join(', ');
   return (
-    <section aria-labelledby="area-panel-heading" className="rounded-lg border bg-card p-4 panel-shadow">
-      <div className="flex items-start justify-between gap-2">
+    <section aria-labelledby="area-panel-heading" className="rounded-lg border bg-surface p-lg panel-shadow">
+      <div className="flex items-start justify-between gap-sm">
         <div className="min-w-0">
-          <h2 id="area-panel-heading" tabIndex={-1} className="text-base font-semibold focus:outline-none">{area.name}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 id="area-panel-heading" tabIndex={-1} className="font-headline text-headline-sm focus:outline-none">{area.name}</h2>
+          <p className="font-label text-label-sm tabular-nums text-muted-foreground">
             {view === 'grid'
               ? `Grid cell, about 3 blocks across${area.neighborhood ? ` · ${area.neighborhood}` : ''}`
               : `Neighborhood · ${(area.squareMiles ?? 0).toFixed(2)} sq mi`}
           </p>
         </div>
-        <Button type="button" variant="ghost" className="h-11 shrink-0 px-3" onClick={onClose}>Close</Button>
+        <Button type="button" variant="ghost" className="min-h-tap shrink-0 px-md font-label text-label-md" onClick={onClose}>Close</Button>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+      <dl className="mt-md grid grid-cols-2 gap-md font-body text-body-sm">
         <div>
-          <dt className="text-xs text-muted-foreground">{cap(period.now)}</dt>
-          <dd className="text-2xl font-semibold tracking-tight">{area.now.toLocaleString()}</dd>
-          <dd className="text-xs text-muted-foreground">{area.now === 1 ? labels.one : labels.plural}</dd>
+          <dt className="font-label text-label-sm font-medium text-muted-foreground">{cap(period.now)}</dt>
+          <dd className="font-headline text-headline-md tabular-nums">{area.now.toLocaleString()}</dd>
+          <dd className="font-label text-label-sm text-muted-foreground">{area.now === 1 ? labels.one : labels.plural}</dd>
         </div>
         {compare ? (
           <div>
-            <dt className="text-xs text-muted-foreground">{cap(period.before)}</dt>
-            <dd className="text-2xl font-semibold tracking-tight">{area.before.toLocaleString()}</dd>
-            <dd className="text-xs text-muted-foreground">{changeText(area)}</dd>
+            <dt className="font-label text-label-sm font-medium text-muted-foreground">{cap(period.before)}</dt>
+            <dd className="font-headline text-headline-md tabular-nums">{area.before.toLocaleString()}</dd>
+            <dd className="font-label text-label-sm text-muted-foreground">{changeText(area)}</dd>
           </div>
         ) : view === 'neighborhoods' ? (
           <div>
-            <dt className="text-xs text-muted-foreground">Per square mile</dt>
-            <dd className="text-2xl font-semibold tracking-tight">{area.now >= MIN_STABLE_RECORDS ? fmtRate(area.rate ?? 0) : '—'}</dd>
-            <dd className="text-xs text-muted-foreground">{area.now >= MIN_STABLE_RECORDS ? 'rate' : `Too few to rate (under ${MIN_STABLE_RECORDS})`}</dd>
+            <dt className="font-label text-label-sm font-medium text-muted-foreground">Per square mile</dt>
+            <dd className="font-headline text-headline-md tabular-nums">{area.now >= MIN_STABLE_RECORDS ? fmtRate(area.rate ?? 0) : 'No rate'}</dd>
+            <dd className="font-label text-label-sm tabular-nums text-muted-foreground">{area.now >= MIN_STABLE_RECORDS ? 'rate' : `Too few to rate (under ${MIN_STABLE_RECORDS})`}</dd>
           </div>
         ) : null}
       </dl>
 
-      {measure !== 'complaints' && levelTotal > 0 && (
-        <div className="mt-4">
-          <h3 className="text-xs font-medium text-muted-foreground">Activity level</h3>
+      {levelTotal > 0 && (
+        <div className="mt-lg">
+          <h3 className="font-label text-label-lg font-semibold">Activity level</h3>
           <ul className="mt-1.5 space-y-1.5">
             {(['Low', 'Moderate', 'High'] as const).map(level => (
-              <li key={level} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-2 text-sm">
+              <li key={level} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-sm font-body text-body-sm">
                 <span>{level}</span>
                 <span className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                   <span
@@ -331,15 +310,15 @@ export function AreaPanel({
                     style={{ width: `${(area.levels[level] / levelTotal) * 100}%`, backgroundColor: MAP_COLORS[level.toLowerCase() as 'low' | 'moderate' | 'high'] }}
                   />
                 </span>
-                <span className="text-right font-mono text-xs">{area.levels[level]}</span>
+                <span className="text-right font-mono text-mono-sm tabular-nums">{area.levels[level]}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <div className="mt-4">
-        <h3 className="text-xs font-medium text-muted-foreground">Each week, last 12 weeks</h3>
+      <div className="mt-lg">
+        <h3 className="font-label text-label-lg font-semibold">Each week, last 12 weeks</h3>
         <svg viewBox="0 0 120 40" preserveAspectRatio="none" className="mt-1.5 h-12 w-full" role="img" aria-label={`${labels.plural} each week, oldest first: ${weekText}`}>
           {area.weeks.map((count, i) => {
             const height = count ? Math.max(3, (count / max) * 36) : 0;
@@ -354,20 +333,20 @@ export function AreaPanel({
           })}
           <line x1={0} x2={120} y1={39.5} y2={39.5} stroke="currentColor" strokeOpacity={0.25} />
         </svg>
-        <div className="flex justify-between text-[11px] text-muted-foreground"><span>12 weeks ago</span><span>This week</span></div>
+        <div className="flex justify-between font-label text-[11px] tabular-nums text-muted-foreground"><span>12 weeks ago</span><span>This week</span></div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={() => onShowPins(area)}>
+      <div className="mt-lg flex flex-wrap gap-sm">
+        <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => onShowPins(area)}>
           <MapPin className="h-4 w-4" aria-hidden="true" />Show pins here
         </Button>
         {view === 'grid' && (
-          <Button asChild variant="outline" className="h-11">
+          <Button asChild variant="outline" className="min-h-tap font-label text-label-md">
             <Link to="/map/history" search={{ lat: area.center.lat, lng: area.center.lng }}><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
           </Button>
         )}
         {view === 'grid' && isSupervisor && (
-          <Button asChild className="h-11">
+          <Button asChild className="min-h-tap font-label text-label-md">
             <Link to="/map/request" search={{ lat: area.center.lat, lng: area.center.lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
           </Button>
         )}
@@ -376,10 +355,19 @@ export function AreaPanel({
   );
 }
 
+/** A row's share of the largest value, in the row's color on the map and its key. The number beside it says the same. */
+function ValueBar({ value, max, color }: { value: number; max: number; color: string | null }) {
+  return (
+    <span className="block h-3 w-16 shrink-0 sm:w-32" aria-hidden="true">
+      <span className="block h-full min-w-2 rounded-r-sm border border-black/15" style={{ width: `${(value / max) * 100}%`, backgroundColor: color ?? 'transparent' }} />
+    </span>
+  );
+}
+
 /** The same numbers as the map, as a table, for keyboards, screen readers and anyone who'd rather read than look. */
 export function AreaTable({
   view,
-  measure,
+  labels,
   compare,
   period,
   shapes,
@@ -387,7 +375,7 @@ export function AreaTable({
   onSelect,
 }: {
   view: MapView;
-  measure: AreaMeasure;
+  labels: AreaMeasureLabels;
   compare: boolean;
   period: AreaPeriod;
   shapes: AreaShape[];
@@ -395,7 +383,6 @@ export function AreaTable({
   onSelect: (key: string) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const labels = AREA_MEASURE_LABELS[measure];
   const rows = useMemo(() => {
     const withRecords = shapes.filter(shape => shape.now > 0 || (compare && shape.before > 0));
     if (view === 'neighborhoods' && !compare) {
@@ -406,51 +393,73 @@ export function AreaTable({
   }, [shapes, view, compare]);
   const shown = showAll ? rows : rows.slice(0, 10);
   const unit = view === 'grid' ? 'cells' : 'neighborhoods';
+  // The bar goes beside the number the map colors: the count in a cell, the rate in a neighborhood. A change can be
+  // up or down, so comparing keeps the plain swatch.
+  const maxCount = Math.max(1, ...rows.map(row => row.now));
+  const rates = rows.filter(row => row.now >= MIN_STABLE_RECORDS).map(row => row.rate ?? 0);
+  const maxRate = Math.max(...rates, 0) || 1;
 
   return (
-    <section aria-labelledby="area-table-heading" className="rounded-lg border bg-card panel-shadow">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
-        <h2 id="area-table-heading" className="text-base font-semibold">
+    <section aria-labelledby="area-table-heading" className="rounded-lg border bg-surface panel-shadow">
+      <div className="flex flex-wrap items-baseline justify-between gap-sm px-lg pt-lg">
+        <h2 id="area-table-heading" className="font-headline text-headline-sm">
           {showAll || rows.length <= 10 ? `All ${unit}` : `Top 10 ${unit}`}: {labels.plural}, {period.now}
         </h2>
-        <span className="text-xs text-muted-foreground">{rows.length.toLocaleString()} {unit} with records</span>
+        <span className="font-label text-label-sm tabular-nums text-muted-foreground">{rows.length.toLocaleString()} {unit} with records</span>
       </div>
       {rows.length === 0 ? (
-        <p className="px-4 pb-4 pt-2 text-sm text-muted-foreground">No {labels.plural} match these filters, {period.now}.</p>
+        <p className="px-lg pb-lg pt-sm font-body text-body-sm text-muted-foreground">No {labels.plural} match these filters, {period.now}.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="mt-2 w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th scope="col" className="px-4 py-2 font-medium">{view === 'grid' ? 'Cell' : 'Neighborhood'}</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium">{cap(period.now)}</th>
-                {compare && <th scope="col" className="px-2 py-2 text-right font-medium">Before</th>}
-                {compare && <th scope="col" className="px-4 py-2 text-right font-medium">Change</th>}
-                {!compare && view === 'neighborhoods' && <th scope="col" className="px-4 py-2 text-right font-medium">Per sq mi</th>}
+          <table className="mt-sm w-full font-body text-body-sm">
+            <thead className="text-left">
+              <tr className={tableHeadClass}>
+                <th scope="col" className="px-lg py-sm font-medium">{view === 'grid' ? 'Cell' : 'Neighborhood'}</th>
+                <th scope="col" className={`py-sm text-right font-medium ${!compare && view === 'grid' ? 'pl-sm pr-lg' : 'px-sm'}`}>{cap(period.now)}</th>
+                {compare && <th scope="col" className="px-sm py-sm text-right font-medium">Before</th>}
+                {compare && <th scope="col" className="px-lg py-sm text-right font-medium">Change</th>}
+                {!compare && view === 'neighborhoods' && <th scope="col" className="px-lg py-sm text-right font-medium">Per sq mi</th>}
               </tr>
             </thead>
             <tbody>
               {shown.map(row => (
                 <tr key={row.key} className={`border-b last:border-0 ${row.key === selectedKey ? 'bg-secondary' : ''}`}>
-                  <th scope="row" className="px-2 py-0 text-left font-normal">
+                  <th scope="row" className="px-sm py-0 text-left font-normal">
                     <button
                       type="button"
                       aria-pressed={row.key === selectedKey}
                       onClick={() => onSelect(row.key)}
-                      className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-link underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-tap w-full cursor-pointer items-center gap-sm rounded px-sm text-left font-label text-label-md text-link underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="h-3 w-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: row.fill ?? 'transparent' }} aria-hidden="true" />
+                      {compare && <span className="h-3 w-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: row.fill ?? 'transparent' }} aria-hidden="true" />}
                       <span className="min-w-0">
                         <span className="block truncate">{row.name}</span>
-                        {view === 'grid' && row.neighborhood && <span className="block truncate text-xs text-muted-foreground no-underline">{row.neighborhood}</span>}
+                        {view === 'grid' && row.neighborhood && <span className="block truncate font-label text-label-sm text-muted-foreground no-underline">{row.neighborhood}</span>}
                       </span>
                     </button>
                   </th>
-                  <td className="px-2 py-2 text-right font-mono">{row.now.toLocaleString()}</td>
-                  {compare && <td className="px-2 py-2 text-right font-mono">{row.before.toLocaleString()}</td>}
-                  {compare && <td className="px-4 py-2 text-right">{changeText(row)}</td>}
+                  <td className={`py-sm text-right font-mono text-mono-sm tabular-nums ${!compare && view === 'grid' ? 'pl-sm pr-lg' : 'px-sm'}`}>
+                    {!compare && view === 'grid' ? (
+                      <span className="flex items-center justify-end gap-sm">
+                        <ValueBar value={row.now} max={maxCount} color={row.fill} />
+                        <span className="min-w-8">{row.now.toLocaleString()}</span>
+                      </span>
+                    ) : row.now.toLocaleString()}
+                  </td>
+                  {compare && <td className="px-sm py-sm text-right font-mono text-mono-sm tabular-nums">{row.before.toLocaleString()}</td>}
+                  {compare && <td className="px-lg py-sm text-right tabular-nums">{changeText(row)}</td>}
                   {!compare && view === 'neighborhoods' && (
-                    <td className="px-4 py-2 text-right font-mono">{row.now >= MIN_STABLE_RECORDS ? fmtRate(row.rate ?? 0) : <span className="font-sans text-xs text-muted-foreground">Too few</span>}</td>
+                    <td className="px-lg py-sm text-right font-mono text-mono-sm tabular-nums">{row.now >= MIN_STABLE_RECORDS ? (
+                      <span className="flex items-center justify-end gap-sm">
+                        <ValueBar value={row.rate ?? 0} max={maxRate} color={row.fill} />
+                        <span className="min-w-8">{fmtRate(row.rate ?? 0)}</span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center justify-end gap-sm font-sans text-label-sm text-muted-foreground">
+                        <span className="h-3 w-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: row.fill ?? 'transparent' }} aria-hidden="true" />
+                        Too few
+                      </span>
+                    )}</td>
                   )}
                 </tr>
               ))}
@@ -459,8 +468,8 @@ export function AreaTable({
         </div>
       )}
       {rows.length > 10 && (
-        <div className="px-4 py-2">
-          <Button type="button" variant="ghost" className="h-11 text-link hover:text-link" onClick={() => setShowAll(all => !all)}>
+        <div className="px-lg py-sm">
+          <Button type="button" variant="ghost" className="min-h-tap font-label text-label-md tabular-nums text-link hover:text-link" onClick={() => setShowAll(all => !all)}>
             {showAll ? 'Show top 10 only' : `Show all ${rows.length.toLocaleString()} ${unit}`}
           </Button>
         </div>

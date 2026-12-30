@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snackbars — SF.gov for Field Work</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-background text-foreground font-body p-2xl max-w-5xl mx-auto">
+
+  <header class="mb-2xl border-b border-border pb-lg">
+    <h1 class="font-headline text-headline-lg text-foreground mb-sm">Snackbars</h1>
+    <p class="font-body text-body-md text-muted-foreground max-w-prose">
+      Material Design 3 Snackbars provide brief, high-contrast feedback (`bg-foreground text-surface`) at the bottom of the screen for saved records, sent requests, and undoable actions.
+    </p>
+  </header>
+
+  <section class="mb-2xl">
+    <h2 class="font-headline text-headline-md text-foreground mb-xs">Single-line &amp; With Action</h2>
+    <p class="font-body text-body-sm text-muted-foreground mb-lg">
+      Use a single-line snackbar for quick confirmations, or include one short action (`Undo`, `View`) and an optional dismiss icon.
+    </p>
+    <div class="flex flex-col gap-lg bg-muted/60 border border-border rounded-lg p-xl max-w-lg">
+      <!-- COMPONENT: snackbar-basic -->
+      <div
+        data-component-id="snackbar-basic"
+        data-component-type="snackbar"
+        data-component-variant="basic"
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-between gap-md min-h-[48px] rounded bg-foreground text-surface px-lg py-sm shadow-md"
+      >
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-surface">Field note saved to COMP-2026-1482</span>
+      </div>
+
+      <!-- COMPONENT: snackbar-with-action -->
+      <div
+        data-component-id="snackbar-with-action"
+        data-component-type="snackbar"
+        data-component-variant="with-action"
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-between gap-sm min-h-[48px] rounded bg-foreground text-surface pl-lg pr-sm py-xs shadow-md"
+      >
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-surface">Test mode turned on</span>
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" class="inline-flex items-center justify-center min-h-tap px-md rounded-full text-secondary hover:bg-surface/10 font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+            <span data-design-text-token="label-md">Undo</span>
+          </button>
+          <button type="button" aria-label="Dismiss notification" class="inline-flex items-center justify-center min-h-tap min-w-tap rounded-full text-surface/80 hover:text-surface hover:bg-surface/10 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

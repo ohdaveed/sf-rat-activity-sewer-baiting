@@ -4,11 +4,12 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 // Builds the real alert with a pretend mailbox. Nothing leaves this file.
 type Sent = { to: string[]; subject: string; html: string };
 let sent: Sent[] = [];
-let list: Array<{ email: string }> = [];
+let list: Array<{ email: string; recipientType: string }> = [];
+let supervisors: Array<{ email: string }> = [];
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { sent.push(email); return { success: true }; } } }));
-mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [] }), emailRecipients: { findAll: async () => ({ records: list }) } } }));
+mock.module('zitejs/db', () => ({ zite: { sql: async () => ({ rows: [] }), activityAreas: { update: async () => ({}) }, emailRecipients: { findAll: async ({ filters }: { filters: { recipientType: string } }) => ({ records: list.filter(row => row.recipientType === filters.recipientType) }) }, supervisors: { findAll: async () => ({ records: supervisors }) } } }));
 const { sendTechnicianMosquitoAlert } = await import('./baiting.server');
 
 type Args = Parameters<typeof sendTechnicianMosquitoAlert>[0];
@@ -23,19 +24,28 @@ const send = async (change: Partial<Args> = {}) => {
   return { ...sent[0]!, text: words(sent[0]!.html) };
 };
 
-beforeEach(() => { sent = []; list = [{ email: 'team@example.com' }]; });
+beforeEach(() => { sent = []; list = [{ email: 'team@example.com', recipientType: 'Mosquito alerts' }]; supervisors = []; });
 
 describe('the mosquito alert to staff', () => {
   it('says the level, the pesticide and what happens next before anything is opened', async () => {
     const { subject, text, html } = await send();
-    expect(subject).toBe('Catch basin mosquito report (High): 100 Test St — pesticide applied');
-    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito Activity in Catch Basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'Mosquito alerts list', 'View this report']) expect(text).toContain(part);
+    expect(subject).toBe('Catch basin mosquito report (High) - 100 Test St - pesticide applied');
+    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito activity in a catch basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Open Review', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'You get this email because', 'View this report']) expect(text).toContain(part);
     expect(html).toContain(`https://4zm1c9duzo.zite.so/mosquito-reports?report=${args.requestId}`);
+    // Review is the main button. Technicians get this email too and can't open Review, so the report stays one tap away.
+    expect(html.indexOf('zite.so/review#treatment-failures')).toBeGreaterThan(0);
+    expect(html.indexOf('zite.so/review#treatment-failures')).toBeLessThan(html.indexOf('/mosquito-reports?report='));
     expect(html).toContain('role="presentation"');
     expect(text).not.toContain('Action needed');
     expect(text).not.toContain('Notes');
     // Once in the title, once in Where.
     expect(text.split('100 Test St')).toHaveLength(3);
+  });
+  it('goes to the alerts list, every supervisor and the technician list, once each', async () => {
+    supervisors = [{ email: 'Boss@example.com' }, { email: 'team@example.com' }];
+    list.push({ email: 'tech@example.com', recipientType: 'Technician emails' });
+    await send();
+    expect(sent[0]!.to).toEqual(['team@example.com', 'boss@example.com', 'tech@example.com']);
   });
   it('uses pesticide wording rather than saying Pestec has treated the basin', async () => {
     const { subject, text } = await send();
@@ -44,17 +54,18 @@ describe('the mosquito alert to staff', () => {
   });
   it('is only for information when no failure is waiting', async () => {
     const { subject, text, html } = await send({ found: { ...found, mosquitoLifeStage: ['Adults'], pesticide: '' } });
-    expect(subject).toBe('Catch basin mosquito report (High): 100 Test St');
+    expect(subject).toBe('Catch basin mosquito report (High) - 100 Test St');
     expect(text).toContain('for your information');
     expect(text).not.toContain('Review');
     expect(text).toContain('Pesticide Applied None');
     expect(text).not.toContain('Action needed');
-    expect(html).not.toContain('#fff7e6');
+    expect(html).not.toContain('bgcolor="#f9e3a3"');
   });
   it('asks for action when larvae are waiting for a supervisor and no pesticide went down', async () => {
-    const { text, html } = await send({ found: { ...found, pesticide: '' } });
-    expect(text).toContain('Action needed: No pesticide applied');
-    expect(html).toContain('#fff7e6');
+    const { subject, text, html } = await send({ found: { ...found, pesticide: '' } });
+    expect(subject).toBe('Catch basin mosquito report (High) - 100 Test St - action needed');
+    expect(text).toContain('Action needed: No pesticide was applied. A supervisor needs to review this report.');
+    expect(html).toContain('bgcolor="#f9e3a3"');
   });
   it('marks backdated reports and shows when no photos are attached', async () => {
     const { text } = await send({ found: { ...found, mosquitoReportType: 'Backdated report' } });
@@ -63,7 +74,7 @@ describe('the mosquito alert to staff', () => {
   });
   it('still works for the older form, which says only that a catch basin had larvae', async () => {
     const { subject, text, html } = await send({ found: { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '' } });
-    expect(subject).toBe('Catch basin mosquito report: 100 Test St');
+    expect(subject).toBe('Catch basin mosquito report - 100 Test St - action needed');
     expect(text).toContain('Larvae found in a catch basin');
     expect(text).toContain('waiting in Review');
     expect(html).not.toContain('?report=');
@@ -72,7 +83,7 @@ describe('the mosquito alert to staff', () => {
     const { subject, html } = await send({ repeats: ['SW corner: 2 findings'], location: '<b>1</b>', found: { ...found, pesticide: '<i>x</i>, 1 g' } });
     expect(subject).toContain('Catch basin mosquito report (High)');
     expect(html).toContain('Repeat catch basin — Southwest corner: 2 findings');
-    expect(html).toContain('Repeat Mosquito Activity in Catch Basin');
+    expect(html).toContain('Repeat mosquito activity in a catch basin');
     expect(html).not.toContain('<b>1</b>');
     expect(html).not.toContain('<i>x</i>');
   });

@@ -1,0 +1,12 @@
+pre-commit:
+  commands:
+    codegraph-affected-tests:
+      run: |
+        export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
+        if [ ! -d .codegraph ] || ! command -v codegraph >/dev/null 2>&1 || ! command -v bun >/dev/null 2>&1; then
+          exit 0
+        fi
+        AFFECTED=$(git diff --cached --name-only --diff-filter=ACMR | codegraph affected --stdin --quiet)
+        if [ -n "$AFFECTED" ]; then
+          bun test $AFFECTED
+        fi

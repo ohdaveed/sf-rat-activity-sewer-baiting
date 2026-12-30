@@ -1,6 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { MapPinOff } from 'lucide-react';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { Card } from '@project/components/ui/card';
 import { z } from 'zod';
 import { PageShell } from '../components/PageShell';
 import { SiteMap } from '../components/SiteMap';
@@ -26,7 +29,7 @@ export const Route = createFileRoute('/map')({
     if (link) await context.queryClient.query(mapQuery(link));
   },
   component: MapPage,
-  pendingComponent: () => <Shell><div className="animate-pulse space-y-4"><div className="h-11 rounded-lg bg-muted" /><div className="h-80 rounded-2xl bg-muted" /></div></Shell>,
+  pendingComponent: () => <Shell><Loading label="Loading the activity map"><Skeleton className="h-11" /><Skeleton className="h-80" /></Loading></Shell>,
 });
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
@@ -45,10 +48,12 @@ function LoadedMap({ link }: { link: MapLinkParams }) {
 
 function MapLinkProblem({ off }: { off: boolean }) {
   return (
-    <section className="rounded-2xl border bg-card p-6 text-center shadow-sm">
-      <MapPinOff className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
-      <h1 className="mt-3 text-xl font-bold">{off ? 'This map link no longer works' : 'This map link isn’t valid'}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{off ? 'DPH replaced it or turned it off. Ask your DPH contact for the new link.' : 'Check that you opened the whole link. If it still doesn’t work, ask your DPH contact for a new one.'}</p>
-    </section>
+    <Card asChild className="p-6 text-center">
+      <section>
+        <MapPinOff className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
+        <h1 className="mt-3 text-xl font-bold">{off ? 'This map link no longer works' : 'This map link isn’t valid'}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{off ? 'DPH replaced it or turned it off. Ask your DPH contact for the new link.' : 'Check that you opened the whole link. If it still doesn’t work, ask your DPH contact for a new one.'}</p>
+      </section>
+    </Card>
   );
 }

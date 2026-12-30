@@ -27,13 +27,13 @@ Branch `feat/source-baiting-requests`, from `main` at `1b0d49b`. The go-live pla
 
 ## Global Constraints
 
-- Zite is the source of truth and its database is live. Adding fields, copying code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David.
+- Zite is the source of truth. Its current database is staging, and a separate one for live data will be built before go-live (`docs/adr/0002-live-data-gets-its-own-database.md`). Finished steps below that say "live database" mean the one now called staging. Adding fields, copying unmerged code to Zite (including for a preview), creating test records, merging and publishing each need a separate yes from David. Merged code is copied to Zite by hand, not automatically.
 - Use the words in `CONTEXT.md`: Activity, Visit, Baiting Request. Never "inspection" for a visit.
 - Stored `Burrow` is always shown with `treatmentPointLabel` ("Tree well burrow").
 - Only supervisors can create these requests. The server reads activity from the database and never trusts signs or levels from the browser.
 - Pestec never sees complaints, technician names, notes, or addresses and photos of supporting activity.
 - Defaults: 300 feet and 90 days for supporting activity, 150 feet for an area. Nothing ticked in advance.
-- Go-live is mid-January 2027, on a Monday or Tuesday. David confirmed this on 2026-12-23; the exact day isn't set. It replaces the earlier date of 2026-12-29.
+- Go-live is Tuesday 2027-01-12. The only fallback is Tuesday 2027-01-19. David confirmed this on 2026-12-24. It replaces "mid-January" and the earlier date of 2026-12-29.
 - Paths below are under `apps/rat-complaint-reports/src/` unless they start with `apps/` or are at the repo root.
 - Unit tests: `cd apps/rat-complaint-reports/src/lib && bun test ./*.test.ts` (179 pass at the start). Pestec app: the same in `apps/pestec-treatment-report/src/lib`. Types: `npm run typecheck` at the repo root.
 
@@ -292,13 +292,13 @@ export async function setCovered(input: { requestId: string; activityIds: string
 - [x] **Step 1: Add to `CONTEXT.md`:** **Source**: the catch basin, manhole, tree well burrow or area a baiting request asks Pestec to treat. **Supporting Activity**: activity near a source that shows why it needs treatment; the request does not treat it. **Covered**: supporting activity a supervisor has cleared from Review because a baiting request deals with it. Change **Baiting Request** to "A request for Pestec to treat one location, source or area".
 - [x] **Step 2: Update the other docs,** then run both test suites and the type check, review the branch, push and open a pull request.
 - [ ] **Step 3: Trial, with emails going to a test address:** one technician logs the activity, one supervisor sends an area request, and David fills in Pestec's form from the email.
-- [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial and Pestec's real one at go-live.
-- [ ] **Step 3b: Before go-live, delete the demo's requests, activity and pesticide records.** Check that the pesticide records are gone too: once test mode is off, the monthly pesticide report sends any left behind as real. A test send counts as sent when activity is marked as covered, so one left behind could keep real activity off Review.
+- [ ] **Step 3a: Before the trial and go-live, save Pestec's email address and the bait products in Zite.** On 2026-12-22 there was no Pestec recipient, so nothing can be sent, and "Other" was the only bait product. Use a test address for the trial in staging. Save Pestec's real one only in the live database, at go-live.
+- [ ] **Step 3b: Before go-live, build the live database.** Follow `docs/superpowers/plans/2026-12-29-live-database.md`. This replaces deleting the demo records: they stay in staging. Each part that changes Zite needs David's yes.
 - [x] **Step 4: Ask David before merging, before the final copy to Zite, and before publishing.** Done 2026-12-22: PR #64 merged (`8973e15`), both apps published from Zite commit `043425b` with email test mode on. The trial checks the live map and one test request.
 
 ## Decided
 
-- Go-live is mid-January 2027, on a Monday or Tuesday (exact day not set). Everything here goes in before it. The earlier dates, publish by 2026-12-26 and go-live on 2026-12-29, no longer apply.
+- Go-live is Tuesday 2027-01-12, with Tuesday 2027-01-19 as the only fallback. Everything here goes in before it. The earlier dates, publish by 2026-12-26 and go-live on 2026-12-29, no longer apply.
 - Only logged activity counts as evidence. Complaints are shown for context.
 - Only supervisors make these requests.
 - Supporting activity can be up to a quarter mile away. Activity already sent can still be used.
@@ -338,7 +338,7 @@ David approved this on 2026-12-22, including the database changes in step 1. The
 David approved this on 2026-12-22: one form, one set of fields, on this branch only. His Zite draft and the live database stay as they are until he says otherwise.
 
 - The form stays pest first. From his draft it takes: field visit or backdated report, the standing water question, the BTI products, the Mosquito reports page and the name "SF Vector Activity and Treatment Tracker".
-- Fields kept from his draft: Mosquito Report Type, Mosquito Observed At, Mosquito Standing Water. Not used: Mosquitoes Seen, Mosquito Activity Level, Mosquito Source Type, Mosquito Treatment Applied, Mosquito Product, Mosquito Amount Used, Other Mosquito Product, Mosquito Notes. Deleting those needs a new yes, after his draft is replaced.
+- Fields kept from his draft: Mosquito Report Type, Mosquito Observed At, Mosquito Standing Water. Not used: Mosquitoes Seen, Mosquito Activity Level, Mosquito Source Type, Mosquito Treatment Applied, Mosquito Product, Mosquito Amount Used, Other Mosquito Product, Mosquito Notes. David approved deleting those eight on 2026-12-25; all were empty.
 - The app suggests field visit or backdated from GPS (100 feet), and the technician can change it.
 - On phones the reports page opens from the map, so the bottom bar keeps five items.
 
@@ -356,7 +356,7 @@ David approved this design on 2026-12-22, for go-live (now mid-January 2027). Ch
 - Products are a list in the code: FourStar Briquets (83362-3-AA, briquets) and CocoBear (8329-93-AA, fl oz). "Other" needs a name, the registration number from the label, and a unit. Supervisors' instruction is one briquet per catch basin, so the amount starts at 1 there and can be changed. The FourStar version is the 45 day briquet (David, 2026-12-23). Its label shows EPA Reg. No. 83362-3, the same as the 90 day label, so the saved number is right.
 - The technician who logged a record, or a supervisor, can correct it at any age. Old value, reason, who and when are kept. Records are never deleted, only marked as entered by mistake.
 - Egg raft is a life stage. Alone, or with adults only, it is a mosquito report, not a failure.
-- On a rat complaint, no rats picked means "No Activity", after a warning. A complaint that already has rat activity stays Inspected.
+- Any activity logged on a complaint, rats or another pest, makes it Inspected, shown as "Activity logged" (David, 2026-12-26). Before, no rats picked meant "No Activity", after a warning.
 - Larvae or pupae in a public catch basin wait in Review. A supervisor sends Pestec a Treatment Failure Notice, due in 7 days, and marks it resolved. It is not a baiting request. Pestec sees place, corner, map pin, date, life stage, level, photos and pesticide applied; never names, staff notes or complaint details.
 - State report (3 CCR 6627, form DPR-PML-060, use code 50): monthly, due by the 10th. Nader files it. Its units are lb, oz, pt, qt and gal, so briquets are converted at 0.48 oz each (David, 2026-12-22).
 
@@ -382,7 +382,7 @@ David approved this design on 2026-12-22, for go-live (now mid-January 2027). Ch
   - 2026-12-23: copied to the Zite draft (Zite commit 83ba8d5, all 33 files match) and built. Not published.
   - Passed on the live database: two products saved as two records, a retry added none, an older phone's product was saved, both treatment failures were found, and one was marked "Not a failure".
   - The notice for TEST 1 (TF-261223-76F961) was accepted by Mailtrap and still shows as waiting, as a test send should.
-  - Before go-live: replace the Pestec address in Settings. As of 2026-12-23 it is David's own @sfdph.org address, as a test recipient. While it is saved, nothing reaches Pestec.
+  - At go-live: save Pestec's real address in the live database's Settings, never in staging's. As of 2026-12-23 it is David's own @sfdph.org address, as a test recipient. While it is saved, nothing reaches Pestec.
   - Still to test: David reads the notice in Mailtrap, correcting a record on screen, and a photo upload with its storage address.
   - Mailtrap refused one mosquito alert when two were sent within about a second (its limit). Leave a few seconds between tests.
   - 2026-12-23: products renamed to FourStar Briquet and CocoBear Oil. Staff app published at David's request (Zite commit a088436). Pull request #68 is not merged yet.
@@ -434,7 +434,7 @@ David asked for this on 2026-12-23: staff use the Mosquito reports page to enter
 David approved building this on 2026-12-23. Merging, copying to Zite and publishing each need a new yes. No database change.
 
 **Decisions**
-- The filter includes reports corrected after they were added to PUR, because PUR needs changing. That's why it says "Still to enter in PUR" and not "Not added".
+- The filter includes reports corrected after they were added to PUR, because PUR needs changing. That's why it says "To do in PUR" and not "Not added" (David renamed it from "Still to enter in PUR" on 2026-12-25).
 - The filter uses the button's own rule (`purTask`), not a second copy in SQL.
 - An undone mark stays in PUR History with who undid it and when. Marks saved before this still work.
 - Any signed-in staff member can still mark and undo, because whoever files in PUR may not be a supervisor.

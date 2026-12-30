@@ -1,6 +1,654 @@
 # Changelog
 
+## 2026-12-30
+- **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
+  - Requests: the row's link covered the status labels, so a tap opened the request instead.
+  - PUR Log: a link to Monthly summary arrives with this month's totals already on the page.
+- **Cards, headings and labels follow one set of rules in the staff app** (David asked). Not live until the staff app is published. The rules are in DESIGN.md.
+  - The address is the link that opens a card or row, on every list: Review, Locations, PUR Log, Pestec results, the lists on a complaint's page and a location's page, the Activity map and Area history. IDs and request numbers beside it are plain text.
+  - Review, Needs a location: a pin has no location to open yet, so its address opens the complaint it was logged for, or Area history at that spot.
+  - Page titles, section headings, record titles and visit headings each have one size on every page.
+  - Filters and Sort by have their label above the box on every page.
+  - Repeated and empty details are gone. A baiting request no longer lists its location, cross street and date again under the title. Locations no longer show counts of zero.
+  - Dashes in tables are words, such as "No request" and "Nothing missing". Cross streets always read "Near 14th Street".
+  - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number. Sewer problems and Mosquitoes show where Pestec says the structure is, and name the request's address under it when that is a different one.
+- **A logged pesticide can't be changed by the technician** (David asked). Not live until the staff app is published.
+  - Once a pesticide is logged, only a supervisor can correct it, and only until the report is marked as added to PUR. To fix one after that, undo the PUR mark first. Log activity says so under the product and amount.
+  - If a PUR mark was undone, the edit form says to change it on the state's site too, if it is still there.
+  - When only some of a report's products are in PUR, each one says "Already in PUR" or "Still to add to PUR".
+  - "PUR needs updating", the yellow "What to change in PUR" box and "Mark as updated in PUR" are gone. A report changed after an older mark says "Added to PUR".
+  - Only a supervisor can add a missing EPA registration number.
+  - The rest of a mosquito report can still be edited, as before.
+- **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
+  - PUR Log: the progress bar is gone. "0 of 4 entered in PUR" stays, as words.
+  - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same.
+  - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.
+  - PUR Log: the text at the top is one sentence. The yellow "to do" number beside the title is gone, and so is "remaining". The line above the bar says how many are entered.
+  - PUR Log: the "To do in PUR" button is gone. Each report still says whether it is in PUR, and old links with `pur=todo` open the full list.
+  - The "Hide demo and test records" switch is gone from Review, Locations and the PUR Log. Every record always shows, and the numbers in the menu count them all. No record was deleted, and locations named DEMO or TEST keep their Demo or Test tag.
+  - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
+
+## 2026-12-29
+- **Five more screens match the Stitch design** (David asked). Not live until the staff app is published.
+  - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.
+  - Review: the level filters say how many locations each one shows, such as "High (3)". The number follows the Hide demo switch. On phones the title is the same size as on other pages.
+  - PUR Log on phones: Technician and Date applied are behind a Filters button, as on Complaints and Requests. The button says how many are on, such as "Filters (1)".
+  - New complaint: on phones the questions use the full width of the screen. On a computer each part is its own card, as on Edit complaint.
+  - Activity map: search for a San Francisco address or corner, and the map goes there. A ring marks the spot until you clear the search. It is only a mark: nothing is logged or saved.
+- **The old survey app is deleted** (David decided, #241). `apps/sf-rat-activity-survey` had no live app and nothing used its code. Nothing to publish.
+- **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Live in staging since Dec 29.
+  - PDF batch: the filters above the list of files are 44px tall with a check on the picked one, like every other filter. Before, they were 36px tall and only the color showed the choice.
+  - Activity map: "Needs action" shows a check when it is on.
+  - Review, on the narrowest phones: "To send", "Sent" and "Settled" fit their buttons.
+  - A page or list that is loading shows the same pale blue blocks, and a screen reader says what is loading. Before, most of them said nothing.
+- **Warnings, errors, success messages and empty lists look the same everywhere** (Material 3 audit). Live in staging since Dec 29.
+  - Each message has an icon, 14px text and the same space around it. A warning, an error, a success and a note each have their own icon, so color is never the only sign.
+  - Buttons in a message sit at the right, and go under the words on a phone. "Open complaint" and "View existing" in the PDF batch are buttons, not small links.
+  - "Needs Pin", "Test mode" and offline reports waiting to sync now use the same yellow as other warnings. Before, they were paler.
+  - "How delivery works" in Settings is light blue, because there is nothing to do. The archived note and "Only supervisors can change them" are light blue too.
+  - Review: "Send another request anyway" is its own tick box line under the warning, like on Request baiting.
+  - An empty list says why it is empty, with a button for what to do next where there is one.
+  - Pestec form: "Receipt confirmed" and "Your mosquito report was sent to DPH" are green.
+- **Both apps were published with #259** at 1:50 PM on Dec 29.
+- **Drop-downs, fold-out sections, spinners and list actions look the same everywhere** (David asked to continue the Material 3 audit). Live since 1:50 PM on Dec 29.
+  - Every section that folds out has an arrow and a 48px row, and slides open. Before, six kinds had no arrow, such as "Corrected once" and "Field notes" on the PUR Log.
+  - Complaints: with rows ticked, the bar shows an X, the count, and **Assign**, **Export** and **Mark closed** as buttons. Before, they were small underlined links.
+  - Request baiting, Ask Pestec again and picking a location: the choices are one list, and the picked row turns light blue.
+  - **Add photos** and **Choose photos or maps** are buttons like the others, and the keyboard shows where it is on them. Before, the keyboard focus on "Choose photos or maps" could not be seen.
+  - With reduced motion turned on, a loading spinner turns slowly. Before, it stopped and looked stuck.
+  - The space between an icon and its words is 8px on every button. Many had twice that.
+  - Buttons with only an icon are 48px with a bigger icon, and the drop-downs in both CSV import screens are 44px tall.
+  - PUR Log: "Open in Google Maps" is read out with the same words it shows, then the address.
+  - Review: the info button inside "Add nearby activity" is gone, because the same words are the first line of that section.
+- **Both apps and both scheduled emails were published with everything up to #257.** Lines below that say "not live" were written before that. The weekday waiting summary is switched off in Zite, so it sends nothing until someone turns it on.
+- **Dialogs, menus, the calendar and pick lists follow Material 3** (David asked). SF.gov colors and fonts stay. Not live until both apps are published.
+  - Dialogs: title and text start at the left, and the buttons are round again, side by side at the right. Before, many had square buttons stacked across the whole dialog on phones.
+  - Calendar: days are round, the picked day is solid blue and today has a blue outline. Before, both had yellow, which means "needs attention" in these apps. The month arrows are no longer faded.
+  - Menus: every row is 48px tall and turns light blue, not yellow or gray. A long menu scrolls on a short screen; before, its first rows could sit off the screen.
+  - Request baiting: the lists of logged activity have bigger text and taller rows, and the picked row is easier to see.
+  - Tick boxes are the same size on every page, buttons on a complaint's page are round like the others, and buttons and rows show when they are pressed.
+  - The progress bar has a dot where it ends, date boxes are 44px tall everywhere, and links inside the info pop-ups are full-size buttons.
+- **Screens fit the device, and forms and motion follow Material 3** (David asked). Not live until both apps are published.
+  - From 840px wide, the map sits beside the address on Edit complaint and New complaint, a location's nearby addresses and complaints sit beside its visits, and the Settings links stay at the left while you scroll. A complaint, a request and Log activity get their two columns on tablets too, not only on computers.
+  - The Pestec form shows the request beside the questions on a computer. On phones its first two cards no longer touch.
+  - Search boxes stop at 720px wide.
+  - An error shows under its own question with an icon, in place of the help text, and the page moves to the first one. This now also covers Ask Pestec again, Edit activity and the activity forms, which showed one message at the end.
+  - Forms in a dialog fill the screen on phones, and Cancel and Save stay in view.
+  - Dialogs, menus and fold-out sections open and close with the same short movement. With reduced motion turned on, nothing moves.
+  - Tick boxes, switches, info buttons and edit pencils are easier to tap (48px).
+- **Review activity has a new look** (David asked). Not live until the staff app is published.
+  - White cards and tables on light gray, without outlines. What was seen at each visit sits in its own block, with what to treat in bold on its own line.
+  - A bar on top of the list says "Select all 2", "2 selected" and "Clear", and names the High or Moderate filter when one is on. At most 10 locations can be ticked, and the rest can't be ticked until one is cleared.
+  - The send button floats at the bottom right, with the count. It shows only when something is ticked.
+  - Treatment failures: the Location column is wider, Send report is outlined, and More is a three-dot button.
+  - The level and the Repeat, Backdated and Test mode labels look the same as before.
+- **A complaint's page no longer asks for activity that is already logged** (David asked). Not live until the staff app is published.
+  - Once activity is logged, the page says "Waiting for a supervisor to send this to Pestec", with no Log activity button in that box. Before, it said "No baiting requests yet. Log the activity you find". The button at the top (the blue bar on phones) stays for a new visit.
+  - Activity comes first and baiting requests come under it, with their own heading.
+  - It says so when no request is needed, when another request already has the activity, when the complaint is archived, and when the activity is still on the phone.
+  - Activity on a request that belongs to another complaint now shows as sent or on a request. Before, it looked as if it still had to be sent.
+  - **Check and send** no longer shows on activity with only mosquitoes, cockroaches or other pests, because baiting requests are only for rats and mice.
+- **The same code can now run in staging and in the live setup** (David asked). Not live until both apps and both scheduled emails are published.
+  - Both apps' ids are in one file, `packages/components/lib/app-ids.ts`, and every address is built from it. Copying code to Zite never overwrites that file.
+  - If that file names the wrong apps, or only one of its two ids was changed, email is not sent, so Pestec never gets a link to the wrong form.
+- **Docs: the current database is now called staging** (David decided). A separate database for live data will be built before go-live, so the demo records no longer have to be cleared. The working rules, glossary, go-live plan and ADR 0002 say so. No app change.
+- **A baiting request's page says each problem once at the top** (David asked). Not live until the staff app is published.
+  - The Pestec delivery card no longer repeats the status pill, "Edited since last sent" or the two red lines under the dates. The pills and the banner with **Resend** stay at the top.
+  - The dates in that card wrap where they were cut off. A late report says when it was due, such as "Overdue, was due Dec 22". Not confirmed is yellow there, like its pill; before, it was red.
+  - On a complaint, each request's card keeps its lines, because a complaint can have several requests.
+- **The numbers on Review now agree** (David asked). Not live until the staff app is published.
+  - The line at the top gives the same number as the menu and says what is in it, such as "84 waiting: 2 ready to send, 1 on a request not sent yet, 8 need a location, 73 treatment failures". Before, it counted pins where the menu and tabs count locations, and it left out treatment failures.
+  - Repeat catch basins stay out of the total, because that tab is a report.
+- **Escape in a date box puts the saved date back** (David asked). Before, it saved the date you were typing. Not live until the staff app is published.
+- **New complaint keeps the reason a save failed** (screen review, #232). Not live until the staff app is published.
+  - "Not saved" and the reason stay beside **Save complaint** until the next try. If the app can’t reach the server, it says the complaint may not be saved and to check your signal. Before, the reason was only in a message that went away.
+- **Edit complaint, Edit baiting request and New complaint no longer lose what you typed without warning** (David asked). Not live until the staff app is published.
+  - Leaving with unsaved changes asks "Discard your changes?", with **Keep editing** and **Discard**. It covers Cancel, the Back button, the menu and links. Closing or reloading the tab shows the browser's own question. With nothing changed, nothing is asked.
+  - New complaint asked only on Cancel before. It now also asks when you leave by the menu or the Back button, and so does a batch of PDFs that isn't finished.
+  - A date that is only half typed counts as a change.
+  - On phones, **Save changes** on Edit complaint stays at the bottom of the screen. Before, it was at the end of a long page.
+  - Opening another request from the duplicate warning while editing now shows that request. Before, the form stayed open with the first request's answers, and saving would have put them on the other request.
+- **Both apps were published with everything up to #247.** Lines below that say "not live" were written before that. The two scheduled emails were not part of that.
+- **Log activity is clearer about what is missing and what happened** (David asked). Not live until the staff app is published.
+  - **Missing answers:** Send now goes to the question that still needs an answer, with the message right under it. Before, it went to the top of the pin.
+  - **Failed saves:** the reason stays beside the button until the next try, for Send and for **No activity found**.
+  - **After sending:** the message says "2 pins saved. Nothing goes to Pestec until a supervisor sends it."
+  - **No signal:** a map that was opened without signal loads by itself when signal returns. This also works on the other forms with a map.
+  - **Complaints:** the Log activity page says to open the complaint first if you are working on one, so the activity is linked to it.
+- **Location on the Log activity page now looks like Review** (David asked). Not live until the staff app is published.
+  - A pin's location is one line: the address, its Location ID and how far away it is. **Choose another** opens the list, as on Needs a location. The button is left out when there is nothing else to choose.
+  - When the app can't tell which location is right, the list is still open and nothing is picked, as before.
+- **The latest Stitch design is in both apps** (David asked). Not live until both apps are published.
+  - **New fonts:** Instrument Sans for text, Wix Madefor Display for page titles and section headings, Red Hat Mono for IDs. They replace the SF.gov fonts, Roboto Flex, Slab and Mono. Emails keep their own fonts.
+  - **Search boxes** have round ends and are a little taller.
+  - **New complaint** counts the required fields you have filled in, such as "3 of 5".
+  - **Review, Needs a location:** the one-tap match says the address, such as "File under 167 Noe Street", instead of the location ID. The ID is still in the list under **Choose another**.
+- **Fixes from the dashboard audit** (David asked). Not live until the staff app is published.
+  - **Settings asks before it removes an address** from Mosquito alerts, Technician emails or Daily summary, and before it replaces the Pestec replies address. Before, one click did it.
+  - **Settings is easier to get around:** links at the top jump to each section, and the test mode notice is above them. Every list that doesn't load has **Try again**. Screen readers now read out an address error.
+  - **Heavy bait take** on Pestec results says when it includes reports on test sends or unsent requests.
+  - **Pestec results on a tablet** shows cards, because the table broke request numbers in two. Under To review, the buttons sit side by side.
+  - **Review:** the progress bar is gone, because its two numbers weren't parts of one whole. The numbers are still there. The colored dots on the tabs show only when something is waiting.
+  - **Hide demo and test records** now also changes the numbers beside Review and PUR Log in the menu.
+  - **Smaller fixes:** on phones, the 14-day target label no longer covers the Days to respond line, and long email addresses in Settings show in full. On Review, the send bar lines up with the page.
+  - **PUR Log table:** each row's button is outlined, so the solid one is **Mark selected as entered**.
+- **Test sends no longer block new requests** (David asked). Not live until the staff app is published.
+  - A location whose only unsent request was a test send can get a new request, from Review, Request baiting or asking Pestec again. Before, that test request had to be deleted first.
+  - The activity on a test request stays on it, so it can still be sent to Pestec for real. To put that activity on a new request, delete the test one.
+  - A request that was saved but never sent still has to be sent or deleted first, and one Pestec still has open still needs a tick.
+- **Request baiting says what will stop a send before you press Send** (David asked).
+  - **A request already there:** the page now shows it, with a link, as soon as you choose what to treat. If Pestec has it and hasn't finished, tick **Send another request anyway**. If it is saved but not sent, send or delete it first. Before, you found out after Send.
+  - **Activity that can't be sent:** opening the page from it now says why, such as "SBR-2026-0151 already covers it." Before, nothing was selected and nothing was said.
+  - **No location yet:** nearby activity without a location links to Review instead of being a choice that fails.
+- **Request baiting can start from any logged activity** (David asked).
+  - **Choose logged activity** on the Request baiting page searches every activity still waiting for a request, by address, cross street, ZIP, Complaint ID or what to treat. Before, the page only offered activity within 300 feet of the pin.
+  - With nothing logged near the pin, the page says so and the search starts open. Activity with no location yet links to Review, because it can't be sent.
+  - Picking activity across town drops ticked supporting activity more than a quarter mile from it. Before, Send was refused.
+- **The address is the link on the Complaints page** (David asked).
+  - Each complaint's address is now a blue, underlined link, and the complaint number is in small gray text under it, on phones and computers.
+  - On a computer the number no longer has its own column. To sort by it, use the **Sort** list.
+- Repo tooling only, no app change: nine Stitch skills for coding agents are repaired, and seven that don't fit these apps are no longer linked from `.claude/skills/`. `repo-verify-and-pr` now matches the GitHub checks. The list is in `docs/agents/third-party-skills.md`.
+
+## 2026-12-28
+- **Review cards are tidier** (David asked). Not live until the staff app is published.
+  - **Edit** on logged activity is now a small gray pencil at the right of its line, like the pencils on the PUR Log. It no longer looks like the card's main button. A location's page has the same pencil.
+  - **Needs a location** cards now look like the cards under Ready to send: address and level on top, then the visit, then the buttons along the bottom. They also say what to treat. Only **File under**, the one-tap match, is solid blue.
+- **The two apps now share one copy of the email, link and status code.** Nothing looks different. Not live until both apps are published.
+  - The Pestec app had its own copies of eight files the staff app also has, such as the email layout, signed links and email test mode. It now uses the staff app's files, so **a change to one of them needs both apps published**.
+  - The staff app reads lists, numbers and dates from the database with one set of helpers instead of a copy in each file.
+- **The map point is checked for things out on the street** (screen review, #232). Not live until the staff app is published.
+  - **From a complaint:** for a tree well burrow, catch basin or PG&E vault, the form now asks **Is it right at this address?** Before, the pin stayed at the complaint's address, so Pestec could be sent to the wrong spot. **No** opens a map, and the pin has to be moved before sending.
+  - **Mosquitoes in a catch basin or PG&E vault** are now treated as their own location, on this form and on the Log tab. Before, they could be filed under the property.
+- **Pestec's form accepts a true bait amount** (screen review, #232). Not live until the Pestec app and the staff app are published.
+  - **Bait consumed can be more than bait placed**, on the form and in the CSV import, because consumed means eaten since the last visit.
+  - **Mosquitoes seen?** needs an answer when the question shows. **Signs of rodent activity** and **Missing hardware** now say they are optional.
+- **The top of a baiting request shows the same status as the Requests list**, such as Overdue or Treated, instead of only whether it was sent (screen review, #232). Not live until the staff app is published.
+- **Logging activity and visit dates** (screen review, #232). Not live until the staff app and the Pestec app are published.
+  - **Sent without signal:** the Log activity form is replaced by **Saved on this phone. It sends when signal returns.**, with a button to log more. Before, the form stayed open and the visit could be recorded twice.
+  - **Dates nobody picked:** Pestec's **Date baited** and the day checked for **No activity found** start blank, with **Today** and **Yesterday** buttons (David decided). An earlier day can be entered too.
+  - **Photos:** the Log activity form now reminds staff to avoid names, unit numbers and private information.
+- **Typed dates and Edit complaint** (screen review, #232). Not live until the staff app is published.
+  - **Dates:** 12/26/26 is now read as 2026. A date the app can't read stays in the box with a message, and nothing saves until it is fixed or cleared.
+  - **Edit complaint** no longer fills in a location type nobody chose; it asks for one. A problem with saving now shows beside **Save**. **Leave blank** stays on the PDF page (David decided).
+  - **Pestec CSV import:** a row with two units, such as 4 lb placed and 10 oz consumed, is now refused. Before, both amounts were saved in one unit. An amount with two numbers, such as 1 lb + 8 oz, is refused too.
+- **The staff app changes below are live**, and so is the new look in the Pestec app. This was checked in Zite on the evening of Dec 28. Lines that say "not live" were written before that.
+- **Pages fill the whole width on large screens** (David asked). Not live until the staff app is published.
+  - **Every main page** now uses all the space beside the navigation rail, instead of stopping at 1440px or less.
+  - **Review, Locations, Requests and PUR Log cards** add columns as the screen gets wider, so a level or status stays next to its address. Phones look the same.
+  - Settings, new complaint forms, and location and baiting request pages keep their narrower width, so they stay easy to read.
+- **The PUR Log shows what is ready to enter and what isn't** (David asked). Not live until the staff app is published.
+  - **Missing EPA number:** a product without one can't be marked as added to PUR or copied. Its report says so, with a button to add the number, and it no longer counts as to do. A filter lists these reports.
+  - **Nothing applied:** those reports are off the list until you turn on **Include reports with nothing applied**. One that nobody was emailed about stays on.
+  - **Entered by mistake:** a report that never went in PUR now says **No PUR action needed** instead of nothing.
+  - **Changes stand out from new entries:** **PUR needs updating** has its own icon, and **Mark as updated in PUR** is outlined.
+- **A complaint's page uses the whole width on a computer** (#228). Activity, the complaint record and the notes are on the left, and the notes start open. The location, map and assignment are on the right. **Directions**, **Print form**, **Edit** and **Log activity** sit beside the address. On every screen, a line under **Technician activity** counts the activities and baiting requests.
+- **Search boxes have a clear button** (#222). Tap the X or press Escape to empty the box. This covers Complaints, Requests, Locations, Pestec results, PUR Log, Area history and the map's address search.
+- **Forms and cards look the same across both apps** (#220, #221). Labels, help, error messages and character counts on forms come from one shared part, and cards from another.
+- **Small accessibility fixes** (#224), first made in the Zite editor. The "Attempted 2 times" line on an item that didn't sync is darker, so it is easier to read.
+- **Merges no longer copy to Zite on their own** (#224). The automatic copy added on Dec 27 is off, because the repository has no Zite API key. Merged code is copied by hand. README, "Working with Zite", says how to turn it back on.
+- **Log activity on a complaint starts with the complaint's location filled in** (David asked). The map and the pin step are gone from that page. Not live until the staff app is published.
+  - The address, cross street, ZIP, type and map pin come from the complaint, and the activity goes to the complaint's location. **Add another entry here** starts a second one at the same address.
+  - Staff still choose a location for a catch basin or PG&E vault, and when the complaint isn't linked to a location and none nearby has its address.
+  - A complaint marked Needs Pin still opens the map, because it has no spot to fill in.
+- **The PUR Log is easier to work through, and the apps have the new Stitch look** (David asked). Not live until the apps are published.
+  - **PUR Log:** filter by technician and by when the pesticide was applied, and search by EPA registration number. A bar shows how many reports are entered in PUR.
+  - **On a computer** the PUR Log is a table. Pick several reports to copy them into a spreadsheet or mark them all entered, with one Undo. **Cards** brings the old layout back. Phones and tablets keep the cards, which now have **Copy summary**.
+  - **Monthly summary:** a new tab with each product's total and number of applications for a month, to copy or download. It uses the same records as the monthly pesticide email. Totals stay in the unit staff recorded, so briquets aren't turned into ounces.
+  - **Review:** a bar compares what is still to review with what went to Pestec in the past 30 days.
+  - **The look, in the staff and Pestec apps:** pill-shaped buttons, underlined tabs, rounder dialogs, dark messages, and new checkboxes, switches and filter buttons.
+- **New main navigation, following Material 3** (David asked). Not live until the staff app is published.
+  - **Computers and tablets held sideways** (1024px and wider): a rail of pages down the left side replaces the tabs under the header. PUR Log and Email samples are under **More**.
+  - **Tablets held upright and phones held sideways** use the same bottom bar as phones. Review, Locations and Pestec results are under **More** there.
+  - Phones held upright keep the same navigation.
+  - On every screen size, messages now appear above the bottom bar and above Send bars, and Send bars no longer cover the end of the page.
+- **The Activity map and Review count requests waiting to send the same way** (David asked). Both leave out test-sent requests that are already treated, and closed ones. Not live until the staff app is published.
+  - **Activity map:** the Baiting requests card uses the same rule as Needs action. The card still follows the date range, and Needs action shows every date. With nothing left to send it says "None waiting to send to Pestec", because a test send never went to Pestec.
+  - **Review:** "Requests not sent yet" uses the rule too, and opens the Requests list with the new **Waiting to send** choice under Delivery status, so the list and the number match.
+- **Activity map: the filters work the same in every view, and the Grid is easier to read** (David asked). Not live until the staff app is published.
+  - **Pest works on the Grid and Neighborhoods.** They counted only rat activity, so Mosquitoes and Cockroaches showed almost nothing. **Count** now says **Activity** in place of **Rat activity**: all pests, or the one you pick.
+  - **Rats keeps rat and mouse complaints nobody has visited yet.** They used to drop off the map until someone logged activity. Pins and the Grid now keep the same complaints.
+  - **Cockroaches have no activity level**, so that filter turns off for them. Before, picking a level hid everything.
+  - **Needs action** is a new button on Pins. It shows only work still to do, from any date: open complaints, activity that still needs a request or a treatment failure notice, and requests to send or follow up.
+  - **Grid and Neighborhoods open with the last 90 days.** Pins still open with 30. A range you pick stays when you change the view.
+  - **Darker Grid colors start at lower counts.** Over 12 months, almost every cell used to be the palest color. The new steps come from a year of public 311 cases, because the app has no real records yet.
+  - The tip about solid and faded pins was wrong and now says what they mean.
+- **PUR Log: the "to do" number beside the title counts every report still to do in PUR.** It counted only the 50 reports on the page, or only the ones that matched a search. Now it stays the same on every page and with any search or filter. It leaves out demo and test records while they are hidden. Not live until the staff app is published.
+- **A location's page on a phone shows its map below the address again** (David asked). A style change on 2026-12-27 had put the map first, so the address was pushed down the screen. On a computer the map stays to the left of the address. Not live until the staff app is published.
+- **Locations show four types: Private property, City-owned property, Street/Sidewalk and Tree well** (David asked). They replace **Property** and **Public street** on the Locations list, a location's page, **Edit location**, Log activity and Review. Not live until the staff app is published.
+  - **Locations list:** one filter button for each type, with its count. Older links with `kind=property` or `kind=street` still open.
+  - **New locations get a type by themselves.** A catch basin or PG&E vault is Street/Sidewalk. A burrow on the street is a Tree well. An address is Private property, unless the pin or the complaint says Park or City Owned Property.
+  - **Edit location** can change the type. Moving between Street/Sidewalk and Tree well keeps the nearby addresses.
+  - No saved location changed its type. Pins waiting on a phone still send.
+  - If a type's name is changed in the database before any location uses it, a new location is still saved, as Street/Sidewalk or Private property.
+  - **Database files** (`.zite/db.ts`, `zite.schema.json`): two choice names that were typed wrong in the database, "City Owned Propert" and "Treewell " with a space, are now right in both.
+
+## 2026-12-27
+- **Log activity opens the map around you** (#210). When you are in San Francisco and no pin is placed yet, the map on `/log` zooms to your block and shows a "You are here" dot. It never drops a pin for you, and it stays put once you move it. The bottom bar on phones now stays on that page.
+- **Written rules for coding agents** (#215): `AGENTS.md` lists the approvals David gives and the rules for the navigation and the map. No app change.
+- **Small style fixes on phones.** Not live until the staff app is published.
+  - **Review:** the tab names are 14px on phones, the same as on a computer. They were 12px. On narrow phones a long name wraps to a second line, and both tabs in a row stay the same height.
+  - **Pestec results:** on the smallest phones (under 360px wide), "12 months" fits inside its button.
+- **A switch that moves both apps to the "Archive" tables. It is off, so nothing changes yet.**
+  - On 2026-12-26 new tables were imported into the database and later named "Archive ...". David chose to build those up and move the apps to them.
+  - The apps and both scheduled emails now reach the database through one file, `apps/rat-complaint-reports/src/lib/db.server.ts`. It has one setting, `USE_ARCHIVE_TABLES`. While it is `false` the code reads and saves exactly as before.
+  - When it is `true`, every read and save goes to the matching Archive table. The rest of the code keeps the old table and field names, and the file translates them. `archive-tables.ts` holds the list of tables, fields and links.
+  - 37 imported fields were the wrong kind for the app (for example a rating where the app saves a number). Each has a second field beside it named "... (app)", and the switch uses that one.
+  - A copied record keeps its first creation time in "First Created At", so lists sort the same way.
+  - Old record ids still work after the switch: an emailed Pestec link or a saved draft with an old id opens the copy.
+  - New Location IDs, request numbers and batch numbers carry on from the highest number in use.
+  - Checked against the live database without saving anything: the data for 33 screens and emails loaded from the old tables and from the Archive tables. The only differences were the mock rows from the import, the file addresses of copied photos, the order of records made at the same instant, and the preview number of treatment failure notices that are not sent yet.
+  - **Before turning it on:** run the record copy once more, set `USE_ARCHIVE_TABLES` to `true`, and publish both apps and both scheduled emails together. To go back, set it to `false` and publish again. Records saved in between stay in the Archive tables.
+  - **Still open:** the import's mock rows are still in the Archive tables and show in lists once the switch is on. The old tables are not renamed or removed.
+- **New look for tabs, buttons, cards and forms in both apps** (#204, #206, #207). The colors are the same SF.gov colors. The styling follows the new Stitch design files (see the last entry for this day).
+  - **Both apps:** buttons and text boxes are 44px tall unless a screen asks for less, and outline buttons turn gray, not yellow, when you point at them. Card headings use the same font as the text. Status pills are a little bigger.
+  - **Tabs and switches:** the chosen tab is solid blue. On Review, **Needs a location** has a yellow dot and **Treatment failures** a red one.
+  - **Log activity** on a computer puts the map on the left and the pins on the right. The Send button sits at the right of the bottom bar.
+  - **New complaint** on a phone keeps **Cancel** and **Save complaint** in a bar at the bottom of the typed form.
+  - **Activity map** on a phone shows its three numbers side by side. **A location's page** puts the map beside the details on tablets and computers. **PUR Log** shows a "to do" count beside its heading.
+  - **Pestec results:** four more tabs (Not finished, To review, Mosquitoes and Bait used) have a line that says what the list holds.
+- **Short explanations across the staff app** (#202). A small **i** button beside a term opens one or two sentences about it, on a phone too. Examples are **Needs Pin**, **Busy grid cells**, PUR tracking and the Pestec results charts. Buttons that are only a picture show their name when you point at them or reach them with the keyboard. The **Test mode** pill in the header now says what test mode does and links to Settings, instead of going straight there.
+- **White text is back on blue buttons** (#208). After the styling change, many blue buttons had black text, such as **Log activity**, **Use my location** and **New complaint**. That was too hard to read. On the Pestec form, the long "Add another burrow, catch basin or PG&E vault" button wraps on a phone.
+- **Fixes from the browser check of the staff app** (#209).
+  - **Pestec results:** the page no longer logs an error when it opens. The red "late" count on the **Awaiting Pestec** tab was a button inside the tab's own button. It is plain text now. The tip it opened is gone: it said 10 days, and the rule is 14. The line under the tab already explains **Overdue** and **Not confirmed** with the right numbers.
+  - **Complaints on a phone:** the Pestec status on a card is plain text, so a tap anywhere on the card's text opens the complaint. The status used to be a small button of its own. The table on a computer still explains each status when you select it.
+  - **Screen readers and keyboards:** the file picker on **New complaint** has a name. The two import screens and the batch upload no longer have an extra stop with no name beside their buttons. The Area history map is announced as a map.
+- **GitHub activity is listed in Notion again** (#188, #205). A background automation, `github-notices-to-notion-2`, adds a line to the Notion "GitHub Notices" page for pull requests, reviews, issues and comments, with who did it, when and a link. It never copies the comment text. It skips pushes to an open pull request, label changes and assignments. The first version was removed from Zite on Dec 25, so nothing was recorded until this one was made and published.
+- The app changes from #202 to #209 are live. Both apps were checked in Zite on the evening of Dec 27 and had nothing left to publish.
+- **Merges now copy to Zite on their own** (turned off on Dec 28, see above). After a merge passes its tests, GitHub copies the changed files into Zite. It never publishes, and it stops and names the files when Zite has edits that GitHub lacks. It needs the `ZITE_API_KEY` secret (README, "Working with Zite").
+- Repo tooling only, no app change:
+  - `DESIGN.md` lists its colors, type, spacing, corners and motion as tokens too. The Stitch design files and screen mockups are in `.stitch/` (#200, #203).
+  - `npm run test:affected` runs only the tests your changes touch, and a commit hook does the same, when CodeGraph and Bun are installed (#200).
+  - The setup file for cloud coding agents installs the same Bun version as the GitHub checks (#128).
+
+## 2026-12-26
+- **Two more changes from the Zite editor**, copied here so GitHub matches Zite. Nothing on screen looks different.
+  - **Pestec's map loads faster.** The page used to ask for the email settings first and wait, then ask for the baiting requests and the mosquito notices. Now it asks for all three at once. The map shows the same sites.
+  - **Pestec's report form asks the database one less question when it opens.** The short list of earlier visits is now made from the full list the form already loads. It was a second lookup of the same visits.
+  - **Database files refreshed** (`.zite/db.ts`, `zite.schema.json`) to match the live database: a **User** field on Supervisors and on Email Recipients, the four Kind choices on Locations, and the table name "Treatment Failures Mosquitoes". No screen or code uses the User field yet. The specification's table list says the same.
+  - **15 new tables are in the database files too.** A Zite editor change on 2026-12-26 added **Summary** and 14 tables whose names start with "Archive" (Archive Complaints, Archive Locations and so on). The 16 tables the apps use are still there and unchanged. No screen or code reads or writes the new ones.
+  - Left out on purpose: the Zite edit that makes the Pestec app organization-only. David has been asked whether that was meant.
+- **Email samples: Download all (WebP).** One button saves all 15 sample emails as WebP pictures in one ZIP. Not live until the staff app is published.
+  - The pictures use the preview's width: 680px for **Computer**, 375px for **Phone**, saved at twice that size so the text is sharp. They always show the light version.
+  - The pictures are made in the browser from the made-up samples. Nothing is sent or saved.
+  - Safari can't save WebP, so on an iPhone, an iPad or in Safari the button says to use Chrome, Edge or Firefox on a computer.
+- **Plainer words and a shorter layout in the emails** (David approved the list). Not live until both apps and both scheduled emails are published.
+  - **Baiting request:** opens with "We found rodent activity at the locations below. First, select Confirm receipt so we know you have this request." The note about reporting is a short list. A second request for the same location is now a **Repeat baiting request** in the subject and title, and in the staff notice.
+  - **Mosquito activity notice:** "This is for your records. You don't need to reply." "Backdated Entry" now reads "Logged after the visit".
+  - **Layout of both:** two short facts share a row again, and a long one gets the whole row. On a phone they stack. "Open map" stays on one line.
+  - **Mosquito alert to staff:** the subject ends in "action needed" when no pesticide was applied and a supervisor has to act. When the report waits in Review, the main button is **Open Review**, and **View this report** is beside it for technicians, who can't open Review.
+  - **Mosquitoes seen by Pestec:** says it is for your information, and says the level once.
+  - **Pestec's treatment report:** "3 photos in the app", not "attached in the app".
+  - **Weekday summary** and **monthly pesticide report:** the notes at the end are shorter.
+- **Fix: locations keep working when the Kind choices are renamed in the database.** On 2026-12-26 "Street spot" became "Street/Sidewalk", "Property" became "Private Property", and "City Owned Property" and "Treewell" were added.
+  - Before this fix the app read every street location as a Property: the **Public street** filter counted 0, a street location's page lost its nearby addresses, and **Edit location** would have saved it as a Property and cleared its nearby addresses.
+  - New locations were sent with the old names, which the database no longer has. That stopped Log activity at a new pin and a baiting request from a sewer source.
+  - Now the app goes by meaning: a choice with street, sidewalk or tree well in its name is a public street location, and anything else is a Property. It saves the name the table's records use, so another rename does not break it.
+  - **Edit location** leaves a location's own choice alone, so a "Treewell" or "City Owned Property" stays what it is. The app still offers only **Property** and **Public street**. No record was changed.
+- **Four changes David made in the Zite editor**, copied here so GitHub matches Zite.
+  - **Activity map filter:** the **Rat sign** list is now **Pest**, with Mosquitoes, Rats and Cockroaches. With Rats, the level filter uses the rat level. With Mosquitoes it uses the mosquito level, and treatment visits where mosquitoes were seen stay on the map. Cockroaches have no level. An older link that filtered by one rat sign opens with Rats picked.
+  - **Map key:** treatment visits show a four-color icon and the words "color shows result". The color line reads "Level / treatment result" and has an **Unknown** swatch. Area history uses the same colors beside each kind of record.
+  - **Review page:** when it opens on a draft baiting request, the map data starts loading right away, so nearby activity shows sooner. The draft can still be sent if that load fails.
+  - **Location picker:** "Try again" after a failed load is a standard button.
+- **A complaint shows "Activity logged" after any activity is logged on it** (David's rule).
+  - Before, only rats did that. Mosquitoes, cockroaches or another pest alone changed the complaint to **No Activity**.
+  - **Log activity** no longer says "No rats logged. This complaint will be marked No Activity."
+  - Still the same: **No activity found** changes the complaint to **No Activity**, and a closed complaint stays **Closed**.
+  - Complaints already saved are not changed.
+- Locations: "Street spot" is now **Public street**, and a location's page shows a map.
+  - The filter buttons read **All**, **Property** and **Public street**. A public street location is on a street or sidewalk: a catch basin, a manhole, a tree well. A park or a city-owned building has an address, so it is a Property.
+  - The same words show on each row, at the top of a location's page, in **Edit location** under Type, on Review, and where Log activity offers a location. A property's page lists **Public street locations nearby**.
+  - Nothing saved changed. The database still stores the kind as "Street spot".
+  - Open a location and a **map of the area** shows right below the address, with a pin on the location. **Open in Google Maps** and **Get directions** sit under it. A location with no pin shows a note in the map's place.
+- **The two emails Pestec gets have a new layout**, matched to the designs David sent. Not live until both apps are published: the seal and the wide map come from the Pestec app.
+  - **Both:** the city seal is in the navy header, beside the text and smaller above it on a phone. Facts are one to a row. The map is a wide picture above the address. The footer is grey.
+  - **Baiting request:** the two buttons are in the middle, one under the other. **Confirm receipt** is first and filled, and **Report treatment results** is outlined under it. Each location is an outlined card that names its own parts (Treat, What we found, Observed, Map), so it reads the same on a phone. Times end in "PT". The note about reporting after each visit is in a grey box above the footer.
+  - **Photos:** up to six small pictures show in the email, each linked to the full photo, with a line that says they are attached too. Before, the email only said "3 attached".
+  - **Mosquito activity notice:** the mosquito level is said once: a red "High level" pill, or the level in bold.
+  - Left out of the designs on purpose: "View in browser", "Manage preferences" and "Unsubscribe" (there are no such pages), the "Contract" and "Location ID" rows in the notice and photo captions and times (the app has no such data), the notice number (it starts "TF" for treatment failure, a word this email does not use), and the line about the contract (not confirmed). The tracker's colors stay.
+  - **The request is now called "Baiting request"**, in the subject and the title, because a request can be for a tree well burrow alone (David's choice). An edited one is "Updated baiting request".
+  - A request for a tree well burrow reads "Action required: Treat 1 tree well burrow by …" and its card is titled "1. Tree well burrow".
+  - **The note about reporting matches the form.** With a catch basin or vault listed it says to log whether each site was baited, bait applied, any access obstructions, standing water and observed mosquito activity, and, on pulse baiting visits, how much bait was eaten. With only tree well burrows listed it leaves out water, mosquitoes and bait eaten, which the form does not ask about a burrow.
+- **"Places" is now "locations" or "sites"** (David's rule). Wording only: nothing works differently.
+  - Pestec's form: the thank-you line reads "3 locations, 2 baited", the line by **Send** reads "2 of 3 locations done", and the line over the cards reads "One card for each location you treated or checked under Location ID 123951".
+  - Pestec's map: "sites DPH asked you to bait".
+  - Staff app: "1 location not baited", **Locations to treat again**, "Choose at least one location.", and "Treated, 1 location not baited" on Pestec results. The weekday email line is "Partly treated: locations not baited". Area history sorts by **Location**. The baiting request box is labelled **Street address or location name**.
+  - The baiting request email's map links read "Open map for location 2" to a screen reader.
+  - The glossary's "Missed Place" is now "Missed Location", and it says to avoid "place".
+- Repo tooling only, no app change: 16 Stitch and design skills for coding agents are in `.agents/skills/`, linked from `.claude/skills/` (#196). Source, commit and license are in `docs/agents/third-party-skills.md`. An ECC bundle of agent settings was added and taken out the same day (#195, #197).
+
+## 2026-12-25
+- **Supervisors can open Pestec's report form without the email while testing.** Not in Zite and not published yet.
+  - A baiting request has an **Open Pestec's report form** button under **Pestec delivery**. It shows only while Pestec emails are tests, and only on a request Pestec doesn't have.
+  - It marks the request as a **Test send**, but sends no email. The link stops working once emails go to Pestec for real.
+- **The Pestec report form fits tree well burrows and first visits better.** David asked for these on Dec 25 after a review of the form. Built on the form changes just below. Not in Zite and not published yet.
+  - **Initial baiting** no longer asks **How much bait was eaten?** or **Bait consumed**, because no bait was there before. Later visits still ask both, now with the hint "Of the bait left on the last visit."
+  - **Send** lists every answer that needs a fix the first time. Before, it showed the unanswered yes or no questions first and the rest only after those were fixed.
+  - A **tree well burrow** card no longer offers the answers about a bait station ("All gone - station empty", "Bait missing - station damaged or removed") or "Lid stuck or rusted".
+  - **Not baited** on a tree well burrow has two more answers to tap: **Doesn't connect to the sewer** and **Burrow not found**. Pestec baits a tree well burrow only when it connects to the sewer. A request where nothing was baited still shows **Could not treat**.
+  - **Pestec treatment report** (to staff) no longer shows "Standing water: Not answered" for a tree well burrow, which is never asked that.
+- **The Pestec report form is easier to use on a phone.** Not in Zite and not published yet.
+  - The bar at the bottom is one row, about half as tall. The reminder that reports are public records is now beside the notes and photos.
+  - The date DPH asks for treatment by is right under the address.
+  - **Not baited** asks **Why not?** with four answers to tap. **Couldn't get to it** also marks the location as obstructed. **Another reason** needs a few words. The answer is saved in the location's notes, as before.
+  - **Copy summary**, after sending, copies the products and amounts for Pestec's own records.
+- **Pages are now drawn on the server first** (made in Zite, commit 9c76312). Not live yet.
+  - Before, the server sent each page's data and the browser drew the page. Now the server draws it too, so the first screen can show sooner.
+  - Things only the device knows are filled in a moment after the page shows: whether the screen is wide, the saved **Hide demo and test records** choice, where **Back** goes, and whether there is signal.
+  - Dates and times in **New complaint**, **Baiting request** and **Log activity** use San Francisco time, not the device's time zone.
+  - PUR Log with **Hide demo and test records** on still asks the server once when you open it from another page. Only the very first page of a visit asks twice and shows the demo records for a moment, because the server can't see the switch.
+- **Two accessibility fixes made in Zite** (its WCAG 2.1 AA pass, Zite commit 13d6d23).
+  - Complaints on a computer: the list no longer fades while it refreshes. Clicking a row still opens the complaint, and the **Complaint ID** link opens it from the keyboard. A click on the checkbox, or while text is selected, does not.
+  - **Check before upload**: tabbing to a black box no longer selects it. Enter or Space selects it or lets it go, and the box the keyboard is on has a ring around it. Arrow keys and Delete work as before.
+- **New wording in four emails.** No fact label, section heading or button changed.
+  - **Sewer baiting request** (to Pestec), in the wording David chose: the heading starts "Action required:". The request reads "Rodent activity has been identified at the locations below. Please **Confirm receipt** first to acknowledge this request, then complete treatment at each site listed under “Where to treat”." It no longer says "within 14 days", because the heading gives the date. The note above places with nothing to treat is "For reference only — no treatment required". The inbox line gives the count and due date.
+  - **Treatment failure notice** (to Pestec), in the wording David chose: the subject and title are "Mosquito activity notice: 100 Sample St, Southwest corner". The first lines and the repeat strip are reworded, and the strip says "in the past 12 months". The level shows once, with the red pill only for High.
+  - Both emails to Pestec end with "For questions, reply to this email or call 415-252-3800." and the program name before the office address.
+  - **Pestec treatment report** (to staff): "consumed" is now "eaten", to match "Bait eaten".
+  - **Weekday waiting summary** (to staff): two labels now read "Treatment failure notices to send" and "Overdue: no Pestec report after 14 days".
+- **Emails hold up better across mail apps.** The words and the layout are the same.
+  - Every part of an email names the device's own font. Before, Outlook could fall back to Times New Roman inside a table.
+  - The body and footer set their own white or grey background. Before, a mail app in dark mode could put the dark text on its own dark page.
+  - Emails carry dark colors for mail apps that ask for them. Apple's Mail is the one that should use them; that is not yet checked on a real iPhone or Mac. Gmail and Outlook on Windows still show the light email. The navy header and blue buttons stay the same.
+  - On a device set to dark mode, the **Email samples** tab now shows each sample in its dark colors.
+  - `docs/emails-and-reports/DESIGN.md` now says what Zite keeps and throws away when it sends an email.
+- **Three pages ask the server less often, and the "Needs attention" count is fresh again.**
+  - Complaints in map view asked for the map's complaints twice each time it opened. It asks once.
+  - With **Needs attention** on, the count of requests without a complaint is asked for again each time Complaints opens, so work done on another page shows on return. Since this morning's loading change it could be up to 30 seconds old.
+  - PUR Log with **Hide demo and test records** on asked for the full list first and threw it away. It asks once, for the list it shows. The very first page of a visit still asks twice, because the server can't see the switch.
+- **Area history is easier to use on a phone** (supervisors, `/map/history`).
+  - The map now shows on the first screen. The four tall cards are one strip of three counts: **Rodent activity** (last 90 days, and how many are older), **Complaints** (open and closed) and **Last baited**, which also says how many requests are open and how many visits baited. "Never" no longer sits alone above a list with a request in it.
+  - The search box shows the address the area is around, so a phone has no extra line for it.
+  - Fixed: swiping up on the map with one finger to scroll the page dragged the map off the area. One finger now scrolls the page and two move the map. The map fits the circle again when the phone turns, and **Back to area** shows after the map is moved.
+  - The map key is now buttons. Tap **Baiting request** or **Mosquitoes** to show only that kind on the map and in the list. Tap more to add them, and **Show all** to clear. The counts above the map still cover the whole area.
+  - The list has a date column, and a date is printed once for the rows that share it. A Pestec visit is one row that says how many points it had; tap it to see each point. **Sort by** has Newest first, Oldest first and Place. Place groups the rows under each location, so its name isn't repeated. A baiting request row shows where it stands with Pestec. The word "Recent" is gone from the rows.
+  - **Copy link** copies the address of the area as shown, with its size, filter and order.
+- On a phone, **More** shows a small dot when something is waiting on Review. The number is beside **Review** inside the menu. On a computer the number is still beside **Review**.
+- PUR Log: any staff member now sees activity with pesticide on an archived complaint, so it can still go into PUR (#129). Before, only supervisors and whoever logged it did. Technicians still can't find it by the archived Complaint ID.
+- Five more fixes on **Pestec results**.
+  - For 6 and 12 months, **Bait eaten** has one bar for each month, by the day Pestec responded. 30 and 90 days still have one for each week.
+  - On a phone, each list starts with 5 cards and **Show more**, so the key numbers are closer to the top.
+  - Date and number columns sort when you press the header: highest or newest first, then the reverse, then the list's own order. The CSV download keeps the order. In **Bait used**, only **Locations** sorts, because blocks, oz and lb can't be ranked together.
+  - The "14-day target" label sits above its line.
+  - While the page loads, the gray boxes are in the same order as the page.
+- Seven fixes on **Pestec results**.
+  - Both charts show every week from the first one with data to the end of the period. A week with nothing is a gap. Before, it was left out, so weeks far apart looked side by side.
+  - Each list's search box names what that list can search. **To review**, **Sewer problems**, **Mosquitoes** and **Bait used** no longer offer ZIP.
+  - Below 1024 px, the period buttons sit under the page's description and no longer cover it.
+  - A screen reader hears how many rows a search found.
+  - On a phone, a link to a later tab, such as **Bait used**, opens with that tab in view.
+  - **To review** shows cards up to 1024 px, so its buttons aren't cut off on a tablet.
+  - **Locations reported** says "No reports in the 12 months before" instead of "Up from 0".
+- **The Activity map shows higher on the page on a computer.**
+  - The numbers, the date range and the filters take less room. On a narrow window the map starts about 380 px higher.
+  - **Baiting requests (30 days)** and **Requests not sent** are one number, **Baiting requests**. It follows the date range and says how many are waiting to be sent. Each number names the dates it counts.
+  - Choosing **Busy grid cells** opens the busiest cell on the map.
+  - **Request baiting at map center** is inside the map. On a phone it is still under it.
+  - The table under the map has a bar beside each count, in the map's colors.
+  - The count beside **Review** is yellow only while Review is open.
+- **Missed mosquito alerts can be sent later, and early reports don't count toward 14 days** (#66, #154).
+  - PUR Log: a report whose alert email never went out says "Staff may not have been emailed about these mosquitoes." Whoever logged it, or a supervisor, can tap **Send mosquito alert**. An alert can't go out twice.
+  - A new Zite field on Activity Areas, **Mosquito Alert Sent At**, records when staff were emailed. Activity logged before today has none, and shows no message.
+  - Pestec results: a report dated before the request was first sent no longer counts as an answer within 14 days. The next report after it is timed. With none, the request isn't timed.
+  - Eight empty mosquito fields from an earlier draft and the unused Fillout connection are removed from Zite.
+- Fixed: opening **Log activity** no longer hangs when signal comes back for a moment and drops again.
+- Fixed: opening a page after losing signal no longer waits for signal to come back. This matters most for **Log activity**, which now loads its location list on the way in.
+- Three wording changes in the staff app.
+  - PUR Log: the **Still to enter in PUR** button is now **To do in PUR**. When nothing is left, the list says "Nothing to do in PUR." The address `/mosquito-reports?pur=todo` is the same.
+  - PUR Log: each product tile reads "EPA Reg. No." before the number. It read "Reg. No.". The emails already said "EPA Reg. No.", and the form's hint already names it.
+  - Requests list on a phone: the line under the location shows the cross street without the word "Cross:", such as "SBR-2026-00021 · Steiner Street · 94115". This leaves room for the status on the same line. From 768 px the word still shows, and a screen reader still says it at every width.
+- **Many smaller fixes from the open issue lists** (#60, #129, #154).
+  - **Logging activity and working offline**
+    - Request baiting here suggests tree well burrows nearby.
+    - A catch basin or PG&E vault logged with no signal is no longer filed under the complaint's property by itself.
+    - Pins can't be placed outside San Francisco. The cross street is right where two streets share a name.
+    - A field note is saved on the phone before it is sent, so closing the app can't lose it.
+    - The app says when a mosquito alert email didn't go out, after trying twice, and when an earlier try had already saved a pin.
+    - Logging activity no longer reopens a complaint that was closed a moment before.
+    - The home page opens Log activity by itself only when nothing loads for 30 seconds. Log activity still opens when the server is down.
+    - A Wi-Fi sign-in page no longer shows as "Signed out".
+  - **Complaints and locations**
+    - Correcting a complaint's address can give it a new location. An archived location can't be changed until a supervisor restores it.
+    - A complaint's page says when it shows only the newest 100 notes, activities or requests. **Edit** on an activity shows only if you can edit it.
+    - Technicians no longer see archived Complaint IDs on Pestec results, the baiting list, map popups or imports.
+  - **Map and repeat catch basins**
+    - A repeat catch basin is matched by notes such as "NW corner by the bus stop". A report with no date counts on the day it was logged. One with no pin is only a possible repeat.
+    - **Show pins here** shows every record the area counted.
+    - The map and the baiting list say when older records were left out.
+  - **Baiting requests and Pestec**
+    - Needs attention includes complaints with a request that has to be sent again.
+    - A request's page says when an email to staff about Pestec's report may not have gone out.
+    - Pestec's report is noted on every open complaint on the request, not just the first. Changing the Complaint ID on a request keeps its other complaints.
+    - Sending an older request again no longer adds its finished places to a newer one, or makes a late report look on time. If the link was close to its end, Pestec gets 120 more days.
+    - A test sent to a test address copies nobody but the person who sent it.
+    - Pestec no longer sees archived or merged locations among the linked addresses.
+    - Pestec results links each row to the right complaint, shows 0 when no bait was eaten, and no longer lets sewer problems push mosquitoes off the list.
+    - Pestec's unsent answers are cleared from the phone once the link stops working.
+    - Sample emails are no longer cut off at the bottom.
+  - **Pesticide records**
+    - You can correct when pesticide was applied: choose **Wrong date or time**. The old time stays in the history, and PUR shows as needing an update.
+    - The monthly report keeps San Francisco records with a mistyped ZIP.
+  - **Imports and PDFs**
+    - Pestec import: a blank "Treated" cell no longer counts as baited unless the row shows it. One visit can have up to 200 locations. Visit times come from the file, not the day you import.
+    - Complaint import: a row that is too long is listed as a problem and no longer stops the other rows.
+    - Dates, accents and quote marks are read more reliably. Notes dated without a year get the likely year.
+    - The PDF queue warns you before a reload or close loses unsaved files. Long addresses wrap in the printed complaint form.
+  - **Keyboard and screen readers**
+    - A group of choices is one Tab stop, and the arrow keys move between choices. Hints and errors are read out with their field, and date boxes are named by their label.
+    - On a new complaint, an error clears when its answer changes, and Cancel asks before throwing away what you entered.
+  - Files must come from Zite's own file storage. A link to a file anywhere else is refused.
+- **A baiting request Pestec may already have can't be deleted** (staff app).
+  - Before, if the email went out but the app couldn't save that, the request still showed only Not sent, and could be deleted until Pestec opened the email. Now it shows **Needs resend**, says that Pestec may already have it, and can't be deleted. Sending it again fixes it.
+  - If the app can't save before the email goes, no email is sent.
+  - If that happened to a request that had a test send first, the buttons in Pestec's email said the link had expired. They work now.
+- PUR Log cards show only what staff type into PUR, and are shorter.
+  - Each card with pesticide has three short lines: the location with its PUR status; the exact spot, cross street, ZIP, site and "Target: Mosquitoes" (the corner comes before the street, the way a catch basin is found on a map); then "Applied" with the time, who logged it, **Open in Google Maps** and **Get directions**.
+  - Each product is a tile with its amount and "EPA Reg. No.". The tiles sit side by side on a wide screen and stack on a phone. The time is shown once for the card. If products were applied at different times, each tile keeps its own.
+  - A **Copy** button beside each registration number copies it, for pasting into the state's site.
+  - The activity level, what was seen, the "Seen" time, the technician's note, the report's corrections and the PUR marks are folded into one drawer at the bottom, **Field notes & PUR history**. A card with no pesticide keeps them in view. In the drawer, the link beside a mark reads **Undo PUR mark**, because it takes back the mark only and never an edit to the report.
+  - The yellow list, now headed "What to change in PUR", sits right under the top lines.
+  - **Mark as added to PUR** is last on every card: full width on a phone, at the bottom right on a wide screen.
+  - **Correct this report** at the bottom left of a card is now a pencil in the card's top right corner. **Correct** under each pesticide is a pencil in that tile's top right corner. Each pencil is 44 px to tap, turns gray under the pointer, and shows "Edit report" or "Edit product" when the pointer or the keyboard focus is on it.
+  - The two forms are now **Edit mosquito report** and **Edit pesticide record**, with **Save changes**. They still keep the old answers, and the history still reads "Corrected once".
+  - The PUR status names PUR: **Not in PUR yet** (was Pending entry), **PUR needs updating** (was Needs updating) and **Added to PUR** (no change). **Field visit** no longer shows, because nearly every report is one.
+  - **Not in PUR yet** is a yellow pill in the full list. With **To do in PUR** on it is gray text, because nearly every card there has it, so the cards that need updating are the ones that stand out.
+  - A pesticide entered by mistake is struck through with "Entered by mistake" in bold. It was a red pill.
+  - The line under the page name now says that the app sends nothing to the state: staff enter the pesticide in PUR themselves, then mark it here. The page is at most 840 px wide.
+- Pills are sorted into four kinds, and a card shows at most two.
+  - **Red dot, urgent:** Overdue, Needs resend (Edited: resend, No link: resend), Needs follow-up, Could not treat. Needs resend and Needs follow-up were yellow.
+  - **Yellow dot, pending or not complete:** Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated. Not confirmed was red, and Not in PUR yet was plain text.
+  - **No dot, a label:** Backdated. It had a yellow dot.
+  - **No dot, a test:** Test send, Test mode, Demo, Test address. They had a hollow dot and, before that, a dashed outline. No pill has a dashed outline now.
+  - When one card has several, a test pill comes first, then the most pressing action, and the rest are plain text. Backdated is a pill only when no action pill is shown. Otherwise it is a word after the date. The PUR Log uses this now. The rule is one function, `arrangeBadges` in the staff app's `src/lib/status.ts`, for the other screens to call.
+- In every list of text statuses, the middle dot now stays at the end of a line that wraps. A second line no longer starts with a dot.
+- Six fixes to baiting requests and their emails to Pestec. No email's wording or design changed.
+  - Closing a request, revoking its link or editing it while its email is sending now sticks. Before, the send could reopen it, bring the old link back or hide the edit. An edit made meanwhile shows **Needs resend**.
+  - If the email goes out but the app can't save that, it tries three times and then says so, instead of saying "sent". Sending again updates the request. A request changed since then goes out as a new email, not as a repeat of the first. One that Pestec has opened, confirmed or answered can't be deleted, even if it still shows Not sent.
+  - Activity moves with its address or pin. When an edit on a complaint takes it off its location (another address, or more than 500 feet away), it goes under the location at its new address, or a new one, or waits in Review under **Needs a location**. If the new place isn't clear and Review wouldn't list the activity, it stays and the app says so. "No activity found" stays with its visit. Before, it stayed at the old location, and Pestec could get the old address with the new pin. Activity already filed under the wrong location isn't changed.
+  - On the map, a mosquito or cockroach badge that stands for several reports opens the list at those reports. Before, **Request baiting here** and **Directions** could use the marker the badge was drawn on, hundreds of feet away.
+  - Editing a baiting request now shows **Where exactly?**, or how far to look for an area, and reminds you to check it when the place changes. The request also moves to the location at its new address, so the Location ID and nearby addresses in the email match.
+  - Test sends end with test mode. The link in a test email stops working, a request that was only test sent no longer covers activity, and the first real send gets a new link with its full 120 days. Deleting a request that was only test sent also deletes the test reports made on it, and the question before deleting says how many.
+- Four fixes in the staff app for work that could be lost.
+  - A complaint made from a PDF is saved with all its notes or not at all. Before, a note that failed was dropped, and the page still said it was created with that note.
+  - A field note can be up to 20,000 characters, the same as a note from a PDF. The note box says when it is too long. Before, a note over 5,000 characters could be saved offline but never sync.
+  - When the server fails or is too busy, an item in Pending Sync is tried again by itself, about six times in nine minutes, and shows "Will try again". After that it shows "Didn’t sync" and needs a tap.
+  - Saving an edit of a location that was merged while the form was open is refused, with a message that names the location that was kept. Before, it overwrote that location's address and pin.
+- Pills are now only for exceptions, so the few on a list are the rows to look at.
+  - A pill is white with a thin gray outline, a colored dot and dark words. A **red** dot means wrong or late: Overdue, Not confirmed, Could not treat, Didn’t sync. A **yellow** dot means something needs updating or a second look: Needs resend, Not finished, Partly treated, Needs updating, Backdated, Not baited. A test (Test send, Test mode, Demo) has a dashed outline and a hollow dot.
+  - A normal status is plain text: Not sent, Sent to Pestec, Awaiting Pestec, Open, Activity logged, Request Sent, Pending entry.
+  - A finished status is gray text: Treated, Added to PUR, Closed, Archived.
+  - Activity levels are text, with only **High** in bold. Bait eaten is text too, bold from 51% up. The Bait eaten chart keeps its colors.
+  - Counts such as "2 to review" are text, and lists of signs, pests and sewer problems are a comma list in place of a row of chips.
+  - The Requests list on a phone shows the level in the line under the status, such as "**High** activity · Droppings, Burrows".
+  - **Needs resend** and **Mosquitoes** changed from red to yellow: both ask for a follow-up, and neither is late or failed.
+  - On Pestec results, the tab counts are plain numbers, and the red count on **Awaiting Pestec** now reads "2 late".
+  - The colors are still the SF.gov red and yellow. DESIGN.md has the rule, under "Status badges". Emails and PDFs are unchanged.
+- **Settings says when a list didn't load** (staff app). The address lists and bait products now show "Could not load this list" with **Try again**. Before, a failed address list said "No address set", and bait products showed nothing.
+- **Pins are locked while they send** (staff app). Before, a pin could still be changed after you tapped Send. The app sent the older answers, then removed the pin, so the changes and any new photos were lost. A pin that fails to send opens again for changes, and you can still add new pins while others send.
+- **A late "No activity found" no longer replaces newer work** (staff app). A record saved without signal can reach the app days later. If something was seen on the complaint after it, or a baiting request was sent after it, the complaint keeps its status. A record sent right away still sets No Activity.
+- **A closed baiting request can't go to Pestec again** (staff app). Before, one that was edited, or whose link was revoked, could still be resent. The app now refuses, and closed requests no longer show "Needs resend" or the Resend button.
+- **One status per baiting request** (staff app, Requests list).
+  - The list no longer says "Sent to Pestec" beside the Pestec status. Each request has one plain status: **Not sent**, **Awaiting Pestec**, **Queued with Pestec** (Pestec confirmed receipt), then what Pestec reported.
+  - A pill shows only when someone has to act. A late request reads **Awaiting Pestec** with an **Overdue** or **Not confirmed** pill.
+  - A request to send again reads **Update pending** with its **Edited: resend** or **No link: resend** pill. Before, it read "Sent to Pestec · Awaiting Pestec" beside the resend pill, which said two things at once.
+  - A row shows two pills at most. A **Test send** pill is always first. Then the most pressing ones show, in the same order as the PUR Log: send again, could not treat, overdue, then the yellow ones. **Mosquito larvae** now follows this rule and comes last. A status that doesn't fit shows as plain words beside the status, such as "Update pending · Mosquito larvae".
+  - The list is rows at every width; the table on computers is gone. From 768 px a row is compact: location at the left, pills at the right, and the status at the end of the line under the location.
+  - On a phone, a row with a pill gives the status its own line, with the pills on the line below. A row with no pill keeps the status on the request number line, so it is shorter.
+  - The location is a blue, underlined link again, so the row reads as one that opens.
+  - **Sort by**, above the rows, replaces the column headers. It has ten orders, on phones too. Status sorts in the order a request moves.
+  - The complaint number in a row is a link to the complaint, on phones too. The rest of the row opens the request.
+  - **Queued with Pestec** is a new choice under the Pestec status filter. Those requests are still found under Awaiting Pestec.
+  - Only the words on the screen changed. The saved Status and Pestec Status, both filters and the CSV columns are the same.
+- **Fewer people can change a location or an inspection number** (staff app). Before, any technician could. Now a location can be corrected by whoever added it, anyone who made a visit there, or a supervisor. An inspection number can be changed by the technician who made that visit, or a supervisor.
+- **A request finished over several visits becomes Treated** (both apps). Before, when two basins shared an address and each was reported on a different visit, the request could stay on "Responded". A request already in that state is corrected the next time Pestec reports on it.
+- **Complaints on a computer: one row of filters, and several complaints at once** (#167). This was merged on Dec 25 without a changelog entry.
+  - The top of the page is one row: the count, **Mine** or **All**, **List** or **Map**, a **CSV** menu with **Import CSV** and **Export CSV**, and **New complaint**.
+  - The filters are one row too: search, **Status**, **Inspector**, **Date** (last 30 days to 12 months), **Sort**, and **Needs Pin** for complaints with no map pin. **Reset** shows when any of them is changed. They are kept in the address.
+  - Rows are shorter, dates show the year, and the column headers sort.
+  - Any staff member can tick rows, on phones too. A bar then offers **Assign** (supervisors only), **Export** (a CSV of the ticked rows) and **Mark closed**.
+  - **Mark closed** closes up to 100 at once. A supervisor can close any ticked complaint. A technician can close only the ones assigned to them. The others are skipped, and the message says how many. The server checks this, not only the button.
+- **Three fixes from the Dec 24 code review** (#154). These were merged late on Dec 24 without a changelog entry.
+  - Pestec's shared map shows a catch basin with larvae or pupae only after a supervisor has sent its notice. Before, it showed findings no supervisor had checked. Records named DEMO or TEST stay off the map once emails are live.
+  - Rat activity with nothing for Pestec to treat is handled the same way everywhere. Locations no longer counts it as "to review", its map pin offers **Request baiting here** and no longer **Check and send**, and it no longer stops a location from being archived. On a request's page, **Mark as covered** now shows for it.
+  - Editing logged activity can't remove the last rat sign from a rat record. The form says "Choose at least one sign."
+
 ## 2026-12-24
+- Importing files is safer.
+  - **Import Pestec CSV** now reads **Evidence of Activity**, **Obstruction Notes**, **Missing Hardware** and **Hardware Replaced**. Before, they were dropped, so **Sewer problems** missed wire and PVC from imported visits. A value it doesn't know is listed as a problem row.
+  - An import now emails the **Mosquito alerts** list about mosquitoes seen in the last 30 days, one email per visit, like Pestec's form does. Older sightings are saved without an email. If an email fails, the results say so, and importing the file again retries it.
+  - A visit with one bad row can be finished: fix the row and import the whole file or only that row. Before, the visit was skipped as already imported. A place already saved for the visit with other answers is listed as a problem and never overwritten.
+  - Importing complaints no longer leaves one behind without its notes. If the notes can't be saved, the complaint isn't either, and the row can be imported again. A baiting request that couldn't be linked is listed in the results.
+  - A spreadsheet that would freeze the page is refused with a message: files over 10 MB, ones that unpack to more than 60 MB, over 20,000 filled rows, or data past column 500. Empty formatted columns are ignored.
+- Three fixes in the staff app from the whole-app audit:
+  - Log activity no longer makes a location named only by coordinates, such as "GPS 37.79000, -122.39000". A pin sent before its address is found waits in Review under **Needs a location**, unless its complaint already has a location nearby. The form says so and offers **Let a supervisor pick**. Review doesn't list pins without rats, or with nothing to treat, so those are saved without a location, and the form says that instead. Pins waiting to sync from an older version follow the same rule.
+  - Placing the first map pin on a complaint keeps the cross street, block/lot and census tract it came with, and the city lookup fills only the blank ones. Moving a pin the complaint already had still clears the old values. **Save changes** waits for the lookup, up to 15 seconds, and a line under the map says when something wasn't found. Anything typed by hand stays.
+  - Editing logged activity no longer offers "City Owned Property", which that field in the database doesn't have. Activity that takes its location type from a city-owned complaint is saved as "Other". The complaint keeps "City Owned Property".
+- Zite's agent now has four files to read in `context/`, listed in `context/index.json`: a workspace overview, the working rules, the glossary and the specification. No app code changed.
+  - `context/app-specification.md` now says what is built: both apps, the two scheduled emails, every screen, who can do what, each email and all 16 database tables. Something an earlier version asked for that isn't built is marked "Planned, not built".
+  - `context/glossary.md` is a copy of `CONTEXT.md`. The GitHub check fails while the two differ.
+- The Locations page is easier to narrow down and to scan.
+  - Filter buttons under the search box: **All**, **Property** and **Street spot**, plus **To review** and **Open complaints**. Each shows how many locations it has. The choice stays in the page address, so Back from a location brings it back.
+  - A line above the list says how many locations are showing, such as "Showing 15 locations".
+  - **Hide demo and test records**, the same switch as on Review and the PUR Log. Turning it on in one place turns it on in the others. Locations named DEMO or TEST also carry a **Demo** or **Test** tag.
+  - Each row now counts baiting requests, as the line under the heading says: "1 complaint · 2 visits · 1 request".
+  - Each row has an arrow at the right, and "1 to review" uses the same badge style as the rest of the app.
+  - Every new location now gets a Location ID the app makes, such as L-1027. Nobody types it and it never changes. A location made from a complaint used to take the number printed on the complaint instead.
+  - That printed number is kept in a new **Legacy ID** field. It shows as a grey **Legacy ID 123951** tag beside the L- number, on the list and at the top of the location's page. Search finds a location by either number.
+  - Complaints still find their location by the printed number: a new complaint with Location ID 123951 at the same address links to the location whose Legacy ID is 123951.
+  - A location made before this change keeps its printed number as its Location ID until it is moved by hand. It still links complaints, and the list labels the number as a Legacy ID.
+  - An address printed in capitals, such as "884 47TH AVE", is shown as "884 47th Ave" on every page that names the location, and new locations are saved that way. An address typed in mixed case is left alone.
+- Pestec results is easier to read, and no number shows twice:
+  - The counts of open work are on the tabs only. The **Awaiting Pestec now**, **Sewer problems** and **Mosquito reports** cards are gone, because each repeated the count on its tab. The cards left are **Answered within 14 days**, **Locations reported** and **Heavy bait take**.
+  - The **Awaiting Pestec** tab shows a second, red count with a warning sign when requests are overdue or not confirmed. The list says how many of each above its rows, and **Sewer problems** says how many are obstructed and how many are missing wire or PVC.
+  - **Days to respond** says why it is empty: requests are still waiting, the reports in the period answer requests that never really went to Pestec (such as test sends), or they answer requests sent before the period. A test send never starts the 14-day clock, so it is never timed.
+  - **Bait eaten** and **Locations reported** say how many of their reports are on test sends or unsent requests. That is why they can show numbers while Days to respond is empty.
+  - **Bait eaten** uses grey, green, yellow, red and dark red in place of six blues. The colors come from the shared badge list, so a bait-eaten badge and the chart match. **76–100%** and **All gone** are one band.
+  - The chart key sits above the chart. It groups the two **Heavy take** bands (over half the bait eaten) under that name and says what heavy take can mean. **Couldn’t rate** is drawn with diagonal lines, not a color.
+  - The chart's table has a **Heavy take** column, and pointing at a bar shows the same number.
+  - The line under the heading shows the three always-open tab names in bold.
+  - Tabs are tall enough to tap on a phone (44px), and every week is labelled when the chart has five weeks or fewer.
+- The PUR Log is easier to read, and can leave out demo and test records:
+  - **Hide demo and test records** is on the PUR Log too. It takes reports named DEMO or TEST off the list and out of the count, with or without **Still to enter in PUR**. It is the same switch as on Review, so one choice covers both pages, and it only shows while there are such records.
+  - A report that needs updating in PUR now shows one thing to do: the yellow list and **Mark as updated in PUR**. Who last marked it, **Undo** and who undid a mark are folded under **PUR history**. A report that is up to date still shows **Added to PUR** with **Undo**.
+  - Each report with pesticide has a badge beside its name: **Pending entry**, **Needs updating** or **Added to PUR**.
+  - A pesticide line entered by mistake is greyed and crossed out, with an **Entered by mistake** badge beside it.
+  - **Log activity** is no longer repeated beside the page heading. It is in the menu on every page.
+- The **X** that closes a pop-up is now 44 pixels to tap, in both apps. It was 16. It looks the same.
+- The **Baiting requests** page is easier to scan, and its filters use the same words as its rows:
+  - **Delivery status** has a **Test send** option while any request has only been test sent. A test send now reads **Not sent** and **Test send**, because it never went to Pestec. **Not sent** still finds test sends.
+  - **Pestec status** no longer shows a dash. A request that hasn't gone to Pestec says **Not sent**, and **Not sent** is a filter option. The CSV export says the same.
+  - A complaint number stays on one line. On screens narrower than 1536 px it sits under the location instead of in its own column, so the table fits without scrolling sideways and rows are shorter.
+  - **Review activity** shows only on phones. On wider screens **Review** is already in the top bar.
+  - **All** and **Mine**: the chosen one is solid blue, as on Review and Pestec results.
+- Every badge in both apps is now the same bordered pill: an outline, a light fill and dark text, on one line. Badges no longer wrap in tables, and the colors mean the same thing on every page.
+  - The colors are the app's own SF.gov colors, with an outline dark enough to show in sunlight. Green means fine, yellow means worth a look and red means bad, on every page.
+  - **Delivery**: Not sent is grey, Sent to Pestec is blue, Needs resend is red, and Test send is yellow with a dashed outline, so a test is never taken for a real send. A request that needs resending now shows **Needs resend** in place of Sent to Pestec on the complaint and request pages.
+  - **Pestec status**: Awaiting Pestec is white with a grey outline, Not finished and Partly treated are yellow, Treated is green, and Overdue, Not confirmed and Could not treat are red. Counts such as "2 to review" are purple.
+  - **Level**: Low is green, Moderate is yellow and High is red, the same as the map pins. Before, Moderate was grey.
+  - **Bait eaten**: None is grey, 1–25% is green, 26–50% is yellow, 51–75% is red, and 76–100% or All gone is a stronger red.
+  - **Complaints**: Open is white with an outline, Activity logged is purple, Request Sent is blue, and closed or archived ones are grey.
+  - The words on the badges are the same as before, and nothing saved in the database changed.
+  - **Test mode** in the header and test addresses in Settings use the same dashed yellow as Test send. The **Backdated** pill and the **Done** mark on Pestec's cards are badges too.
+  - For builders: `src/lib/status.ts` in the staff app decides each badge's words and color, the tones are in `packages/components/lib/badge-tones.ts`, and `DESIGN.md` lists them. Colors for the Bait eaten chart are in the same file.
+- PUR Log: correcting a pesticide record starts with **What was wrong?**: Wrong amount, Wrong product details, Duplicate entry, Nothing was applied, or Other. Nothing is picked for you, and a note is needed only for Other. Before, a reason had to be typed every time. **Duplicate entry** and **Nothing was applied** take the application out of the count, as "Entered by mistake" did. Older corrections keep the reason people typed.
+- The monthly pesticide email now leaves out records at a location named DEMO, as it already did for TEST, and says so at the bottom.
+- Log activity: the date seen is on every pin, and the form says what is missing before you tap Send.
+  - **Date seen** is now on the pin for every pest, right under what you saw. It starts as the day you dropped the pin. Change it to log something you saw on an earlier day. A future day is refused. Before, only rats had it, and cockroaches and other pests were always dated the day they were typed in.
+  - A pin seen earlier shows a **Backdated** pill, and its card shows the day seen in place of the time it was dropped.
+  - Review shows the same **Backdated** pill on a pin seen on an earlier day than it was entered, on **Ready to send**, **Needs a location** and **Treatment failures**. It works for records already saved.
+  - Mosquitoes: a **time** sits beside the date. This replaces "Is this a field visit or a backdated report?". An earlier day or time saves the report as backdated, as before. If the phone isn't at the pin, or the app can't tell, the form asks: tap **Seen just now** or enter when. A desk entry is never stamped as seen now by itself.
+  - A line above the Send button says what is still missing, such as "Pin 1: Choose what you saw." The button is outlined until every pin is complete and filled once it is. It still works when tapped: it jumps to the first answer to fix.
+  - A line under **Location** says when saved locations are close, so the same place isn't saved twice, and when a pin was matched to one.
+  - **Address** says that changing it renames the pin and doesn't move it on the map.
+  - Answers where you can pick more than one show an empty box, which fills with a check mark when picked.
+  - **Notes** sits in a shaded box, apart from the fields Pestec can see.
+  - The end of the form no longer hides behind the Send button on small phones.
+- The two phone forms (Log activity and Pestec's report) now show more of what just happened and make mistakes easier to fix.
+  - **Undo** after removing a pin or a Pestec card. A message shows for 10 seconds with an **Undo** button, and the pin or card comes back with its answers. A pin's unsent photos come back too. Before, removing was final.
+  - After a **Send** that needs fixes, the page jumps to the first one and puts the cursor on it. Pestec's message says how many answers need a fix. Log activity names the first pin and says how many other pins need one.
+  - Pestec's report: a card shows **Done** once it has every answer it needs, and a line by the Send button says how many places are done.
+  - Both forms show **Saved on this phone** by the Send button once there are answers to keep. If the phone can't keep them, the line says so and asks you to keep the page open.
+  - Staff answer buttons show a check mark when picked, as Pestec's already did. Answer buttons in both apps look pressed while a finger is on them.
+  - A photo shows as a small picture in place of its file name. A PDF keeps its name.
+  - Pestec's thank-you screen adds one line, such as "3 places, 2 baited", and a screen reader reads the screen out.
+  - Messages on a phone now sit above the Send button. Before, they covered it.
+  - People who turn motion off on their phone no longer get gliding scrolls or animations in Pestec's report, and scrolls started by a page jump in both apps.
+- Review is now four tabs instead of one long page: **Ready to send**, **Needs a location**, **Treatment failures** and **Repeat catch basins**. It opens on Ready to send. Links from the map and from a request still open the right tab.
+  - **Treatment failures** are short rows instead of tall cards, with **To send**, **Sent** and **Settled** to choose which ones show. **Not a failure**, the map and photos are under **More**.
+  - Tick up to 25 treatment failures and send their reports together. The app asks first, sends them one at a time, and says how many went. Any that fail stay ticked, so trying again sends only those.
+  - The number on the **Treatment failures** tab is how many are still to send, the same count used beside **Review**.
+  - A treatment failure at a repeat catch basin says so on its row, such as "Repeat, 3 times".
+  - **Needs a location** lists pins with a location close by first. **File under** accepts that location in one tap. A catch basin is never offered the property beside it.
+  - Locations already on a request that hasn't been sent are folded away under Ready to send, so the ones you can send are first. **Requests not sent yet** is now a link to the Requests page.
+  - **Hide demo and test records** takes records named DEMO or TEST off the page. The switch only shows while there are some.
+- Forms no longer start with an answer nobody gave, and two answers take one tap less.
+  - Log activity, rats: a new **Date seen** starts as today and can be changed to an earlier day. Before, a sighting entered a day late was saved with the day it was typed in.
+    - A sighting entered on a later day shows its date without a time in Review, on the location page and in the request sent to Pestec. The time saved is when it was typed in.
+  - Log activity, mosquitoes: **Where is the standing water?** shows right away. Picking a place answers **Yes** to standing water. Nothing is picked for you, and **No** and **Not checked** work as before.
+  - New complaint: **Complaint type** starts blank, on the form and for a PDF that doesn't name a type. Before, it started on Rats.
+  - Pestec's report: **Was it obstructed?** starts with no answer and must be answered. Before, it started on No.
+  - Pestec's report: a card DPH didn't name a structure for starts with none picked. Before, it started on PG&E vault.
+  - Pestec's report: **Your name** starts with the name from the last new report sent from that phone. The name stays on the phone.
+- The same thing now has the same name on every page of both apps:
+  - The program is **Healthy Housing and Vector Control** in both headers, the staff footer and the printed complaint. Before, it was also "Healthy Housing · Field Operations", "HHVC" and "Healthy Housing & Vector Control". The department is **SF DPH** in headers and **DPH** in sentences.
+  - The home page is **Complaints**, as in the menu. "Complaint queue" is gone, and "queue" is no longer used for uploaded files or for work waiting to sync.
+  - **Request baiting here** is the same button on every map view. The Pestec results heading and the Pestec map layer say **Baiting requests** instead of "Sewer baiting".
+  - On the Activity map, "Pestec treatments" is now **Treatment visits**, "Legend" is **Map key** as on the Pestec map, and "Mosquito notice" is **Treatment failure notice**.
+  - Buttons say **Try again** instead of "Retry". An item that failed to send says **Didn't sync**.
+  - Pestec results says **None overdue** instead of "None late".
+  - A test send to a saved test address has **[Test]** in its subject, like email test mode. Before, it said "[Demo]".
+- The **Mosquito reports** page is now **PUR Log**: in the menu, the page heading, the browser tab, "Back to PUR Log" links, the **Open PUR Log** button in mosquito alert emails and the monthly pesticide email. A line under the heading says what the page lists. The page still lists every mosquito report, with or without pesticide, and its web address (`/mosquito-reports`) is the same. The glossary (`CONTEXT.md`) has a **PUR Log** entry.
+- A Pestec report can be flagged with **Needs follow-up**, on Pestec results and on the request's report card. It asks what still needs doing, and DPH staff see that note with the report. Pestec never sees it.
+  - Anyone can flag a report. Only a supervisor can mark a flagged one reviewed.
+  - Once a report is marked reviewed, its mosquitoes leave **Needs attention** on the complaint.
+  - On Complaints, the count of reports now reads "to review" and includes the flagged ones.
+- With **Needs attention** on, Complaints says how many baiting requests with no complaint also need attention, including reports still to review, with a link to **Pestec results** and the tabs to look under. The filters don't change that number. If the number can't load, it says so and has a **Try again** button.
+- A late request on a request's or complaint's Pestec response card, and in the Activity map popup, also says **Overdue** or **Not confirmed**.
+- A late request on a location page says **Overdue** or **Not confirmed** instead of "Awaiting Pestec".
+- A weekday morning email, at 7:30, tells supervisors what is waiting, with a link to each list. Add one person and a backup, both supervisors, under **Daily summary** in Settings; while that list is empty, every supervisor gets it. It starts once the automation is set up in Zite.
+- Supervisors see how much is waiting next to **Review**, and on **More** on a phone. It counts the locations to review and the treatment failures still to send. The **Treatment failures** heading on Review now shows how many are still to send. An old treatment failure no longer drops off the list when there are many newer catch basin reports.
+- On a phone, the Activity map opens on **Pins** around where you are, at street level (about 3 blocks in every direction), with a blue dot for you. On a computer it still opens on the citywide **Grid**.
+  - The citywide map shows while your phone finds its location, so nothing waits. If location is off or takes more than 8 seconds, the map stays citywide and says why in one line.
+  - **Near me** on the phone map tries again, and brings the map back to you after you move it.
+  - If you move the map or use **Show pins here** before your location arrives, the map stays where you put it.
+  - Your location stays on your phone. The map does not remember where you left it.
+- Late requests use the same two words on every page. **Overdue** means no report from Pestec 14 days after sending. **Not confirmed** means Pestec didn't confirm receipt within 2 business days.
+  - The Requests page shows them, and **Pestec status** can filter by them. Before, a late request there said only "Awaiting Pestec". The download says the same as the page.
+  - When both apply, Complaints and Requests show Overdue. Pestec results shows both.
+  - Fixed: a request closed before Pestec reported showed as Overdue on the Complaints page.
+- **Open complaints** on the Activity map counts complaints that still need a visit, from all dates. It matches the **Open** filter on Complaints. Before, it changed with the dates and counted some that were already visited.
+- The **Active** filter on Complaints leaves out closed complaints. If a search finds nothing, **Search closed complaints too** looks in both.
+- **Back** returns to the page you came from, with its search and filters, and says which page that is. From an email link it opens the full list.
+- Locations and Mosquito reports keep your search when you leave and come back.
+- A complaint, request or location that can't be found says so and links to the list. One that didn't load has a **Try again** button.
+- The outline that shows where the keyboard is on the page is now white in the navy header, so it can be seen.
+- Emails use the app's SF.gov colors, with the same navy header as the app. A Moderate level is now grey instead of amber, as in the app.
+  - Email titles and subjects use sentence case, with " - " between parts. The mosquito alert's subject is now like "Catch basin mosquito report (High) - 100 Test St".
+  - The Pestec treatment report email has the address in its title instead of the request number, and says "Updated" when it is an update.
+- The complaint case file PDF has larger text and written-out dates, and leaves out facts nobody recorded.
+- Spreadsheet downloads are dated by the day in San Francisco. Before, files saved from late afternoon on had the next day's date.
+  - The baiting requests download now saves longitude as a number instead of text, and it and the complaints download show accents correctly in Excel.
+- New [design guide for emails and reports](docs/emails-and-reports/DESIGN.md).
+- Pestec's report link no longer sends DPH's review status, review time, entry source or mosquito alert time to the browser. The page never showed them.
 - Every pin now gets its location when it is logged. If more than one location is possible, the technician chooses one before sending. "Decide later" is gone.
   - With no signal a pin can still be saved without one. The app matches it when it sends. Only pins it can't match show under **Needs a location** in Review.
 - Activity map fixes:
@@ -20,11 +668,13 @@
   - A table under the map lists the busiest areas.
   - The **Top ZIP** number is replaced by **Busy grid cells**.
   - After logging activity, and from the complaint import, the map opens on Pins.
+  - **Show pins here** now scrolls to the map. On a phone it left you below it, with the pins at the top edge of the screen.
 - The monthly pesticide report goes out on the 8th, for the month before.
   - While test mode is on it goes only to the test address, like every other email.
   - An entry with no ZIP and no map pin is now listed as "No ZIP recorded". Before, it was left out without a word.
   - It has the same design as the other emails and fits on a phone.
 - New **Email samples** tab in the staff app. It shows every email the apps send, with made-up details, at phone or computer width. Nothing is sent from it.
+  - Fixed: some samples had a scrollbar inside the email, or blank space under it.
 - All five emails have a new design (HHVC email templates v2): a navy header that says what to do, an amber or blue strip for warnings and due dates, and the details in two columns that stack on a phone.
 - The mosquito notice to Pestec is now called "Mosquito Activity Detected in Catch Basin at" and the address, in the subject line too.
   - It lists each pesticide SFDPH applied, with its EPA number and the time it was applied.
@@ -46,6 +696,61 @@
 - Supervisors create, copy, replace or turn off the map link in **Settings**. Replacing it or turning it off stops the old link at once.
 - The map never shows complaints, residents, staff names, notes, close reasons or photos. Closed and unsent requests stay off it. While emails are test sends, test-sent requests show too.
 - Fixed: a catch basin whose mosquito report was corrected to something other than larvae or pupae no longer shows on Pestec's map, even if its notice was already sent.
+- Fixes from a second look at the code review comments on merged work:
+  - Fixed: on a phone, **Save changes** on the edit page of a baiting request was hidden behind the bottom menu. It now sits above the menu.
+  - Fixed: a request Pestec's link was revoked for now says **Pestec has no working link**, and a request edited after it was sent says **Edited since last sent**. Before, the two were mixed up in some places. The Requests list says "No link: resend" or "Edited: resend".
+  - Fixed: when editing a request, a note under **Describe other activity** stays in view after **Other** is unticked, so it can be seen and cleared. Before, it was hidden but still saved and sent to Pestec.
+  - Fixed: when editing a request, a photo removed while another was still uploading no longer comes back.
+  - Fixed: an address on a street named College, University, School or Academy is no longer marked **City Owned Property** when picked from the search box. Only a named place, such as a school, is.
+  - Fixed: a Pestec CSV import that stopped part way can be finished by importing the same file again. Before, the half-saved visit counted as already imported and was skipped.
+  - Fixed: the map picture in emails no longer fails for a pin beside open water, where a map tile has very few colours.
+  - On the Activity map, Google's full screen button is gone. Full screen showed only the map, so tapping a pin showed nothing and **Fit pins** and **Near me** were out of reach.
+  - **Near me** always wins over an older, slower location answer. A phone in South San Francisco or Daly City now counts as outside the city, so the map stays citywide and says why.
+- **Edit** corrects logged activity, with or without a complaint. It is on the location page and in Review, for whoever logged the activity or a supervisor, until the activity is on a baiting request.
+  - It changes the signs and levels, where exactly, the staff note and photos.
+  - Old answers are kept with who changed them and when. Editing activity from a complaint now keeps them too. Pestec never sees this history.
+  - Adding a rat sign to a mosquito or cockroach report also marks it as rats, so it can go to Review.
+- Complaint PDFs and photos now stop at **Check before upload**. Nothing leaves the phone or computer until staff have looked at every page and tapped **Details are covered, upload**.
+  - On a PDF with readable text, the app finds the complainant section on any page and puts black boxes over the name, phone, email and address, there and wherever they appear in the notes. It also covers other phone numbers and emails in the notes. The facility's contact details and the complaint's own address stay readable.
+  - Staff can move, resize, add and remove boxes, and rotate a photo. The app can't read photos, so staff place those boxes. It says so when it can't find the complainant section or can't read a page.
+  - The uploaded file is flat images with the boxes painted in, under a random file name, so covered text can't be recovered.
+  - **Create all ready** takes only files that were checked. Files uploaded before this change were not checked again.
+- Every notice email shows a small map of the pin under the coordinates, with a red dot. Tapping it opens Google Maps. The coordinates stay as text, because many mail apps hide pictures until the reader allows them.
+  - The Pestec app draws the picture from OpenStreetMap, with no map key. It only draws pins named in our emails, inside San Francisco.
+- More fixes from the Dec 24 bug report:
+  - The complaints download saves longitude as a number instead of text.
+  - Looking up addresses for a batch of complaints keeps the ZIP the lookup found.
+  - **Import Pestec CSV** refuses a number written like "1,000" or "1e3". Before, it was read as 1.
+  - Importing complaints matches an inspector written as the first part of their email, such as "first.last". Before, it never matched.
+  - Pestec's map lists finished baiting and mosquito sites together, newest first.
+  - An archived complaint no longer offers **Place pin**.
+  - Water sources keep "Drain" when "Other" is listed first.
+  - In the complaint case file PDF, a long baiting request line wraps instead of running off the page.
+- New [user stories and gaps](docs/user-stories.md): what each kind of user needs, what works and what is missing.
+- For builders:
+  - GitHub now builds every app and runs every test file on each pull request (`.github/workflows/test.yml`).
+  - `vite.local.config.ts` runs an app on your own computer. The README says how.
+  - `vite`, `wrangler`, `jsforce`, `tiptap` and `zod` were updated. No app code changed.
+  - The repo now holds the **Monthly SF Pesticide Report** automation (`automations/monthly-sf-pesticide-report`), and `zite.config.json` lists the Anthropic and Fillout connections. No app code uses those two.
+  - The `grill-me` and `grill-with-docs` agent skills are in `.claude/skills/`.
+- **Request again** asks Pestec to go back to places they reported on but didn't bait. Supervisors find it on the request's page once Pestec has reported on every place, or after the request was closed.
+  - It makes a new request with its own number, for only the places the supervisor ticks. Places the app is sure about start ticked. Each request can be asked again once.
+  - Places the app can't match to Pestec's report start unticked, with a note to check them. If the supervisor leaves a place out, the form names it and says the app won't remind them about it.
+  - If two supervisors ask again at the same moment, the first one's request is sent and the other is told.
+  - **What's different this time?** is required, and Pestec sees it in the email and on the form. The message starts with Pestec's own words from last time and can be edited.
+  - When the new request is sent, an old one marked "Could not treat" closes with "Asked again on SBR-…". A partly treated one stays **Treated**. A test send changes neither.
+  - Pestec's form gives the crew a card for each place sent again. The two requests link to each other.
+- **No more treatment needed** settles the places Pestec didn't bait on a treated request, with a required reason that Pestec never sees.
+- Treated requests with a place Pestec didn't bait now stay on Pestec results, under **Not finished**, as "Treated, 1 place not baited". The weekday email counts them on a new line, "Partly treated: places not baited". They leave both once Pestec is asked again or a supervisor says no more treatment is needed.
+- On Requests, **Mine** now also lists requests with activity you logged, not only the ones you sent. It says so under the button.
+- Pestec's treatment reports are now copied to the technicians who logged the activity, as well as the supervisor who sent the request. Each person gets one copy, and activity Pestec already had from an earlier request doesn't count.
+- On a complaint, "Pestec couldn't treat this" now opens the request's page, where these buttons are.
+- Email samples has the second request email.
+- The baiting request email has a new layout. It starts with what to treat and by when, then the two buttons, then one numbered row for each catch basin, tree well burrow or PG&E vault. Activity with nothing to treat is in its own list. A catch basin a supervisor places on the map is now on the list too. The updated and second requests use the same layout, and the email samples include an intersection with several catch basins.
+- New staff emails. The supervisor who sent a baiting request, and everyone on the new **Technician emails** list in Settings, are told when the request goes to Pestec and when Pestec confirms receipt. The supervisor gets this instead of a copy of Pestec's email, which holds Pestec's own buttons.
+- The Technician emails list is also copied on Pestec's treatment reports.
+- Mosquito alerts now go to supervisors and the Technician emails list too, whether a technician or Pestec finds the mosquitoes.
+- Emails to Pestec end with the office phone number, which can be tapped to call, the office address and a link to the program's web page, shown as sf.gov/hhvc.
 
 ## 2026-12-23
 - Mosquito reports can be corrected after sending. The technician who logged one, or a supervisor, taps **Correct this report** on the Mosquito reports page and gives a reason. The old answers, name and time are kept, and no email is sent.

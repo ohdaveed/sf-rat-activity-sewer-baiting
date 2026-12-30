@@ -7,16 +7,11 @@ export type MapLayer = (typeof MAP_LAYERS)[number];
 
 export const DEFAULT_MAP_LAYERS = ['complaints', 'areas', 'requests'] as const;
 
-export const MAP_SIGNS = [
-  'Droppings',
-  'Rub Marks',
-  'Gnawing',
-  'Damaged Toters',
-  'Live Rodent',
-  'Burrows',
-  'Other',
-] as const;
-export type MapSign = (typeof MAP_SIGNS)[number];
+export const MAP_PESTS = ['Mosquitoes', 'Rats', 'Cockroaches'] as const;
+export type MapPest = (typeof MAP_PESTS)[number];
+
+// Kept only to read older bookmarked map URLs that filtered by a specific rat sign.
+export const MAP_SIGNS = ['Droppings', 'Rub Marks', 'Gnawing', 'Damaged Toters', 'Live Rodent', 'Burrows', 'Other'] as const;
 
 export const MAP_LEVELS = ['Low', 'Moderate', 'High'] as const;
 export type MapLevel = (typeof MAP_LEVELS)[number];
@@ -40,6 +35,8 @@ export type MapComplaintItem = {
   latitude: number | null;
   longitude: number | null;
   status: string;
+  /** Such as "Animals and Pests / Rats". What the caller said, before anyone visited. */
+  complaintType: string;
   locationType: string;
   technicianId: string;
   technicianName: string;
@@ -107,6 +104,10 @@ export type MapBaitingRequestItem = {
   /** Pestec has baited at least one point. */
   baited: boolean;
   sentToPestecAt: string;
+  overdue: boolean;
+  acknowledgementLate: boolean;
+  /** Edited since it was sent, or Pestec's link no longer works. */
+  needsResend: boolean;
   isTestSendOnly: boolean;
   /** Activity nearby that backs it. */
   supportingIds: string[];
@@ -153,6 +154,8 @@ export type MapRecord =
 export type ActivityMapPayload = {
   today: string;
   complaints: MapComplaintItem[];
+  /** Every Open complaint per technician, whatever its date. `complaints` holds only the newest 2,000. */
+  openComplaints: Array<{ technicianId: string; count: number }>;
   areas: MapActivityAreaItem[];
   requests: MapBaitingRequestItem[];
   pestec?: MapPestecLocationItem[];
@@ -167,18 +170,22 @@ export type ActivityMapPayload = {
 
 export type MapFilterState = {
   layers: MapLayer[];
-  sign: string;
+  pest: string;
   level: string;
   tech: string;
   /** Only repeat catch basins, from the last 12 months whatever the range. */
   repeats: boolean;
+  /** Only what staff still have to do something about, whatever the range. */
+  needsAction: boolean;
   range: MapRange;
 };
 
 export type MapKpis = {
+  /** Open complaints of any date. Only the technician filter changes it. */
   openComplaints: number;
-  strictlyOpenComplaints: number;
-  baitingRequestsLast30Days: number;
+  /** Requests that match every filter, the date range included. */
+  baitingRequests: number;
+  /** How many of `baitingRequests` are still to send, counted as Needs action counts them. */
   requestsNotSent: number;
   topZip: { zip: string; count: number } | null;
 };

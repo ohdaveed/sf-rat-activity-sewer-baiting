@@ -2,13 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Loader } from '@googlemaps/js-api-loader';
 import { toast } from 'sonner';
+import { BackLink, COMPLAINTS } from './BackLink';
+import { decodeCsv, withExcelMark } from '../lib/csv-file';
 import {
-  AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  Loader2,
   MapPin,
   Pause,
   Play,
@@ -16,8 +15,11 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
+import { Banner } from '@project/components/ui/banner';
+import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { Card } from '@project/components/ui/card';
 import {
   IMPORT_FIELD_LABELS,
   autoMapHeaders,
@@ -27,7 +29,7 @@ import {
   parseCsvText,
   validateImportRows,
 } from '../lib/complaints-csv';
-import { readXlsxRows } from '../lib/xlsx-reader';
+import { checkFileSize, readXlsxRows } from '../lib/xlsx-reader';
 import {
   IMPORT_FIELD_KEYS,
   type ColumnMappingTarget,
@@ -40,6 +42,9 @@ import {
   importComplaintsBatch,
   saveGeocodedBatch,
 } from '../lib/complaints-csv.functions';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Spinner } from '@project/components/ui/spinner';
 
 const IMPORT_BATCH_SIZE = 40;
 const GEOCODE_BATCH_SIZE = 15;
@@ -51,7 +56,7 @@ function todaySfIso(): string {
 }
 
 function triggerCsvDownload(csv: string, filename: string) {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob([withExcelMark(csv)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -72,6 +77,7 @@ type ImportProgressState = {
   notesCreated: number;
   linkedBaitingRequests: number;
   failed: Array<{ rowNumber: number; complaintId: string; error: string }>;
+  warnings: Array<{ rowNumber: number; complaintId: string; error: string }>;
 };
 
 type GeocodeProgressState = {
@@ -147,13 +153,13 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
 
     setParsingFile(true);
     try {
+      checkFileSize(file.size);
       let parsedRows: string[][];
       if (lower.endsWith('.xlsx')) {
         const buffer = await file.arrayBuffer();
         parsedRows = await readXlsxRows(buffer);
       } else {
-        const text = await file.text();
-        parsedRows = parseCsvText(text);
+        parsedRows = parseCsvText(decodeCsv(await file.arrayBuffer()));
       }
 
       const firstNonEmptyIdx = parsedRows.findIndex(row => row.some(cell => cell.trim() !== ''));
@@ -330,6 +336,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
       notesCreated: 0,
       linkedBaitingRequests: 0,
       failed: [],
+      warnings: [],
     });
 
     const toGeocode: GeocodeBatchItem[] = [];
@@ -338,6 +345,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
     let notesCreated = 0;
     let linkedBaitingRequests = 0;
     const failed: Array<{ rowNumber: number; complaintId: string; error: string }> = [];
+    const warnings: typeof failed = [];
 
     for (let i = 0; i < rowsToImport.length; i += IMPORT_BATCH_SIZE) {
       const batch = rowsToImport.slice(i, i + IMPORT_BATCH_SIZE);
@@ -348,6 +356,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
         notesCreated += res.notesCreated;
         linkedBaitingRequests += res.linkedBaitingRequests;
         failed.push(...res.failed);
+        warnings.push(...res.warnings);
         for (const item of res.created) {
           if (item.needsGeocode) {
             toGeocode.push({
@@ -376,6 +385,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
         notesCreated,
         linkedBaitingRequests,
         failed: [...failed],
+        warnings: [...warnings],
       });
     }
 
@@ -418,14 +428,8 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link
-            to="/"
-            className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-link underline underline-offset-2"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to complaint queue
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Import existing complaints</h1>
+          <BackLink record="/complaints/import" fallback={COMPLAINTS} className="mb-2" />
+          <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Import existing complaints</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
             Upload a CSV or Excel (.xlsx) export to batch-import complaints, split dated notes, link matching baiting requests, and geocode San Francisco locations.
           </p>
@@ -453,21 +457,21 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
 
       {/* Step 1: Upload */}
       {!headers.length && (
-        <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
+        <Card className="p-6 sm:p-8">
           <div className="mx-auto max-w-xl text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary">
               <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-semibold">Select a complaint CSV or Excel (.xlsx) file</h2>
+            <h2 className="font-headline text-headline-sm">Select a complaint CSV or Excel (.xlsx) file</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              SFDPH complaint export columns are matched automatically, and trailing report-filter footer rows are skipped.
+              DPH complaint export columns are matched automatically, and trailing report-filter footer rows are skipped.
             </p>
             <input
               ref={fileInputRef}
               type="file"
               accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={event => void handleFileSelected(event.target.files?.[0] ?? null)}
-              className="sr-only"
+              className="hidden"
               id="complaints-csv-file"
             />
             <div className="mt-5 flex justify-center">
@@ -478,7 +482,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 onClick={() => fileInputRef.current?.click()}
               >
                 {parsingFile ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Spinner />
                 ) : (
                   <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
@@ -486,21 +490,19 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
               </Button>
             </div>
             {parseError && (
-              <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive-soft px-3 py-2 text-sm text-destructive">
-                {parseError}
-              </p>
+              <Banner tone="error" className="mt-4">{parseError}</Banner>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Step 2: Column Mapping */}
       {headers.length > 0 && validation && (
         <>
-          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+          <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
-                <h2 className="text-lg font-semibold">1. Review column mapping</h2>
+                <h2 className="font-headline text-headline-sm">1. Review column mapping</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   File: <span className="font-mono text-foreground">{fileName}</span> ({headers.length} columns ·{' '}
                   {piiBlockedCount} complainant PII column{piiBlockedCount === 1 ? '' : 's'} blocked)
@@ -531,12 +533,9 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             </div>
 
             {(!hasComplaintIdMapped || !hasAddressMapped) && (
-              <div role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive-soft p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Map at least <strong>Complaint ID</strong> and <strong>Address</strong> (or Address Permitted / Right-of-Way Description) before importing.
-                </span>
-              </div>
+              <Banner tone="error" className="mt-4">
+                <p>Map at least <strong>Complaint ID</strong> and <strong>Address</strong> (or Address Permitted / Right-of-Way Description) before importing.</p>
+              </Banner>
             )}
 
             <div
@@ -547,8 +546,8 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             >
               <table className="w-full min-w-[680px] text-left text-sm">
                 <caption className="sr-only">CSV column mapping and sample values</caption>
-                <thead className="sticky top-0 border-b bg-muted text-xs font-semibold text-muted-foreground">
-                  <tr>
+                <thead className="sticky top-0 bg-muted">
+                  <tr className={tableHeadClass}>
                     <th scope="col" className="px-3 py-2.5">File column</th>
                     <th scope="col" className="px-3 py-2.5">Maps to complaint field</th>
                     <th scope="col" className="px-3 py-2.5">Sample values</th>
@@ -562,16 +561,16 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                         <td className="px-3 py-2 font-medium text-foreground">{col.header}</td>
                         <td className="px-3 py-2">
                           {blocked ? (
-                            <Badge variant="secondary" className="font-normal">
+                            <Badge tone="quiet">
                               Ignored (complainant PII)
                             </Badge>
                           ) : (
-                            <select
+                            <NativeSelect
                               aria-label={`Map column ${col.header}`}
                               value={col.target}
                               disabled={Boolean(importProgress?.running || importProgress?.done)}
                               onChange={event => updateMapping(col.idx, event.target.value as ColumnMappingTarget)}
-                              className="h-10 w-full max-w-xs rounded-md border border-input bg-background px-2.5 text-sm"
+                              className="max-w-xs"
                             >
                               <option value="ignore">Ignore column</option>
                               {IMPORT_FIELD_KEYS.map(key => (
@@ -579,7 +578,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                                   {IMPORT_FIELD_LABELS[key]}
                                 </option>
                               ))}
-                            </select>
+                            </NativeSelect>
                           )}
                         </td>
                         <td className="max-w-xs truncate px-3 py-2 text-xs text-muted-foreground">
@@ -595,13 +594,13 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
 
           {/* Step 3: Validation summary & import */}
-          <div className="rounded-2xl border bg-card p-5 shadow-sm">
+          <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">2. Validation summary</h2>
+                <h2 className="font-headline text-headline-sm">2. Validation summary</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground" aria-live="polite">
                   Checked {dataRows.length - validation.footerRowsIgnored} data rows
                   {validation.footerRowsIgnored > 0 ? ` (${validation.footerRowsIgnored} blank or report-footer rows ignored)` : ''}.
@@ -649,11 +648,9 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
 
             {validation.otherReadyCount > 0 && !importProgress && (
               <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border bg-background px-3.5 py-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={rodentOnly}
-                  onChange={event => setRodentOnly(event.target.checked)}
-                  className="h-4 w-4"
+                  onCheckedChange={next => setRodentOnly(next === true)}
                 />
                 <span>
                   Import rodent complaints only (Rats / Mice: <strong>{validation.rodentReadyCount}</strong> rows; skips{' '}
@@ -699,7 +696,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-2 font-semibold">
                     {importProgress.running ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                      <Spinner className="text-primary" />
                     ) : (
                       <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                     )}
@@ -723,6 +720,15 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                   {importProgress.skippedCount > 0 ? ` · ${importProgress.skippedCount} duplicate skipped` : ''}
                   {importProgress.failed.length > 0 ? ` · ${importProgress.failed.length} failed` : ''}
                 </p>
+                {importProgress.warnings.length > 0 && (
+                  <ul className="space-y-1 text-xs text-foreground">
+                    {importProgress.warnings.slice(0, 8).map(item => (
+                      <li key={`${item.rowNumber}-${item.complaintId}`}>
+                        Row {item.rowNumber} ({item.complaintId}): {item.error}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {importProgress.failed.length > 0 && (
                   <ul className="space-y-1 text-xs text-destructive">
                     {importProgress.failed.slice(0, 8).map(f => (
@@ -734,14 +740,14 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                 )}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Step 4: Background geocoding */}
           {geocodeProgress && (
-            <div className="rounded-2xl border bg-card p-5 shadow-sm" aria-live="polite">
+            <Card className="p-4 sm:p-6" aria-live="polite">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 text-lg font-semibold">
+                  <h2 className="flex items-center gap-2 font-headline text-headline-sm">
                     <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
                     3. Background San Francisco geocoding
                   </h2>
@@ -782,7 +788,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
                       onClick={() => void runGoogleFallbackGeocode()}
                     >
                       {geocodeProgress.googleRunning ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                        <Spinner />
                       ) : (
                         <MapPin className="mr-2 h-4 w-4" aria-hidden="true" />
                       )}
@@ -809,14 +815,14 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
               {geocodeProgress.done && (
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Button asChild className="min-h-11">
-                    <Link to="/">Open complaint queue</Link>
+                    <Link to="/">Go to complaints</Link>
                   </Button>
                   <Button asChild variant="outline" className="min-h-11">
                     <Link to="/map" search={{ view: 'pins' }}>View on SF activity map</Link>
                   </Button>
                 </div>
               )}
-            </div>
+            </Card>
           )}
         </>
       )}

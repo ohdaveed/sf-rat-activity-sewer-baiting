@@ -1,39 +1,57 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronDown, Loader2, Lock, Map as MapIcon, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ListChecks, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Loading } from '@project/components/ui/loading';
+import { FilterChip } from '@project/components/ui/filter-chip';
+import { Banner } from '@project/components/ui/banner';
+import { EmptyState } from '@project/components/ui/empty-state';
+import { useToastClearance } from '@project/components/hooks/use-toast-clearance';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { ExtendedFab, FabDock } from '@project/components/ui/extended-fab';
 import { Input } from '@project/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Textarea } from '@project/components/ui/textarea';
-import { parseCatchBasinNotes } from '../lib/baiting-logic';
+import { Spinner } from '@project/components/ui/spinner';
+import { Disclosure } from '@project/components/ui/disclosure';
+import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
 import { REVIEW_ACTIVITY_COPY, reviewLocationsLabel, sendRequestsLabel } from '../lib/activity-copy';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
-import { activityRow, sfTime } from '../lib/activity-row';
+import { activityRow } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
 import { formatDay } from '../lib/dates';
-import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, treatmentPointText, type TreatmentPoint } from '../lib/locations';
+import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
-import { activityLevelBadgeClass } from '../lib/map-pins';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { SIGN_LEVELS, signLabels, type SignLevel } from '../lib/sign-levels';
+import { matchesSeverity, openingTab, REVIEW_SEVERITIES, severityCounts, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
+import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
+import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
-import { AssignLocation } from './LocationChoice';
-import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass, nativeSelectClass } from './field-controls';
+import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
+import { LoggedActivityEdits } from './LoggedActivityDialog';
+import { NeedsLocation } from './NeedsLocation';
 import { RepeatBasins, repeatBasinsQuery } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
+import { levelTone } from '../lib/status';
+import { AddressLink } from './AddressLink';
+import { LevelText } from './LevelText';
+import { PlainTooltip } from './PlainTooltip';
+import { PinSummary } from './PinSummary';
+import { RichTooltip } from './RichTooltip';
+import { SelectionBar } from './SelectionBar';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-const spotSigns = (spot: ReviewSpot) => [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded';
 const newestFirst = (spots: ReviewSpot[]) => [...spots].sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
 
 type Edits = {
@@ -77,43 +95,43 @@ function editProblem(item: ReviewLocation, edits: Edits): string {
   return isCount(details.treeWells) && isCount(details.catchBasins) ? '' : 'Counts must be whole numbers.';
 }
 
-const scrollToHeading = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-  const heading = document.getElementById(id);
-  if (!heading) return;
-  event.preventDefault();
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: 'start' });
-};
+/** What the colored dot on a tab means, for people who can't see it. */
+const TAB_DOT_MEANS: Partial<Record<ReviewTab, string>> = { location: 'needs a decision', failures: 'treatment did not work' };
+const tabClass = 'whitespace-normal px-sm py-sm sm:px-md';
+const panelClass = 'mt-0 data-[state=inactive]:hidden';
 
 /** Supervisors review logged activity by location here and send it to Pestec, one email for each. */
-export function ActivityReview({ areaId }: { areaId?: string }) {
+export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: ReviewTab; onTab: (tab: ReviewTab) => void }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true });
-  // Same queries as the sections below, so the links at the top can show their counts.
+  const review = useQuery({ queryKey: ['review', 'activity'], queryFn: () => listActivityToReview(), enabled: access.data?.isSupervisor === true, staleTime: 30_000 });
+  // Same queries as the tabs below, so the tabs can show their counts.
   const failures = useQuery({ ...treatmentFailuresQuery, enabled: access.data?.isSupervisor === true });
   const basins = useQuery({ ...repeatBasinsQuery, enabled: access.data?.isSupervisor === true });
+  // Other pages link to a heading this page had before it got tabs, such as #treatment-failures.
+  const hash = useRouterState({ select: state => state.location.hash });
   const [selected, setSelected] = useState<string[]>([]);
+  const [severity, setSeverity] = useState<ReviewSeverity>('all');
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
 
   // Coming from a pin on the map: go straight to the request for that location.
   useEffect(() => {
-    if (!areaId || areaId === openedArea || !review.data) return;
+    // An older copy may still list activity that is already on a request.
+    if (!areaId || areaId === openedArea || !review.data || review.isFetching) return;
     setOpenedArea(areaId);
     const found = review.data.locations.find(item => item.newSpots.some(spot => spot.id === areaId));
     if (found && !found.unsentRequest) setBatch([found]);
     else if (found) setSelected([]);
     else if (review.data.needsLocation.some(spot => spot.id === areaId)) toast.info('Choose a location for this activity first.');
-    else toast.info('That activity is already on a baiting request.');
-  }, [areaId, openedArea, review.data]);
+    else toast.info('That activity is already on a baiting request, or has nothing for Pestec to treat.');
+  }, [areaId, openedArea, review.data, review.isFetching]);
 
   if (access.isPending || (access.data?.isSupervisor && review.isPending)) {
-    return <div className="mx-auto max-w-3xl animate-pulse space-y-4" aria-label="Loading activity"><div className="h-10 w-64 rounded bg-muted" /><div className="h-40 rounded-lg bg-muted" /><div className="h-40 rounded-lg bg-muted" /></div>;
+    return <Loading label="Loading activity"><Skeleton className="h-10 w-64" /><Skeleton className="h-40" /><Skeleton className="h-40" /></Loading>;
   }
   if (access.isSuccess && !access.data.isSupervisor) {
     return (
-      <p className="mx-auto flex max-w-3xl items-start gap-3 rounded-lg border bg-card p-5 text-sm">
+      <p className="mx-auto flex max-w-3xl items-start gap-md rounded-lg bg-surface p-xl font-body text-body-sm">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         Only supervisors review activity and send baiting requests. Ask a supervisor to add you in Settings.
       </p>
@@ -121,143 +139,168 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   }
   if (access.isError || review.isError || !review.data) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border bg-card p-6 text-center">
-        <p className="font-semibold">Could not load the activity.</p>
-        <Button variant="outline" className="mt-4 h-11" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>
-      </div>
+      <EmptyState look="solid" role="alert" className="mx-auto max-w-3xl" title="Could not load the activity." action={<Button variant="outline" onClick={() => { void access.refetch(); void review.refetch(); }}>Try again</Button>} />
     );
   }
 
   if (batch) return <BatchDraft items={batch} onItems={update => setBatch(current => current && update(current))} onBack={() => { setBatch(null); setSelected([]); }} />;
 
-  const { locations, saved } = review.data;
-  // The pin the supervisor came for goes first.
-  const needsLocation = [...review.data.needsLocation].sort((a, b) => Number(b.id === areaId) - Number(a.id === areaId));
-  const chosen = locations.filter(item => selected.includes(item.location.id) && !item.unsentRequest);
-  const toggle = (id: string) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
-  const cameForUnplaced = needsLocation.some(spot => spot.id === areaId);
-  const ready = locations.filter(item => !item.unsentRequest).length;
-  const openFailures = (failures.data ?? []).filter(item => item.status === 'Waiting' || item.status === 'Sent').length;
-  const jumps = [
-    { id: 'ready-to-review', label: 'Ready to review', count: ready },
-    { id: 'needs-location', label: 'Needs a location', count: needsLocation.length },
-    { id: 'treatment-failures', label: 'Treatment failures', count: openFailures },
-    { id: 'repeat-basins', label: 'Repeat catch basins', count: basins.data?.length ?? 0 },
-  ].filter(jump => jump.count > 0);
+  const { locations, needsLocation, saved } = review.data;
+  // The same count as the number beside Review: failures Pestec hasn't been told about yet.
+  const failuresToSend = failures.data?.filter(stillToSend).length;
+  const repeats = basins.data?.length;
 
-  const needsLocationSection = needsLocation.length > 0 && (
-    <section className="mb-6" aria-labelledby="needs-location">
-      <h2 id="needs-location" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Needs a location ({needsLocation.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">The app couldn’t match this activity to a location. Choose where it belongs before a request can be prepared.</p>
-      <ul className="space-y-2">
-        {needsLocation.map(spot => (
-          <li key={spot.id} className="rounded-lg border bg-card">
-            <details className="group" open={spot.id === areaId || undefined}>
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0"><span className="block break-words font-medium">{spot.location}</span><span className="block text-xs text-muted-foreground">{[formatDay(spot.dateObserved), sfTime(spot.loggedAt), spotSigns(spot), spot.technicianName].filter(Boolean).join(' · ')}</span></span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="border-t p-4"><AssignLocation spot={spot} /></div>
-            </details>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
+  const sendable = locations.filter(item => !item.unsentRequest);
+  const blocked = locations.filter(item => item.unsentRequest);
+  const counts = severityCounts(sendable.map(item => item.newSpots.map(spot => spot.activityLevel)));
+  const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
+  const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
+  const firstBatch = visibleSendable.slice(0, MAX_BATCH_LOCATIONS).map(item => item.location.id);
+  const changeSeverity = (next: ReviewSeverity) => {
+    setSeverity(next);
+    setSelected(current => current.filter(id => sendable.some(item => item.location.id === id && matchesSeverity(item.newSpots.map(spot => spot.activityLevel), next))));
+  };
+  const toggle = (id: string) => setSelected(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  const cameForUnplaced = review.data.needsLocation.some(spot => spot.id === areaId);
+  const cameForBlocked = blocked.some(item => item.newSpots.some(spot => spot.id === areaId));
+  const current = openingTab({ tab: tab ?? (cameForBlocked ? 'ready' : undefined), hash, cameForUnplaced, ready: sendable.length, needsLocation: needsLocation.length });
+  const tabs: Array<{ id: ReviewTab; label: string; count: number | undefined }> = [
+    { id: 'ready', label: 'Ready to review', count: sendable.length },
+    { id: 'location', label: 'Needs a location', count: needsLocation.length },
+    { id: 'failures', label: 'Treatment failures', count: failuresToSend },
+    { id: 'repeats', label: 'Repeat catch basins', count: repeats },
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-28">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review activity</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.intro}</p>
-        </div>
-        <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
+    <div className="w-full">
+      <header className="mb-md flex flex-wrap items-center justify-between gap-md">
+        <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
+        <Button asChild variant="outline" className="min-h-tap max-sm:px-md font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
 
-      {jumps.length > 1 && (
-        <nav aria-label="On this page" className="mb-4 flex flex-wrap gap-x-4 text-sm">
-          {jumps.map(jump => <a key={jump.id} href={`#${jump.id}`} onClick={scrollToHeading(jump.id)} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2">{jump.label} ({jump.count})</a>)}
-        </nav>
-      )}
+      <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
+        <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch bg-transparent sm:grid-cols-4">
+          {tabs.map(item => (
+            <TabsTrigger key={item.id} value={item.id} className={tabClass}>
+              {item.id === 'location' && Boolean(item.count) && (
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-caution ring-1 ring-pill-caution-ring" />
+              )}
+              {item.id === 'failures' && Boolean(item.count) && (
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-pill-danger" />
+              )}
+              <span>{item.label}{item.count !== undefined && ` (${item.count})`}{Boolean(item.count) && TAB_DOT_MEANS[item.id] && <span className="sr-only">, {TAB_DOT_MEANS[item.id]}</span>}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {cameForUnplaced && needsLocationSection}
+        <TabsContent value="ready" forceMount className={panelClass}>
+          <h2 className="sr-only font-headline text-headline-sm">Ready to review</h2>
+          {sendable.length > 0 && (
+            <div className="mb-md flex flex-wrap items-center justify-between gap-sm">
+              <p className="font-body text-body-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.intro}</p>
+              <div role="group" aria-label="Filter by severity" className="flex flex-wrap gap-sm">
+                {REVIEW_SEVERITIES.map(option => (
+                  <FilterChip key={option} className="max-[359px]:px-sm" on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option} ({counts[option]})</FilterChip>
+                ))}
+              </div>
+            </div>
+          )}
+          {visibleSendable.length > 0 ? (
+            <>
+            <SelectionBar
+              id="tick-all-locations" count={chosen.length} all={firstBatch.every(id => selected.includes(id))} total={visibleSendable.length} max={MAX_BATCH_LOCATIONS} scope={severity === 'all' ? '' : severity} className="mb-md rounded-lg"
+              onAll={() => setSelected(firstBatch)} onClear={() => setSelected([])}
+            />
+            <ul className="card-grid">
+              {visibleSendable.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} full={chosen.length >= MAX_BATCH_LOCATIONS} onToggle={() => toggle(item.location.id)} />)}
+            </ul>
+            </>
+          ) : (
+            <EmptyState>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to review. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to review.' : 'No activity is waiting for review.'}</EmptyState>
+          )}
+          {blocked.length > 0 && (
+            <Disclosure look="filled" className="mt-md" open={cameForBlocked || undefined} label={`Already on a request that hasn’t been sent (${blocked.length})`}>
+              <ul className="divide-y">
+                {blocked.map(({ location, newSpots, unsentRequest }) => (
+                  <li key={location.id} className="px-lg py-md font-body text-body-sm">
+                    <h3><AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink></h3>
+                    <p className="tabular-nums text-muted-foreground">
+                      <span className="font-mono text-mono-sm">{location.locationId}</span>
+                      {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
+                    </p>
+                    <p className="mt-xs">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm tabular-nums text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+          {saved.length > 0 && (
+            <Link to="/baiting-requests" search={{ status: 'Waiting to send' }} className="mt-md flex min-h-tap items-center justify-between gap-md rounded-lg bg-surface px-lg py-sm font-label text-label-md tabular-nums text-link underline underline-offset-2 hover:bg-muted/60">
+              Requests not sent yet ({saved.length})
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+          )}
+        </TabsContent>
 
-      {locations.length > 0 ? (
-        <section className="mb-6" aria-labelledby="ready-to-review">
-          <h2 id="ready-to-review" className="mb-2 scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Ready to review ({ready})</h2>
-          {ready < locations.length && <p className="-mt-1 mb-2 text-sm text-muted-foreground">{locations.length - ready} more already on a request that hasn’t been sent.</p>}
-          <ul className="space-y-3">
-            {locations.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
-          </ul>
-        </section>
-      ) : needsLocation.length === 0 && (
-        <p className="mb-6 rounded-lg border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No activity is waiting for review.</p>
-      )}
+        <TabsContent value="location" forceMount className={panelClass}>
+          <NeedsLocation spots={needsLocation} focusId={areaId} />
+        </TabsContent>
 
-      {!cameForUnplaced && needsLocationSection}
-      <TreatmentFailures />
-      <RepeatBasins />
+        <TabsContent value="failures" forceMount className={panelClass}>
+          <TreatmentFailures />
+        </TabsContent>
 
-      {saved.length > 0 && (
-        <section className="mt-8" aria-labelledby="unsent-requests">
-          <h2 id="unsent-requests" className="mb-2 text-base font-semibold">Requests not sent yet</h2>
-          <ul className="divide-y rounded-lg border bg-card">
-            {saved.map(request => (
-              <li key={request.id}>
-                <Link to="/baiting-requests/$id" params={{ id: request.id }} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-muted/60">
-                  <span className="min-w-0 truncate"><span className="font-medium text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</span> · {request.address}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{request.pins ? plural(request.pins, 'pin') : 'Source placed on the map'}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        <TabsContent value="repeats" forceMount className={panelClass}>
+          <RepeatBasins />
+        </TabsContent>
+      </Tabs>
 
-      {chosen.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
-          <div className="mx-auto max-w-3xl">
-            {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-2 text-sm font-medium text-destructive">Review up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
-            <Button className="h-12 w-full text-base" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
-              {reviewLocationsLabel(chosen.length)}
-            </Button>
-          </div>
-        </div>
+      {current === 'ready' && chosen.length > 0 && (
+        <FabDock>
+          <ExtendedFab onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}><ListChecks aria-hidden="true" />{reviewLocationsLabel(chosen.length)}</ExtendedFab>
+        </FabDock>
       )}
     </div>
   );
 }
 
-function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; checked: boolean; onToggle: () => void }) {
-  const { location, newSpots, unsentRequest, openRequest } = item;
+function LocationCard({ item, checked, full, onToggle }: { item: ReviewLocation; checked: boolean; /** As many are ticked as can go at once. */ full: boolean; onToggle: () => void }) {
+  const { location, newSpots, openRequest } = item;
   const id = `location-${location.id}`;
   const level = highestLevel(newSpots.map(spot => spot.activityLevel));
   const supports = [...new Map(newSpots.flatMap(spot => spot.supports).map(request => [request.id, request])).values()];
   return (
-    <li className={`rounded-lg border bg-card ${checked ? 'border-primary' : ''}`}>
-      <div className="flex items-start gap-3 p-4">
-        <Checkbox id={id} checked={checked} disabled={Boolean(unsentRequest)} onCheckedChange={onToggle} className="mt-0.5 h-6 w-6 rounded-md" />
+    <li className={`rounded-lg bg-surface ${checked ? 'ring-1 ring-primary' : ''}`}>
+      <div className="flex items-start gap-md p-lg">
+        {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
+        <label htmlFor={id} className="-m-2.5 grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center">
+          <span className="sr-only">Select {location.address || location.locationId}</span>
+          <Checkbox id={id} checked={checked} disabled={full && !checked} onCheckedChange={onToggle} />
+        </label>
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className="block cursor-pointer break-words text-sm font-semibold">{location.address || 'No address'}</label>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-            {` · ${location.kind} · ${plural(newSpots.length, 'new pin')}`}
+          <h3><AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink></h3>
+          <p className="mt-0.5 font-body text-body-sm tabular-nums text-muted-foreground">
+            <span className="font-mono text-mono-sm">{location.locationId}</span>
+            {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
           </p>
-          {unsentRequest && <p className="mt-1 text-sm">Already on <Link to="/baiting-requests/$id" params={{ id: unsentRequest.id }} className="text-link underline underline-offset-2">{unsentRequest.requestNumber || 'a request'}</Link>, which hasn’t been sent. Send or delete that one first.</p>}
-          {supports.length > 0 && <p className="mt-1 text-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
-          {!unsentRequest && openRequest && <p className="mt-1 text-sm">Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
+          {supports.length > 0 && <p className="mt-xs font-body text-body-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
+          {openRequest && <p className="mt-xs font-body text-body-sm tabular-nums">Pestec already has <span className="font-mono text-mono-sm">{openRequest.requestNumber || 'a request'}</span> here, sent {formatDay(openRequest.sentAt.slice(0, 10))}.</p>}
         </div>
-        {level && <Badge className={activityLevelBadgeClass(level)}>{level}</Badge>}
+        {level && <Badge tone={levelTone(level)}>{level}</Badge>}
       </div>
-      <div className="border-t px-4 py-2.5">
+      <div className="mx-lg mb-lg rounded bg-surface-container-low px-md py-sm">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
-            <h3 className="text-xs font-semibold text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
-            <ul>
+            <h4 className="font-label text-label-md font-semibold tabular-nums">Visited {formatDay(date) || 'on an unknown date'}</h4>
+            {/* The gap keeps the 44px pencils of two pins from overlapping. */}
+            <ul className="mt-xs space-y-md">
               {rows.map(({ spot }) => (
-                <li key={spot.id} className="mt-1 text-sm">
-                  {[sfTime(spot.loggedAt), spotSigns(spot), spot.treatmentPoint === 'None' ? 'nothing to treat' : spot.treatmentPoint ? `treat ${treatmentPointText(spot.treatmentPoint)}` : 'choose what to treat', spot.photos.length ? plural(spot.photos.length, 'photo') : ''].filter(Boolean).join(' · ')}
+                <li key={spot.id} className="font-body text-body-sm tabular-nums">
+                  {/* Only supervisors open Review. */}
+                  <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }}>
+                    <PinSummary spot={spot} />
+                  </LoggedActivityEdits>
                 </li>
               ))}
             </ul>
@@ -271,6 +314,10 @@ function LocationCard({ item, checked, onToggle }: { item: ReviewLocation; check
 type BatchResult = Awaited<ReturnType<typeof sendRequestBatch>>;
 
 function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onItems: (update: (items: ReviewLocation[]) => ReviewLocation[]) => void; onBack: () => void }) {
+  const bar = useToastClearance();
+  // The button that opened this page is gone, so start at its title.
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
   const queryClient = useQueryClient();
   const recipients = useQuery({ queryKey: ['pestec', 'recipients'], queryFn: () => listPestecRecipients() });
   // Nearby activity and past treatments. A batch can still be sent if they don't load.
@@ -326,26 +373,25 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-28">
-      <Button type="button" variant="ghost" className="-ml-3 mb-2 h-11" onClick={onBack} disabled={sending}>
+    <div className="mx-auto w-full max-w-3xl">
+      <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap font-label text-label-md" onClick={onBack} disabled={sending}>
         <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to activity review
       </Button>
-      <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
-        {!result && <p className="mt-1 text-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.preparation}</p>}
+      <header className="mb-lg">
+        <h1 ref={title} tabIndex={-1} className="font-headline text-headline-md tracking-tight outline-none sm:text-headline-lg">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
+        {!result && <p className="mt-xs font-body text-body-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.preparation}</p>}
       </header>
 
       {result ? <BatchSent result={result} /> : (
         <>
           {recipients.isSuccess && recipients.data.length === 0 && (
-            <p role="status" className="mb-4 flex items-start gap-3 rounded-lg bg-warning p-4 text-sm text-warning-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>No Pestec email is saved, so requests will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</span>
-            </p>
+            <Banner className="mb-lg">
+              <p>No Pestec email is saved, so requests will be kept as Not sent. Add one in <Link to="/settings" className="font-medium underline underline-offset-2">Settings</Link> first.</p>
+            </Banner>
           )}
-          <ol className="space-y-4">
+          <ol className="space-y-lg">
             {items.map((item, index) => (
-              <li key={item.location.id} className="rounded-lg border bg-card">
+              <li key={item.location.id} className="rounded-lg bg-surface">
                 <LocationEditor
                   item={item}
                   nearby={map.data ?? null}
@@ -361,17 +407,17 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
+      <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-surface px-lg py-md">
         <div className="mx-auto max-w-3xl">
-          {error && <p role="alert" className="mb-2 text-sm font-medium text-destructive">{error}</p>}
+          {error && <p role="alert" className="mb-sm font-label text-label-md font-medium text-destructive">{error}</p>}
           {result
             // The queue lists only requests Pestec has, so an unsent one is found under Requests.
             ? unsent.some(request => request.deliveryReason === 'send_failed')
-              ? <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
-              : <Button asChild className="h-12 w-full text-base">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
+              ? <Button className="min-h-tap w-full font-label text-label-lg" onClick={() => void send()} disabled={sending}>{sending ? 'Sending…' : 'Try sending again'}</Button>
+              : <Button asChild className="min-h-tap w-full font-label text-label-lg">{result.sent ? <Link to="/pestec">Open Pestec results</Link> : <Link to="/baiting-requests">Open requests</Link>}</Button>
             : (
-              <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
-                {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
+              <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" onClick={() => void send()} disabled={sending}>
+                {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
                 {sending ? 'Sending…' : sendRequestsLabel(items.length)}
               </Button>
             )}
@@ -384,6 +430,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
 export const NOT_SENT_REASON: Record<string, string> = {
   no_recipient: 'Saved, not sent: no Pestec email is saved in Settings.',
   test_inbox: 'Sent to the test address only. Nothing went to Pestec.',
+  sent_not_saved: SENT_NOT_SAVED,
 };
 
 function BatchSent({ result }: { result: BatchResult }) {
@@ -396,15 +443,15 @@ function BatchSent({ result }: { result: BatchResult }) {
     ? one ? 'Saved, but the email may not have gone out. Try again here, or open the request.' : `${failed} of ${result.requests.length} emails may not have gone out. Trying again sends only those.`
     : NOT_SENT_REASON[unsent[0]!.deliveryReason] ?? 'Saved, not sent. Open the request to see why.';
   return (
-    <div className="rounded-lg border bg-card" role="status">
-      <p className="flex items-start gap-3 p-4 text-sm font-medium">
+    <div className="rounded-lg bg-surface" role="status">
+      <p className="flex items-start gap-md p-lg font-body text-body-sm font-medium tabular-nums">
         {result.sent ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />}
         {summary}
       </p>
       <ul className="divide-y border-t">
         {result.requests.map(request => (
-          <li key={request.id} className="px-4 py-3 text-sm">
-            <Link to="/baiting-requests/$id" params={{ id: request.id }} className="font-semibold text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+          <li key={request.id} className="px-lg py-md font-body text-body-sm">
+            <Link to="/baiting-requests/$id" params={{ id: request.id }} className="font-mono text-mono-sm font-semibold tabular-nums text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
             {!one && !result.sent && <span className="font-medium"> · {request.sent ? 'Sent' : 'Not sent'}</span>}
             <p className="break-words">{request.address}</p>
           </li>
@@ -443,30 +490,31 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="space-y-4 p-lg sm:p-xl">
+      <div className="flex items-start justify-between gap-md">
         <div className="min-w-0">
-          {position && <p className="text-xs text-muted-foreground">{position}</p>}
-          <h2 className="break-words text-lg font-semibold">{location.address || 'No address'}</h2>
-          <p className="text-sm text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-            {[location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
+          {position && <p className="font-label text-label-sm tabular-nums text-muted-foreground">{position}</p>}
+          <h2 className="font-headline text-headline-sm"><AddressLink to="/locations/$id" recordId={location.id} look="inherit" newTab>{location.address || 'No address'}</AddressLink></h2>
+          <p className="font-body text-body-sm tabular-nums text-muted-foreground">
+            <span className="font-mono text-mono-sm">{location.locationId}</span>
+            {[location.crossStreet ? `Near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
           </p>
         </div>
-        {level && <Badge className={activityLevelBadgeClass(level)}>{level} overall</Badge>}
+        {level && <LevelText level={level} noun="overall" className="shrink-0" />}
       </div>
 
       {openRequest && (
-        <label htmlFor={id('confirm')} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-          <Checkbox id={id('confirm')} className="mt-0.5 h-5 w-5 bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
-          <span>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t finished it. Send another request anyway.</span>
-        </label>
+        <Banner announce="off">
+          <p>Pestec already has {openRequest.requestNumber || 'a request'} here, sent {formatDay(openRequest.sentAt.slice(0, 10))}, and hasn’t finished it.</p>
+          <label htmlFor={id('confirm')} className="flex min-h-tap cursor-pointer items-center gap-3 font-medium">
+            <Checkbox id={id('confirm')} className="bg-card" checked={edits.confirmOpen} onCheckedChange={next => onEdit({ confirmOpen: next === true })} />
+            Send another request anyway
+          </label>
+        </Banner>
       )}
 
       {bait && (
-        <p role="status" className="flex items-start gap-3 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Pestec baited here on {formatDay(bait)}. You can still send this.
-        </p>
+        <Banner>Pestec baited here on {formatDay(bait)}. You can still send this.</Banner>
       )}
 
       <fieldset className="min-w-0">
@@ -490,9 +538,9 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             if (!isNew.has(row.id)) return null;
             const checked = !edits.excludedIds.includes(row.id);
             return (
-              <label htmlFor={id(row.id)} className="grid h-11 w-11 cursor-pointer place-items-center">
+              <label htmlFor={id(row.id)} className="grid min-h-tap w-tap cursor-pointer place-items-center">
                 <span className="sr-only">Include {row.activity}, {row.address}</span>
-                <Checkbox id={id(row.id)} className="h-5 w-5" checked={checked} onCheckedChange={() => onEdit({ excludedIds: checked ? [...edits.excludedIds, row.id] : edits.excludedIds.filter(other => other !== row.id) })} />
+                <Checkbox id={id(row.id)} checked={checked} onCheckedChange={() => onEdit({ excludedIds: checked ? [...edits.excludedIds, row.id] : edits.excludedIds.filter(other => other !== row.id) })} />
               </label>
             );
           }}
@@ -511,27 +559,16 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       {merged.photos.length > 0 && <PhotoChoice photos={merged.photos} chosen={details.photoUrls} max={MAX_REQUEST_PHOTOS} onChange={photoUrls => onEdit({ photoUrls })} />}
 
       {nearby && point && (
-        <details className="group rounded-lg border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            Add nearby activity (optional){edits.supportingIds.length > 0 && `: ${edits.supportingIds.length}`}
-            <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="space-y-3 border-t p-3">
-            <p className="text-xs text-muted-foreground">Activity at other locations that backs this request. If you send this request, Pestec will receive the count and highest level. It stays in Review.</p>
-            {nearby.truncated.areas && <p className="text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
+        <Disclosure bodyClassName="space-y-md" label={`Add nearby activity (optional)${edits.supportingIds.length > 0 ? `: ${edits.supportingIds.length}` : ''}`}>
+            <p className="font-label text-label-sm text-muted-foreground">Activity at other locations that backs this request. If you send this request, Pestec will receive the count and highest level. It stays in Review.</p>
+            {nearby.truncated.areas && <p className="font-label text-label-sm text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={nearby.areas.filter(area => area.locationRecordId !== location.id)} center={point} today={nearby.today} value={edits.supportingIds} onChange={supportingIds => onEdit({ supportingIds })} />
-          </div>
-        </details>
+        </Disclosure>
       )}
 
       <StaffNotes complaintIds={details.spots.flatMap(spot => spot.complaintIds)} />
 
-      <details className="group rounded-lg border">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          Message and details for Pestec (optional)
-          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="space-y-4 border-t p-3">
+      <Disclosure bodyClassName="space-y-4" label="Message and details for Pestec (optional)">
           <p className="text-xs text-muted-foreground">If you send this request, Pestec will receive all of this. Leave out names and contact details.</p>
           <Field label="Message to Pestec" htmlFor={id('info')}><Textarea id={id('info')} rows={3} className={fieldTextareaClass} maxLength={5000} value={edits.additionalInformation ?? ''} onChange={event => onEdit({ additionalInformation: event.target.value })} /></Field>
           <Field label="Food or garbage sources" htmlFor={id('food')}><Textarea id={id('food')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.food} onChange={event => onEdit({ foodAndGarbageSources: event.target.value })} /></Field>
@@ -541,8 +578,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             <Field label="Catch basins" htmlFor={id('basins')}><Input id={id('basins')} inputMode="numeric" className={fieldInputClass} value={details.catchBasins} onChange={event => onEdit({ catchBasins: event.target.value })} /></Field>
           </div>
           {details.spots.length > 1 && <p className="text-xs text-muted-foreground">Counts are added up across pins. Lower them if the same ones were logged twice.</p>}
-        </div>
-      </details>
+      </Disclosure>
 
       {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
     </div>
@@ -552,23 +588,31 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
 export function PhotoChoice({ photos, chosen, max, onChange }: { photos: MergedActivity['photos']; chosen: string[]; max: number; onChange: (urls: string[]) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">Photos for Pestec ({chosen.length} of {max})</legend>
+      <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+        <span>Photos for Pestec ({chosen.length} of {max})</span>
+        <RichTooltip title="3-photo email limit" description="Pestec emails include up to 3 selected photos. Unselected photos aren’t deleted and stay attached to the activity record." label="About photo email limit" />
+      </legend>
       <ul className="flex flex-wrap gap-2">
         {photos.map((photo, index) => {
           const picked = chosen.includes(photo.url);
           return (
             <li key={photo.url}>
-              <button
-                type="button"
-                aria-pressed={picked}
-                aria-label={`Photo ${index + 1}: ${photo.filename}`}
-                disabled={!picked && chosen.length >= max}
-                onClick={() => onChange(picked ? chosen.filter(url => url !== photo.url) : [...chosen, photo.url])}
-                className={`relative block overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${picked ? 'border-primary' : 'border-border'}`}
+              <PlainTooltip
+                label={!picked && chosen.length >= max ? `Max ${max} photos selected` : 'Toggle photo'}
+                wrapDisabled={!picked && chosen.length >= max}
               >
-                <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
-                {picked && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={picked}
+                  aria-label={`Photo ${index + 1}: ${photo.filename}`}
+                  disabled={!picked && chosen.length >= max}
+                  onClick={() => onChange(picked ? chosen.filter(url => url !== photo.url) : [...chosen, photo.url])}
+                  className={`relative block overflow-hidden rounded-lg border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${picked ? 'border-primary' : 'border-border'}`}
+                >
+                  <img src={photo.url} alt="" className="h-20 w-20 object-cover" />
+                  {picked && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>}
+                </button>
+              </PlainTooltip>
             </li>
           );
         })}

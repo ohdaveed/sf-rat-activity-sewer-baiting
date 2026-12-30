@@ -1,7 +1,7 @@
 import { highestLevel } from './activity-groups';
 import type { MapActivityAreaItem, MapPestecLocationItem, MapRange } from './activity-map.types';
 import { addDays } from './pestec-timing';
-import { addressKey, feetBetween, needsTreatment, type LocationSummary } from './locations';
+import { addressKey, feetBetween, needsTreatment, treatmentPointLabel, type LocationSummary } from './locations';
 import { cutoffDayForRange } from './map-filters';
 import { isOtherPestsOnly } from './pest-details';
 
@@ -38,9 +38,49 @@ function nearest(areas: readonly MapActivityAreaItem[], center: SourcePoint, fee
     .sort((a, b) => a.feet - b.feet || a.id.localeCompare(b.id));
 }
 
-/** Catch basins and vaults technicians logged nearby that are not on a request yet. */
+/** Logged activity a request can start from: rats at a catch basin, vault or tree well burrow, with a pin, that no request deals with yet. */
+export const canStartRequest = (area: MapActivityAreaItem) =>
+  area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
+
+/** Catch basins, vaults and tree well burrows technicians logged nearby that are not on a request yet. */
 export function suggestedSources(areas: readonly MapActivityAreaItem[], center: SourcePoint, feet: number): Nearby[] {
-  return nearest(areas.filter(area => area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && (area.treatmentPoint === 'Catch basin' || area.treatmentPoint === 'Sewer manhole')), center, feet);
+  return nearest(areas.filter(canStartRequest), center, feet);
+}
+
+/** One that can be sent as it is. The server refuses activity with no location. */
+export const isReadySource = (area: MapActivityAreaItem) => canStartRequest(area) && Boolean(area.locationRecordId);
+
+/** Why activity can't start a request, for the supervisor who opened the page from it. `fix` is what Review can do about it. Null when it can. */
+export function sourceBlock(area: MapActivityAreaItem): { reason: string; fix?: string } | null {
+  if (area.noActivityObserved) return { reason: 'No activity was found there.' };
+  if (area.otherPestsOnly) return { reason: 'It has no rats or mice, and baiting requests are only for those.' };
+  if (area.coveredBy) return { reason: `${area.coveredBy.requestNumber || 'Another request'} already covers it.` };
+  if (area.state !== 'unsent') return { reason: `It is already on ${area.requestNumber || 'a baiting request'}.` };
+  if (area.treatmentPoint === 'None') return { reason: 'It has nothing for Pestec to treat. You can still tick it as supporting activity.' };
+  if (area.latitude === null || area.longitude === null) return { reason: 'It has no pin on the map.' };
+  if (!area.locationRecordId) return { reason: 'It needs a location first.', fix: 'Choose its location in Review' };
+  return needsTreatment(area.treatmentPoint) ? null : { reason: 'Nobody has said what Pestec should treat there.', fix: 'Choose what to treat in Review' };
+}
+
+const sourceText = (area: MapActivityAreaItem) => [area.location, area.crossStreet, area.zipCode, area.complaintId, area.locationId, treatmentPointLabel(area.treatmentPoint)].join(' ').toLowerCase();
+
+/** Every logged activity a request can start from, anywhere in the city. Nearest first, or newest first when there is no pin to measure from. */
+export function findSources(areas: readonly MapActivityAreaItem[], center: SourcePoint | null, search = ''): MapActivityAreaItem[] {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = areas.filter(area => canStartRequest(area) && words.every(word => sourceText(area).includes(word)));
+  return center ? nearest(found, center, Infinity) : found.sort((a, b) => b.dateDay.localeCompare(a.dateDay) || a.id.localeCompare(b.id));
+}
+
+/**
+ * The ticked activity close enough to back this source. Picking a source across town leaves the old ticks behind.
+ * An id the map no longer has is kept, so the server can say that it was moved or removed.
+ */
+export function supportInReach(ids: readonly string[], areas: readonly MapActivityAreaItem[], source: SourcePoint): string[] {
+  const byId = new Map(areas.map(area => [area.id, area]));
+  return ids.filter(id => {
+    const area = byId.get(id);
+    return !area || (feetBetween(source, area) ?? Infinity) <= MAX_SUPPORT_FEET;
+  });
 }
 
 /** Activity that can back a request. Activity already sent still counts as evidence. */

@@ -18,6 +18,10 @@ export const MOSQUITO_SEEN = ['Larvae', 'Adults', 'Larvae and adults'] as const;
 
 export type PeriodTotals = {
   visits: number;
+  /** Visits whose request never really went to Pestec (a test send, or not sent at all), so they have no response time. */
+  unsentVisits: number;
+  /** Of those, the ones with a bait reading, which Heavy bait take counts. */
+  unsentRatedVisits: number;
   locations: number;
   /** Locations with a bait eaten answer that says how much was taken. */
   rated: number;
@@ -30,10 +34,10 @@ export type PeriodTotals = {
   mosquito: number;
 };
 
-/** Pestec reported, but the request isn't finished. A supervisor decides what's next. */
+/** Pestec reported, but the request isn't finished, or `missed` places on a treated one weren't baited. A supervisor decides what's next. */
 export type UnfinishedRow = {
   requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
-  zipCode: string; locationOfSewer: string; sentDay: string; firstReportDay: string; pestecStatus: string; baited: boolean;
+  zipCode: string; locationOfSewer: string; sentDay: string; firstReportDay: string; pestecStatus: string; baited: boolean; missed: number;
 };
 export type AwaitingRow = {
   requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
@@ -44,19 +48,25 @@ export type AwaitingRow = {
 
 export type ReviewRow = {
   visitId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
-  dateResponded: string; visitType: string; technician: string; reviewStatus: string; submittedDay: string;
+  zipCode: string; locationOfSewer: string;
+  dateResponded: string; visitType: string; technician: string; reviewStatus: string; reviewNote: string; submittedDay: string;
   locations: number; obstructed: number; missingHardware: number; mosquito: number;
 };
 
 export type FindingRow = {
   locationId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
+  zipCode: string; locationOfSewer: string;
+  /** Where Pestec says this structure is. The request's address can be another one. */
+  location: string;
+  /** The request's cross street. */
+  crossStreet: string;
   dateResponded: string; structure: string;
   obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string;
   missingHardware: string[]; hardwareReplaced: boolean;
   mosquitoesSeen: string; mosquitoLevel: string; standingWater: string;
 };
 
-export type ProductRow = { product: string; unit: string; locations: number; placed: number; consumed: number };
+export type ProductRow = { product: string; unit: string; locations: number; placed: number | null; consumed: number | null };
 
 export type PestecDashboard = {
   range: { days: DashboardRange; from: string; to: string; prevFrom: string; prevTo: string };
@@ -70,6 +80,9 @@ export type PestecDashboard = {
     /** By the week the request was sent (Monday, YYYY-MM-DD). */
     weeks: ResponseWeek[];
   };
+  /** Whether each entry in baitWeeks is a week or a month. 6 and 12 months of weekly bars are too thin to read. */
+  baitBy: 'week' | 'month';
+  /** `week` is the first day of the bar: a Monday, or the first of the month. */
   baitWeeks: Array<{ week: string; total: number; counts: Record<string, number> }>;
   awaiting: AwaitingRow[];
   unfinished: UnfinishedRow[];
