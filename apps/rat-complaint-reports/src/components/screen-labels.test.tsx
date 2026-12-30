@@ -99,3 +99,26 @@ test('the Area history map is a named region', () => {
   const html = render(<AreaHistory center={null} feet={500} show={[]} sort="newest" onChange={noop} />, [[['supervisors', 'me'], { isSupervisor: true }]]);
   expect(/<div[^>]*aria-label="Map of the area"[^>]*>/.exec(html)?.[0]).toContain('role="region"');
 });
+
+
+const { TreatmentSitesDashboard, SiteDetail } = await import('./TreatmentSitesDashboard');
+const SITE = { id:'test-site', description:'100 Main Street, NW corner', reference:'TS:test', type:'Catch basin', status:'Provisional', externalId:'', latitude:37.77, longitude:-122.42, accuracy:null, verifiedAt:'', fingerprint:'test', activities:1, treatments:0, requests:0, recentRatDays:1, openFailures:0, latestDay:'2026-12-29', reasons:[] };
+const SITES = {sites:[SITE],review:[],pairs:[],asOf:'2026-12-29'};
+describe('treatment site screens',()=>{
+  test('hides even cached site information from a non-supervisor',()=>{
+    const html=render(<TreatmentSitesDashboard/>,[[['supervisors','me'],{isSupervisor:false}],[['treatment-sites','dashboard'],SITES]]);
+    expect(html).toContain('Only supervisors can view treatment sites');
+    expect(html).not.toContain(SITE.description);
+  });
+  test('has named search, identity and map controls for supervisors',()=>{
+    const html=render(<TreatmentSitesDashboard/>,[[['supervisors','me'],{isSupervisor:true}],[['treatment-sites','dashboard'],SITES]]);
+    expect(html).toContain('Find a site');expect(html).toContain('Identity');expect(html).toContain('Site type');expect(html).toContain('Site display');
+    expect(html).toContain(SITE.description);
+  });
+  test('verification does not begin with a confirmed answer',()=>{
+    const html=render(<SiteDetail site={SITE} onVerify={noop} verifying={false} error="" onReset={noop}/>,[[['treatment-sites','timeline',SITE.id],[]]]);
+    expect(html).toContain('I confirmed this is one physical treatment site');
+    expect(html.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0]).not.toContain('checked');
+    expect(html.match(/<button[^>]*disabled[^>]*>Verify site<\/button>/)?.[0]).toContain('Verify site');
+  });
+});
