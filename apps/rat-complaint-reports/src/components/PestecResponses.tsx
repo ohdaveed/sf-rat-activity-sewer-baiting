@@ -14,6 +14,7 @@ import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
 import { idText } from '../lib/structure-ids';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecLateWord, pestecTiming, sfDayOf } from '../lib/pestec-timing';
 import { isDemoOnly } from './complaint-attention';
+import { PastBaitingSection } from './ManholeHistory';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { RichTooltip } from './RichTooltip';
 import { rowHasMosquitoes } from '../lib/visit-review';
@@ -230,6 +231,7 @@ function LocationRow({ row }: { row: PestecLocationView }) {
         {facts.map(([label, value]) => <div key={label} className="min-w-0"><dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt><dd className="break-words">{value}</dd></div>)}
       </dl>
       {row.photos.length > 0 && <Photos photos={row.photos} />}
+      <PastBaitingSection nodeId={row.structureId} />
     </li>
   );
 }

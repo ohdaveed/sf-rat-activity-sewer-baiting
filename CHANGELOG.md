@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-30
+- **Staff can see a manhole's past baiting** (David chose this). Not live until the staff app is published.
+  - Pestec results has a **Look up a manhole** button. Enter a node ID to see the corner or block, when it was last baited, and what was placed and eaten on each visit.
+  - A manhole with a node ID in a Pestec report has the same list under **Past baiting**.
+  - It reads the city's open data each time and saves nothing. The city's list runs months behind and doesn't have every manhole, and the page says so.
 - **Pestec can record both manhole numbers** (David chose this). Not live until both apps are published.
   - The manhole card asks for **Node ID** (numbers only) and **PUC ID** (starts with N-). Both are optional. The Structure ID box is now Node ID, and PUC ID is a new field in the treatment locations table.
   - Staff see both on the request, the location page, Pestec results, the map, and the emails about a Pestec report.

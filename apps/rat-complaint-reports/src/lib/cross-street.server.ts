@@ -22,7 +22,7 @@ export function streetBaseKey(key: string) {
   return tokens.length > 1 && suffixValues.has(tokens[tokens.length - 1] ?? '') ? tokens.slice(0, -1).join(' ') : key;
 }
 
-function displayStreet(name: string) {
+export function displayStreet(name: string) {
   return name.trim().split(/\s+/).map(token => /^\d/.test(token)
     ? token.replace(/^0+(?=\d)/, '').toLowerCase()
     : token.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()).join('-')).join(' ');
