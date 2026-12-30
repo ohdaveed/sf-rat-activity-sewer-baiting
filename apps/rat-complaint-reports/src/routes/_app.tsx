@@ -97,7 +97,7 @@ function AppLayout() {
           <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:h-[var(--app-bar-h)] lg:px-6 lg:py-0">
             <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-              <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base">SF Vector Activity and Treatment Tracker</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing and Vector Control</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base"><span className="sm:hidden">SF Vector Tracker</span><span className="hidden sm:inline">SF Vector Activity and Treatment Tracker</span></span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing and Vector Control</span></span>
             </Link>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <PendingSyncHeaderButton />
