@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppEmailSamplesRouteImport } from './routes/_app/email-samples'
+import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
 import { Route as AppLogRouteImport } from './routes/_app/log'
 import { Route as AppMapRouteImport } from './routes/_app/map'
 import { Route as AppMosquitoReportsRouteImport } from './routes/_app/mosquito-reports'
@@ -44,6 +45,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppEmailSamplesRoute = AppEmailSamplesRouteImport.update({
   id: '/email-samples',
   path: '/email-samples',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
+  id: '/follow-ups',
+  path: '/follow-ups',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLogRoute = AppLogRouteImport.update({
@@ -145,6 +151,7 @@ const AppComplaintsIdInspectRoute = AppComplaintsIdInspectRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/email-samples': typeof AppEmailSamplesRoute
+  '/follow-ups': typeof AppFollowUpsRoute
   '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
   '/mosquito-reports': typeof AppMosquitoReportsRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/email-samples': typeof AppEmailSamplesRoute
+  '/follow-ups': typeof AppFollowUpsRoute
   '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
   '/mosquito-reports': typeof AppMosquitoReportsRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_app/email-samples': typeof AppEmailSamplesRoute
+  '/_app/follow-ups': typeof AppFollowUpsRoute
   '/_app/log': typeof AppLogRoute
   '/_app/map': typeof AppMapRoute
   '/_app/mosquito-reports': typeof AppMosquitoReportsRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/email-samples'
+    | '/follow-ups'
     | '/log'
     | '/map'
     | '/mosquito-reports'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/email-samples'
+    | '/follow-ups'
     | '/log'
     | '/map'
     | '/mosquito-reports'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/_app/email-samples'
+    | '/_app/follow-ups'
     | '/_app/log'
     | '/_app/map'
     | '/_app/mosquito-reports'
@@ -311,6 +323,13 @@ declare module '@tanstack/react-router' {
       path: '/email-samples'
       fullPath: '/email-samples'
       preLoaderRoute: typeof AppEmailSamplesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/follow-ups': {
+      id: '/_app/follow-ups'
+      path: '/follow-ups'
+      fullPath: '/follow-ups'
+      preLoaderRoute: typeof AppFollowUpsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/log': {
@@ -451,6 +470,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppEmailSamplesRoute: typeof AppEmailSamplesRoute
+  AppFollowUpsRoute: typeof AppFollowUpsRoute
   AppLogRoute: typeof AppLogRoute
   AppMapRoute: typeof AppMapRoute
   AppMosquitoReportsRoute: typeof AppMosquitoReportsRoute
@@ -475,6 +495,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppEmailSamplesRoute: AppEmailSamplesRoute,
+  AppFollowUpsRoute: AppFollowUpsRoute,
   AppLogRoute: AppLogRoute,
   AppMapRoute: AppMapRoute,
   AppMosquitoReportsRoute: AppMosquitoReportsRoute,

@@ -3593,6 +3593,15 @@
               "inverseFieldId": "fnMzrDEtms5"
             }
           }
+        },
+        {
+          "id": "fgw8di1Cn19",
+          "sdkName": "mergeState",
+          "definition": {
+            "name": "Merge State",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },
@@ -10305,6 +10314,20 @@
               "inverseFieldId": "f92XrYhG4BM"
             }
           }
+        },
+        {
+          "id": "f8o52dvkDur",
+          "sdkName": "treatmentSiteFollowUps",
+          "definition": {
+            "name": "Treatment Site Follow Ups",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tfpjrkCef3W",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "fu9N1uoMbnJ"
+            }
+          }
         }
       ]
     },
@@ -10506,6 +10529,194 @@
           "definition": {
             "name": "Created At",
             "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tfpjrkCef3W",
+      "sdkName": "treatmentSiteFollowUps",
+      "name": "Treatment Site Follow Ups",
+      "primaryFieldId": "fgv9BtWhhHk",
+      "fields": [
+        {
+          "id": "fgv9BtWhhHk",
+          "sdkName": "followUpId",
+          "definition": {
+            "name": "Follow-up ID",
+            "type": "autonumber",
+            "template": {}
+          }
+        },
+        {
+          "id": "fu9N1uoMbnJ",
+          "sdkName": "treatmentSite",
+          "definition": {
+            "name": "Treatment Site",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tvdmMQpNyQT",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f8o52dvkDur"
+            }
+          }
+        },
+        {
+          "id": "f971jrevK1C",
+          "sdkName": "reason",
+          "definition": {
+            "name": "Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4z3riQEig8",
+          "sdkName": "assignedTechnician",
+          "definition": {
+            "name": "Assigned Technician",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f7DVnoA9Xov",
+          "sdkName": "priority",
+          "definition": {
+            "name": "Priority",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "uMH8",
+                  "label": "Low",
+                  "color": "gray"
+                },
+                {
+                  "value": "fqTW",
+                  "label": "Normal",
+                  "color": "blue"
+                },
+                {
+                  "value": "qVRA",
+                  "label": "High",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ffSwWw5FLu4",
+          "sdkName": "dueDate",
+          "definition": {
+            "name": "Due Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fc3aJBitUGN",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "fmdJ",
+                  "label": "Open",
+                  "color": "blue"
+                },
+                {
+                  "value": "mUJj",
+                  "label": "In progress",
+                  "color": "orange"
+                },
+                {
+                  "value": "jQ17",
+                  "label": "Completed",
+                  "color": "green"
+                },
+                {
+                  "value": "4UJb",
+                  "label": "Cancelled",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "faQJbgxg1R9",
+          "sdkName": "completionNotes",
+          "definition": {
+            "name": "Completion Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmCc84pY4VG",
+          "sdkName": "createdBy",
+          "definition": {
+            "name": "Created By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f75WMdHQm9d",
+          "sdkName": "completedBy",
+          "definition": {
+            "name": "Completed By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fdXfS7NBjHZ",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fnUvB1vDzNo",
+          "sdkName": "completedAt",
+          "definition": {
+            "name": "Completed At",
+            "type": "datetime",
             "template": {
               "timezone": "",
               "dateFormat": "local",
