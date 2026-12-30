@@ -51,6 +51,7 @@ import { ActivityTable } from './ActivityTable';
 import { BaitingRequestForm } from './BaitingRequestForm';
 import { BackLink, REQUESTS } from './BackLink';
 import { PestecResponses, pestecStanding } from './PestecResponses';
+import { isDemoOnly } from './complaint-attention';
 import { useDemoMode } from './queue-pestec';
 import { RequestAgain } from './RequestAgain';
 import { RequestSupport } from './RequestSupport';
@@ -235,7 +236,7 @@ export function BaitingRequestDetailView({
   const mapUrl = hasPin
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${detail.latitude},${detail.longitude}`)}`
     : '';
-  // An edited request is resent from the banner at the top, so the delivery card doesn't repeat the button.
+  // An edited request is resent from the banner at the top, so the Pestec card doesn't repeat the button.
   // Stays on the page beside the button, because a pop-up is gone before it can be acted on.
   const sendProblem = sendMutation.isError && (
     <Banner tone="error" title="Not sent to Pestec">
@@ -344,8 +345,51 @@ export function BaitingRequestDetailView({
         </Banner>
       ))}
 
-      <div className="grid gap-5 min-[840px]:grid-cols-3">
-        <div className="min-w-0 space-y-5 min-[840px]:col-span-2">
+      {/* On a phone: Pestec, then the details, then the map. From 840px the details take the two columns on the left. */}
+      <div className="grid items-start gap-5 min-[840px]:grid-cols-3 min-[840px]:grid-rows-[auto_1fr]">
+        <section className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow min-[840px]:col-start-3 min-[840px]:row-start-1">
+          <h2 className="font-headline text-headline-sm">Pestec</h2>
+          {!detail.sentToPestecAt && detail.status !== 'Sent to Pestec' && !isDemoOnly(view) && <p className="font-label text-label-sm text-muted-foreground">Not sent to Pestec yet.</p>}
+          {showSendAction && (
+            <Button
+              type="button"
+              className="min-h-tap w-full cursor-pointer font-label text-label-md"
+              disabled={sendMutation.isPending}
+              onClick={() => sendMutation.mutate()}
+            >
+              <Send className="mr-2 h-4 w-4" aria-hidden="true" />
+              {sendMutation.isPending ? 'Sending...' : 'Send to Pestec'}
+            </Button>
+          )}
+          {showSendAction && sendProblem}
+          {canOpenForm && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <Button type="button" variant="outline" className="min-h-tap flex-1 cursor-pointer font-label text-label-md" disabled={openForm.isPending} onClick={startForm}>
+                  <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
+                </Button>
+                <RichTooltip
+                  title="Test-only form"
+                  description="Opens the exact form Pestec receives without emailing them. Shown only in test mode and hidden when live sends are enabled."
+                  label="About test-only form"
+                />
+              </div>
+              <p className="font-label text-label-sm text-muted-foreground">For testing. Opens the form Pestec gets, without the email. This button goes away when emails go to Pestec for real.</p>
+            </div>
+          )}
+          <PestecResponses
+            request={view}
+            complaintId={detail.complaintRecordId}
+            isSupervisor={detail.canSend}
+            onRequestPage
+            sends={detail.resendCount}
+            onChanged={refresh}
+          />
+          <RequestAgain detail={detail} />
+        </section>
+
+        <div className="min-w-0 space-y-5 min-[840px]:col-span-2 min-[840px]:col-start-1 min-[840px]:row-span-2 min-[840px]:row-start-1">
           {detail.activity.length > 0 && (
             <section className="rounded-lg border border-border bg-surface p-5 panel-shadow">
               <h2 className="font-headline text-headline-sm tabular-nums">Activity on this request ({detail.activity.length})</h2>
@@ -453,82 +497,35 @@ export function BaitingRequestDetailView({
           </section>
         </div>
 
-        <div className="space-y-5">
-          <section className="space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow">
-            <h2 className="font-headline text-headline-sm">Pestec delivery</h2>
-            <p className="font-label text-label-sm tabular-nums text-muted-foreground">
-              {detail.sentToPestecAt
-                ? `Last sent ${formatDay(sfDayOf(detail.sentToPestecAt))}${detail.resendCount > 1 ? ` (${detail.resendCount} sends)` : ''}.`
-                : 'Not sent to Pestec yet.'}
-            </p>
-            {showSendAction && (
-              <Button
-                type="button"
-                className="min-h-tap w-full cursor-pointer font-label text-label-md"
-                disabled={sendMutation.isPending}
-                onClick={() => sendMutation.mutate()}
+        <section className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow min-[840px]:col-start-3 min-[840px]:row-start-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-headline text-headline-sm">Map pin</h2>
+            {mapUrl && (
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-tap items-center gap-1 font-label text-label-sm font-medium text-link underline underline-offset-2 sm:min-h-0"
               >
-                <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                {sendMutation.isPending ? 'Sending...' : 'Send to Pestec'}
-              </Button>
+                Google Maps
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             )}
-            {showSendAction && sendProblem}
-            {canOpenForm && (
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Button type="button" variant="outline" className="min-h-tap flex-1 cursor-pointer font-label text-label-md" disabled={openForm.isPending} onClick={startForm}>
-                    <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {openForm.isPending ? 'Opening...' : 'Open Pestec’s report form'}
-                  </Button>
-                  <RichTooltip
-                    title="Test-only form"
-                    description="Opens the exact form Pestec receives without emailing them. Shown only in test mode and hidden when live sends are enabled."
-                    label="About test-only form"
-                  />
-                </div>
-                <p className="font-label text-label-sm text-muted-foreground">For testing. Opens the form Pestec gets, without the email. This button goes away when emails go to Pestec for real.</p>
-              </div>
-            )}
-            <PestecResponses
-              request={view}
-              complaintId={detail.complaintRecordId}
-              isSupervisor={detail.canSend}
-              problemsOnTop
-              onChanged={refresh}
-            />
-            <RequestAgain detail={detail} />
-          </section>
-
-          <section className="space-y-3 rounded-lg border border-border bg-surface p-5 panel-shadow">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-headline text-headline-sm">Map pin</h2>
-              {mapUrl && (
-                <a
-                  href={mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-tap items-center gap-1 font-label text-label-sm font-medium text-link underline underline-offset-2 sm:min-h-0"
-                >
-                  Google Maps
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              )}
-            </div>
-            {hasPin ? (
-              <>
-                <PinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
-                <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">
-                  {(detail.latitude as number).toFixed(6)}, {(detail.longitude as number).toFixed(6)}
-                </p>
-              </>
-            ) : (
-              <p className="flex items-center gap-2 font-label text-label-sm text-muted-foreground">
-                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                No GPS pin saved for this request.
+          </div>
+          {hasPin ? (
+            <>
+              <PinMap latitude={detail.latitude as number} longitude={detail.longitude as number} />
+              <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">
+                {(detail.latitude as number).toFixed(6)}, {(detail.longitude as number).toFixed(6)}
               </p>
-            )}
-          </section>
-        </div>
+            </>
+          ) : (
+            <p className="flex items-center gap-2 font-label text-label-sm text-muted-foreground">
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              No GPS pin saved for this request.
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );

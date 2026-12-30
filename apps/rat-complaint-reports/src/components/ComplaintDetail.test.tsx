@@ -43,8 +43,7 @@ const area = (over: Partial<ActivityView> = {}): ActivityView => ({
 const request = { id: 'r-1', requestNumber: 'BR-0001', locationOfSewer: 'Request spot', status: 'Not sent', pestsObserved: ['Rats'], observedRodentActivity: [], signLevels: {}, photosOrMaps: [], pestecVisits: [], dateActivityObserved: '2026-12-20', sentToPestecAt: '', demoSentAt: '', needsResend: false, pestecStatus: '' } as unknown as RequestView;
 
 type Page = { areas?: ActivityView[]; requests?: RequestView[]; archived?: boolean; supervisor?: boolean; phone?: unknown[] };
-/** The activity and baiting request part of the page, as text. The header and the phone bar are left out. */
-const page = ({ areas = [], requests = [], archived = false, supervisor = false, phone = [] }: Page) => {
+const draw = ({ areas = [], requests = [], archived = false, supervisor = false, phone = [] }: Page) => {
   onPhone = phone;
   const client = new QueryClient();
   client.setQueryData(complaintDetailQuery('c-1').queryKey, {
@@ -52,7 +51,11 @@ const page = ({ areas = [], requests = [], archived = false, supervisor = false,
     access: { canEdit: true, canArchive: supervisor, isSupervisor: supervisor },
     complaint: { id: 'c-1', complaintId: 'C-1', address: '100 Example St', crossStreet: '', zipCode: '', complaintType: 'Animals and Pests / Rats', assignedInspector: [], status: 'Open', dateReceived: '', dateAssigned: '', dateClosed: '', latitude: 37.75, longitude: -122.41, geocodeStatus: 'Mapped', sourceDocuments: [], complaintDetails: 'Rats', archived },
   } as never);
-  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ComplaintDetail, { id: 'c-1', onEdit: () => {}, onInspect: () => {}, onArchived: () => {} })));
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ComplaintDetail, { id: 'c-1', onEdit: () => {}, onInspect: () => {}, onArchived: () => {} })));
+};
+/** The activity and baiting request part of the page, as text. The header and the phone bar are left out. */
+const page = (state: Page) => {
+  const html = draw(state);
   const from = html.indexOf('id="technician-activity"');
   const parts = html.slice(from).split('id="baiting-requests"');
   const text = (part = '') => part.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replaceAll('&#x27;', "'");
@@ -100,5 +103,22 @@ describe('activity and baiting requests on a complaint', () => {
   test('offers Check and send only for activity that goes to Pestec', () => {
     expect(page({ supervisor: true, areas: [area()] }).activity).toContain('Check and send');
     expect(page({ supervisor: true, areas: [area({ pests: ['Cockroaches'], otherPestsOnly: true, treatmentPoint: '' })] }).activity).not.toContain('Check and send');
+  });
+});
+
+describe('the place of a complaint', () => {
+  test('is one card, with the location and its map', () => {
+    const html = draw({ areas: [area({ latitude: 37.751, longitude: -122.411 })] });
+    expect(html).not.toContain('Location map');
+    const card = html.slice(html.indexOf('aria-labelledby="complaint-location"')).split('</section>')[0]!;
+    expect(card).toContain('Needs a location');
+    expect(card).toContain('Open in Google Maps');
+    expect(card.match(/<h[23]/g)).toHaveLength(1);
+  });
+
+  test('the map key names only what is on the map', () => {
+    const key = (areas: ActivityView[]) => draw({ areas }).split('data-map-key')[1]!.split('</ul>')[0]!.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/^[^>]*>/, '').trim();
+    expect(key([])).toBe('Complaint');
+    expect(key([area({ latitude: 37.751, longitude: -122.411 }), area({ id: 'a-2', latitude: 37.752, longitude: -122.412 })])).toBe('Complaint Activity (2)');
   });
 });
