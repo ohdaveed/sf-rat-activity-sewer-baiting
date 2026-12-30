@@ -56,7 +56,7 @@ export function NeedsAttention({ requests }: { requests: RequestView[] }) {
   return (
     <Card asChild className="p-2">
       <section aria-labelledby="needs-attention">
-        <h2 id="needs-attention" className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Needs attention</h2>
+        <h2 id="needs-attention" className="px-3 pb-1 pt-2 font-headline text-headline-sm">Needs attention</h2>
         <ul className="space-y-1">
           {items.map(item => {
             const look = `flex min-h-11 items-center gap-3 rounded px-3 py-2 text-sm font-medium transition-colors [&>svg:first-child]:h-4 [&>svg:first-child]:w-4 [&>svg:first-child]:shrink-0 ${item.tone === 'late' ? 'bg-destructive/10 text-destructive hover:bg-destructive/15' : 'bg-accent text-accent-foreground hover:bg-accent/80'}`;

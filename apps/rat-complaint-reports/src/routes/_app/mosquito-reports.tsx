@@ -14,9 +14,10 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { Progress } from '@project/components/ui/progress';
 import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { NativeSelect } from '@project/components/ui/native-select';
 import { Disclosure } from '@project/components/ui/disclosure';
+import { AddressLink } from '../../components/AddressLink';
 import { CopyButton } from '../../components/CopyButton';
+import { FilterSelect } from '../../components/FilterSelect';
 import { PurMonthlySummary } from '../../components/PurMonthlySummary';
 import { PurTable } from '../../components/PurTable';
 import { APPLIED_LABELS, APPLIED_RANGES, canCopyForPur, purSummaryText, type AppliedRange } from '../../lib/pur-log';
@@ -130,7 +131,7 @@ function MosquitoReportsPage() {
             </span>
           )}
         </div>
-        <p className="font-body text-body-sm text-muted-foreground">Mosquito reports and the pesticide applied. Enter the pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here. This app sends nothing to the state.</p>
+        <p className="font-body text-body-sm text-muted-foreground">Enter each pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here.</p>
       </header>
       {!report && (
         <Tabs value={monthly ? 'monthly' : 'reports'} onValueChange={next => void navigate({ search: prev => ({ ...prev, view: next === 'monthly' ? 'monthly' : undefined }), replace: true, resetScroll: false })}>
@@ -151,7 +152,7 @@ function MosquitoReportsPage() {
       <>
       {!report && inPurTotal + blockedCount > 0 && (
         <div className="space-y-xs">
-          <p id="pur-progress" className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{todoCount > 0 && ` · ${todoCount} remaining`}{blockedCount > 0 && ` · ${blockedCount} missing an EPA number`}</p>
+          <p id="pur-progress" className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{blockedCount > 0 && ` · ${blockedCount} missing an EPA number`}</p>
           <Progress value={inPurTotal ? (enteredCount / inPurTotal) * 100 : 0} aria-labelledby="pur-progress" />
         </div>
       )}
@@ -184,8 +185,8 @@ function MosquitoReportsPage() {
             {(blockedCount > 0 || missingEpa) && <FilterChip on={missingEpa} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}>Missing EPA Reg. No. ({blockedCount})</FilterChip>}
           </div>
           <div id="pur-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto`}>
-            <FilterMenu label="Technician" value={technician ?? ''} onChange={next => filter({ tech: next || undefined })} all="All technicians" options={technicianOptions} />
-            <FilterMenu label="Date applied" value={applied ?? ''} onChange={next => filter({ applied: (next || undefined) as AppliedRange | undefined })} all="All dates" options={APPLIED_RANGES.map(value => ({ value, label: APPLIED_LABELS[value] }))} />
+            <FilterSelect className="lg:w-48" label="Technician" value={technician ?? ''} onChange={next => filter({ tech: next || undefined })} all="All technicians" options={technicianOptions} />
+            <FilterSelect className="lg:w-48" label="Date applied" value={applied ?? ''} onChange={next => filter({ applied: (next || undefined) as AppliedRange | undefined })} all="All dates" options={APPLIED_RANGES.map(value => ({ value, label: APPLIED_LABELS[value] }))} />
           </div>
         </div>
       )}
@@ -216,6 +217,7 @@ function MosquitoReportsPage() {
           <EmptyState look="solid" role="alert" title="Mosquito reports didn’t load." action={<Button variant="outline" onClick={() => void reports.refetch()}>Try again</Button>} />
         ) : data.records.length ? (
           <>
+            <h2 className="sr-only">Mosquito reports</h2>
             {asTable && <div className="hidden lg:block"><PurTable reports={data.records} /></div>}
             <ul className={`card-grid ${asTable ? 'lg:hidden' : ''}`} aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} toDoOnly={purToDo} />)}</ul>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
@@ -237,18 +239,6 @@ function MosquitoReportsPage() {
   }
 }
 
-function FilterMenu({ label, value, onChange, all, options }: { label: string; value: string; onChange: (next: string) => void; all: string; options: Array<{ value: string; label: string }> }) {
-  return (
-    <label className="block min-w-0 lg:w-48">
-      <span className="mb-1 block font-label text-label-sm font-medium text-muted-foreground">{label}</span>
-      <NativeSelect value={value} onChange={event => onChange(event.target.value)}>
-        <option value="">{all}</option>
-        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </NativeSelect>
-    </label>
-  );
-}
-
 function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]; toDoOnly: boolean }) {
   const status = purStatus(report.pesticides);
   const pur = usePur(report.pesticides, report.location);
@@ -257,63 +247,66 @@ function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof li
   // At most two pills on a card. Backdated is a pill only when the PUR status isn't one. Otherwise it follows the date as a word.
   // With "To do in PUR" on, nearly every card is Not in PUR yet, so there it is gray text and the cards
   // that need updating are the only ones with a pill. In the full list it stays a pill, to stand out from Added to PUR.
-  const purBadge = status && (toDoOnly && status === 'pending' ? { ...PUR_BADGES.pending, tone: 'quiet' as const } : PUR_BADGES[status]);
+  // Once it is in PUR, the line with the check mark says so, and who and when.
+  const purBadge = status && !(status === 'added' && pur.last) && (toDoOnly && status === 'pending' ? { ...PUR_BADGES.pending, tone: 'quiet' as const } : PUR_BADGES[status]);
   const shown = arrangeBadges([purBadge, report.reportType === 'Backdated report' && BACKDATED_BADGE]);
   const backdatedWord = shown.text.some(spec => spec.label === BACKDATED_BADGE.label) && BACKDATED_BADGE.label;
   const badges = [...shown.pills, ...shown.text.filter(spec => spec.label !== BACKDATED_BADGE.label)];
-  // What the state's Pesticide Use Report asks for stays in view: the place, the site, the pest, who and when, and each product.
-  // What was seen and the technician's note are for the field, so on a treated report they fold away with the PUR history.
-  // A report with no pesticide records keeps them in view: there is nothing to enter, and on an older report that line
+  // What staff type into the state's Pesticide Use Report stays in view: the address, the site, when and who, and each product.
+  // The pest is always mosquitoes, so it is only in the copied text. Everything else folds under More details.
+  // A report with no pesticide records keeps what was seen in view: there is nothing to enter, and on an older report that line
   // can be the only place a pesticide is named.
   const seen = report.summary.charAt(0).toUpperCase() + report.summary.slice(1);
+  // A product entered by mistake has nothing to type into PUR. When it has to come out of PUR, the yellow box says so.
+  const [applied, mistakes] = [report.pesticides.filter(item => !item.mistake), report.pesticides.filter(item => item.mistake)];
   // One time for the card when every product shares it. Products applied at different times each keep their own.
-  const times = [...new Set(report.pesticides.map(item => item.appliedAt))];
+  const times = [...new Set((applied.length ? applied : mistakes).map(item => item.appliedAt))];
   const when = !treated ? seenTime(report.observedAt) : times.length === 1 ? appliedTime(times[0]) : '';
-  const hasNotes = treated || Boolean(report.notes) || report.corrections.length > 0;
-  const drawer = [hasNotes && 'Field notes', pur.earlier > 0 && 'PUR history'].filter(Boolean).join(' & ');
+  const pinned = report.latitude !== null && report.longitude !== null;
+  const hasDetails = treated || pinned || Boolean(report.notes) || report.corrections.length > 0 || pur.earlier > 0;
   return (
     <li className="rounded-lg border border-border bg-surface p-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
         {/* On a phone the status is always on its own line under the location, so every card has the same shape. From 768px it sits beside it. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 ref={pur.place} tabIndex={-1} className="w-full min-w-0 break-words font-headline text-headline-sm outline-none md:w-auto">{report.location}</h2>
+          <h3 ref={pur.place} tabIndex={-1} className="w-full min-w-0 outline-none md:w-auto"><AddressLink to="/locations/$id" recordId={report.locationRecordId}>{report.location || 'No address'}</AddressLink></h3>
           {badges.map(spec => <Badge key={spec.label} tone={spec.tone} icon={spec.icon}>{spec.label}</Badge>)}
         </div>
         {report.canCorrect && <CorrectMosquitoReport report={report} />}
       </div>
       {/* Each fact carries the dot after it, so a wrapped line never starts with a dot. */}
       <p className="mt-1 flex flex-wrap gap-x-1.5 font-body text-body-sm tabular-nums text-muted-foreground">
-        {/* The exact spot comes before the cross street, the way someone finds a catch basin on a map: the corner, then the street. */}
-        {[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode].filter(Boolean).map(part => <span key={part as string}>{part} ·</span>)}
-        {report.answers.waterSource && <span><span className="font-medium text-foreground">{report.answers.waterSource}</span> ·</span>}
-        <span>Target: Mosquitoes</span>
+        {/* The site first, then the corner before the cross street, the way someone finds a catch basin on a map. */}
+        {[report.answers.waterSource, report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode].filter(Boolean).map((part, index, all) => <span key={part as string}>{part}{index < all.length - 1 && ' ·'}</span>)}
       </p>
-      {/* Who and when, then the map links: on one line from 768px, wrapping to their own line on a phone. */}
-      <div className="flex flex-wrap items-center gap-x-4 font-body text-body-sm tabular-nums text-muted-foreground">
-        <span className="flex flex-wrap gap-x-1.5">{([when, backdatedWord, report.technicianName].filter(Boolean) as string[]).map((part, index, all) => <span key={part}>{part}{index < all.length - 1 && ' ·'}</span>)}</span>
-        {report.latitude !== null && report.longitude !== null && (<>
-          <a href={googleMapsUrl(report.latitude, report.longitude)} target="_blank" rel="noopener noreferrer" aria-label={`Open in Google Maps: ${report.location}`} className={linkClass}>Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
-          <a href={directionsUrl(report.latitude, report.longitude)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className={linkClass}>Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
-        </>)}
-      </div>
+      <p className="flex flex-wrap gap-x-1.5 font-body text-body-sm tabular-nums text-muted-foreground">
+        {([when, backdatedWord, report.technicianName].filter(Boolean) as string[]).map((part, index, all) => <span key={part}>{part}{index < all.length - 1 && ' ·'}</span>)}
+      </p>
       {!treated && <p className="mt-1 font-body text-body-sm">{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
       {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} />}
       <PurToChange pur={pur} className="mt-2" />
-      <PesticideList items={report.pesticides} location={report.location} showTime={times.length > 1} className="mt-3" />
+      <PesticideList items={applied} location={report.location} showTime={times.length > 1} className="mt-3" />
       {report.pesticides.some(canCopyForPur) && <CopyButton className="-ml-4 mt-1 min-h-tap" done="Summary copied." aria-label={`Copy summary: ${report.location}`} text={() => purSummaryText(report)}>Copy summary</CopyButton>}
       <PurBlocked pur={pur} technicianName={report.technicianName} className="mt-3" />
       <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} className="mt-3" />
       <PurDone pur={pur} className="mt-3" />
-      {(drawer || pur.due) && (
+      {(hasDetails || pur.due) && (
         // The drawer on the left and the main button at the bottom right from 768px. On a phone the button is last and full width.
         <div className="mt-3 flex flex-col gap-x-4 gap-y-2 border-t border-border pt-3 md:flex-row md:items-start md:justify-between">
-          {drawer && (
-            <Disclosure look="plain" className="min-w-0 flex-1 font-body text-body-sm text-muted-foreground" bodyClassName="space-y-1" label={drawer}>
+          {hasDetails && (
+            <Disclosure look="plain" className="min-w-0 flex-1 font-body text-body-sm text-muted-foreground" bodyClassName="space-y-1" label="More details">
                 {treated && <p>{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
                 {treated && <p>{seenTime(report.observedAt)}</p>}
                 {report.notes && <p className="whitespace-pre-wrap break-words">{report.notes}</p>}
                 <CorrectionHistory items={report.corrections} />
                 <PurHistoryList pur={pur} />
+                <PesticideList items={mistakes} label="Entered by mistake" location={report.location} className="py-1" />
+                {pinned && (
+                  <p className="flex flex-wrap gap-x-4">
+                    <a href={googleMapsUrl(report.latitude!, report.longitude!)} target="_blank" rel="noopener noreferrer" aria-label={`Open in Google Maps: ${report.location}`} className={linkClass}>Open in Google Maps<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+                    <a href={directionsUrl(report.latitude!, report.longitude!)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer" aria-label={`Get directions to ${report.location}`} className={linkClass}>Get directions<Navigation className="h-3.5 w-3.5" aria-hidden="true" /></a>
+                  </p>
+                )}
             </Disclosure>
           )}
           <PurMarkButton pur={pur} className="w-full md:ml-auto md:w-auto md:shrink-0" />

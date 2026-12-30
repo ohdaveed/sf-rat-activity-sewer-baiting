@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-30
+- **Cards, headings and labels follow one set of rules in the staff app** (David asked). Not live until the staff app is published. The rules are in DESIGN.md.
+  - The address is the link that opens a card or row, on every list: Review, Locations, PUR Log, Pestec results, the lists on a complaint's page and a location's page, the Activity map and Area history. IDs and request numbers beside it are plain text.
+  - Review, Needs a location: a pin has no location to open yet, so its address opens the complaint it was logged for, or Area history at that spot.
+  - Page titles, section headings, record titles and visit headings each have one size on every page.
+  - Filters and Sort by have their label above the box on every page.
+  - Repeated and empty details are gone. A baiting request no longer lists its location, cross street and date again under the title. Locations no longer show counts of zero.
+  - Dashes in tables are words, such as "No request" and "Nothing missing". Cross streets always read "Near 14th Street".
+  - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number.
+- **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
+  - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same and follow the Hide demo switch.
+  - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.
+  - PUR Log: the text at the top is one sentence, and "remaining" no longer repeats the "to do" number.
+  - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
+
 ## 2026-12-29
 - **Five more screens match the Stitch design** (David asked). Not live until the staff app is published.
   - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.

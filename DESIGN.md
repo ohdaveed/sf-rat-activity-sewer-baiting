@@ -208,6 +208,22 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 A new named size (`text-label-lg` and so on) also goes in `TEXT_SIZES` in `packages/components/lib/utils.ts`.
 Without it, `cn` takes the size for a text color and can drop the real one. A test checks the list.
 
+**Headings** look the same on every page, and each level sits inside the one above it with no level skipped:
+
+| Level | Names | Classes |
+|---|---|---|
+| `h1` | The page. One per page | `font-headline text-headline-md tracking-tight sm:text-headline-lg` |
+| `h2` | A section or a big card | `font-headline text-headline-sm` |
+| `h3` | A record in a list, or a part of a section | `font-label text-label-lg font-semibold` |
+| `h4` | A part of a record, such as one visit | `font-label text-label-md font-semibold` |
+
+**Labels** sit above what they name, never beside it:
+
+- Over a value to read (`dt`): `font-label text-label-sm font-medium text-muted-foreground`.
+- Over a filter or Sort by: the same size, through `FilterSelect`. The first choice says what it leaves in, such as "All dates".
+- Over a question in a form: `font-label text-label-md`.
+- Column headers: `tableHeadClass`.
+
 Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
 Icons: lucide-react
@@ -358,7 +374,14 @@ and the choices written on this page, win where the two differ.
   button's icon. With reduced motion on, it turns slowly instead of stopping.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
-- **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
+- **Address links**: the address is the title of a card or row, and it is the link that opens the record (`AddressLink`,
+  staff app). IDs and numbers near it are plain text, so a record has one link. A second record in the row, such as the
+  complaint a request came from, keeps its own link. On a record's own page the address is the `h1`, so lists there link by number or date.
+  A pin with no location opens its complaint, or Area history at that spot. In a table of places, `wholeRow` makes the whole row tappable.
+- **What a card or row says**: only what helps someone act. Leave out an empty field, a zero count and anything the page or card
+  already says. Where a table cell has to say something, use words ("No request", "Nothing missing"), never a dash.
+  A cross street is always "Near 14th Street", and a record with no address says "No address".
+- **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above, help
   below (`.field-help`), error text in `destructive` under the field with what to do next.
   The shared `TextField` (`packages/components/ui/text-field.tsx`) puts the label, help, error and character count around
   a control and ties them to it for screen readers.

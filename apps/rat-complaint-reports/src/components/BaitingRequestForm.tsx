@@ -347,7 +347,7 @@ export function BaitingRequestForm({
         <p className="text-xs font-semibold uppercase tracking-wide text-primary">
           {`Edit ${existing.requestNumber || 'request'}`}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="mt-1 font-headline text-headline-md tracking-tight sm:text-headline-lg">
           Edit baiting request
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
@@ -745,7 +745,7 @@ function Question({
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
           {number}
         </span>
-        <h2 className="pt-0.5 text-base font-semibold text-foreground">
+        <h2 className="pt-0.5 font-headline text-headline-sm">
           {title}
           {required && (
             <span className="ml-1 text-destructive" aria-label="required">

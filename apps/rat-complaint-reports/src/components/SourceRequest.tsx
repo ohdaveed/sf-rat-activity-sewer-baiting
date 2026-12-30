@@ -223,7 +223,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
   const heading = (
     <>
       <BackLink record="/map/request" fallback={MAP} className="mb-2" />
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{result ? result.requestNumber : 'Request baiting'}</h1>
+      <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">{result ? result.requestNumber : 'Request baiting'}</h1>
     </>
   );
 
@@ -265,7 +265,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
       <div className="space-y-8">
         <section aria-labelledby="what-to-treat">
-          <h2 id="what-to-treat" className="mb-3 text-lg font-semibold">What to treat</h2>
+          <h2 id="what-to-treat" className="mb-3 font-headline text-headline-sm">What to treat</h2>
           {blocked && (
             <Banner announce="off" className="mb-3">
               <p>You can’t send the activity you opened{opened?.location ? `, ${opened.location}` : ''}. {blocked.reason}</p>
@@ -357,7 +357,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
         {point && (
           <section aria-labelledby="supporting">
-            <h2 id="supporting" className="text-lg font-semibold">Supporting activity{source ? ' (optional)' : ''}</h2>
+            <h2 id="supporting" className="font-headline text-headline-sm">Supporting activity{source ? ' (optional)' : ''}</h2>
             <p className="mb-3 mt-1 text-sm text-muted-foreground">Pestec sees how many there are and the highest level, not the addresses.</p>
             {data.truncated.areas && <p className="mb-3 text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={data.areas} center={point} today={data.today} sourceId={source?.id} value={evidence} onChange={setSupportingIds} />
@@ -376,14 +376,14 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
         {point && (
           <section aria-labelledby="check-send" className="space-y-4">
-            <h2 id="check-send" className="text-lg font-semibold">Check and send</h2>
+            <h2 id="check-send" className="font-headline text-headline-sm">Check and send</h2>
             {photos.length > 0 && <PhotoChoice photos={photos} chosen={chosenPhotos} max={MAX_PHOTOS} onChange={setPhotoUrls} />}
             <Field label="Message to Pestec (optional)" htmlFor="source-message" hint="Pestec sees this. Leave out names and contact details." count={{ current: message.length, max: 5000 }}><Textarea id="source-message" rows={3} maxLength={5000} className={fieldTextareaClass} value={message} onChange={event => setMessage(event.target.value)} /></Field>
             {details.data && logDetails.length > 0 && (
               <div className="rounded-lg border p-3 text-sm">
-                <p className="font-semibold">Pestec also gets this from the technician</p>
+                <p className="font-label text-label-lg font-semibold">Pestec also gets this from the technician</p>
                 <dl className="mt-2 space-y-2">
-                  {logDetails.map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd></div>)}
+                  {logDetails.map(([label, value]) => <div key={label}><dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt><dd className="whitespace-pre-wrap break-words">{value}</dd></div>)}
                 </dl>
                 <p className="mt-2 text-xs text-muted-foreground">To change it, send this activity from <Link to="/review" search={{ area: source?.id }} className="text-link underline underline-offset-2">Review</Link> instead.</p>
               </div>

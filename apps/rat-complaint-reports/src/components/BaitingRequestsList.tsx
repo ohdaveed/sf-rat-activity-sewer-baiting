@@ -38,9 +38,9 @@ import type {
 import { requestStatusLine } from '../lib/baiting-logic';
 import type { RequestLineBadge } from '../lib/baiting-logic';
 import { PESTEC_STATE_TITLE } from './queue-pestec';
+import { FilterSelect } from './FilterSelect';
 import { LevelText } from './LevelText';
 import { RichTooltip } from './RichTooltip';
-import { NativeSelect } from '@project/components/ui/native-select';
 
 const RANGE_LABELS: Record<BaitingRange, string> = {
   all: 'All dates',
@@ -277,7 +277,7 @@ export function BaitingRequestsListView({
             label="Activity sign"
             value={filters.sign}
             onChange={sign => onFiltersChange({ ...filters, sign, page: 0 })}
-            emptyLabel="All signs"
+            all="All signs"
             options={BAITING_SIGNS.map(s => ({ value: s, label: s }))}
           />
           <FilterSelect
@@ -285,7 +285,7 @@ export function BaitingRequestsListView({
             label="Activity level"
             value={filters.level}
             onChange={level => onFiltersChange({ ...filters, level, page: 0 })}
-            emptyLabel="All levels"
+            all="All levels"
             options={BAITING_LEVELS.map(l => ({ value: l, label: l }))}
           />
           <FilterSelect
@@ -293,7 +293,7 @@ export function BaitingRequestsListView({
             label="Requested by"
             value={filters.tech}
             onChange={tech => onFiltersChange({ ...filters, tech, page: 0 })}
-            emptyLabel="All staff"
+            all="All staff"
             options={data.staff.map(member => ({ value: member.id, label: member.name }))}
           />
           <FilterSelect
@@ -307,24 +307,18 @@ export function BaitingRequestsListView({
       </div>
 
       <div className="overflow-hidden rounded-lg border border-border bg-surface panel-shadow">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
           <p className="font-label text-label-md font-medium tabular-nums text-foreground" aria-live="polite">
             {data.total.toLocaleString()} request{data.total === 1 ? '' : 's'}
           </p>
-          <label htmlFor="br-sort" className="flex min-w-0 items-center gap-2 font-label text-label-md text-muted-foreground">
-            <span className="shrink-0">Sort by</span>
-            <NativeSelect
-              id="br-sort"
-              value={`${filters.sortBy}:${filters.sortDir}`}
-              onChange={event => {
-                const [sortBy, sortDir] = event.target.value.split(':') as [BaitingSortField, BaitingSortDir];
-                onFiltersChange({ ...filters, sortBy, sortDir, page: 0 });
-              }}
-              className="min-w-0"
-            >
-              {SORT_OPTIONS.map(option => <option key={`${option.sortBy}:${option.sortDir}`} value={`${option.sortBy}:${option.sortDir}`}>{option.label}</option>)}
-            </NativeSelect>
-          </label>
+          <FilterSelect
+            id="br-sort" label="Sort by" value={`${filters.sortBy}:${filters.sortDir}`} className="w-56"
+            options={SORT_OPTIONS.map(option => ({ value: `${option.sortBy}:${option.sortDir}`, label: option.label }))}
+            onChange={value => {
+              const [sortBy, sortDir] = value.split(':') as [BaitingSortField, BaitingSortDir];
+              onFiltersChange({ ...filters, sortBy, sortDir, page: 0 });
+            }}
+          />
         </div>
 
         {data.records.length === 0 ? (
@@ -375,14 +369,13 @@ export function BaitingRequestsListView({
                         params={{ id: row.id }}
                         className="text-link underline underline-offset-2 after:absolute after:inset-0 hover:decoration-2 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                       >
-                        {row.locationOfSewer || 'Location not entered'}
+                        {row.locationOfSewer || 'No address'}
                       </Link>
                     </p>
                     <p className="mt-0.5 font-label text-label-sm tabular-nums text-muted-foreground">
-                      {/* A phone drops the word "Cross:" so the line has room for the status. A screen reader still says it. */}
                       {[
                         row.requestNumber && <span key="req" className="font-mono text-mono-sm tabular-nums">{row.requestNumber}</span>,
-                        row.crossStreet && <span key="cross"><span className="sr-only md:not-sr-only">Cross: </span>{row.crossStreet}</span>,
+                        row.crossStreet && `Near ${row.crossStreet}`,
                         row.zipCode,
                       ].filter(Boolean).flatMap((part, index) => (index ? [' · ', part] : [part]))}
                       {/* The dot stays with the ZIP code, so a status that wraps never starts its line with a dot. */}
@@ -453,39 +446,5 @@ export function BaitingRequestsLoading() {
       <Skeleton className="h-28 rounded-lg" />
       <Skeleton className="h-96 rounded-lg" />
     </Loading>
-  );
-}
-
-function FilterSelect({
-  id,
-  label,
-  value,
-  onChange,
-  emptyLabel,
-  options,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-  emptyLabel?: string;
-  options: Array<{ value: string; label: string }>;
-}) {
-  return (
-    <label htmlFor={id} className="block">
-      <span className="mb-1 block font-label text-label-sm font-medium text-muted-foreground">{label}</span>
-      <NativeSelect
-        id={id}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-      >
-        {emptyLabel && <option value="">{emptyLabel}</option>}
-        {options.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
-    </label>
   );
 }

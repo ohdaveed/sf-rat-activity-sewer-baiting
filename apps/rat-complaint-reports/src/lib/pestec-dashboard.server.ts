@@ -37,6 +37,9 @@ const LOCATION_JOINS = `
   JOIN "PestecTreatmentVisits" v ON v.id = lv."pestecTreatmentVisitsId"
 `;
 
+/** The address on the request that "requestId" names. */
+const REQUEST_ADDRESS_SQL = `(array_agg(r."locationOfSewer" ORDER BY r."requestNumber", r.id))[1] AS "locationOfSewer", (array_agg(r."zipCode" ORDER BY r."requestNumber", r.id))[1] AS "zipCode"`;
+
 /** The newest locations with one kind of problem. Each kind has its own limit, so many of one never push out the other. */
 const loadFindings = (condition: string, from: string, toExclusive: string) => zite.sql({
   query: `
@@ -45,7 +48,7 @@ const loadFindings = (condition: string, from: string, toExclusive: string) => z
       ${OBSTRUCTED_SQL} AS obstructed, loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes",
       loc."missingHardware" AS "missingHardware", COALESCE(loc."hardwareReplaced", false) AS "hardwareReplaced",
       loc."mosquitoesSeen" AS "mosquitoesSeen", loc."mosquitoLevel" AS "mosquitoLevel", loc."standingWater" AS "standingWater",
-      (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", MIN(r."requestNumber") AS "requestNumber", ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+      (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", ${REQUEST_ADDRESS_SQL}, MIN(r."requestNumber") AS "requestNumber", ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
     ${LOCATION_JOINS}
     LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
     LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
@@ -146,7 +149,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
           v."pestecTechnician" AS technician, COALESCE(v."reviewStatus", 'New') AS "reviewStatus", v."reviewNote" AS "reviewNote", v."submittedAt" AS "submittedAt",
           MAX(counts.locations) AS locations, MAX(counts.obstructed) AS obstructed,
           MAX(counts."missingHardware") AS "missingHardware", MAX(counts.mosquito) AS mosquito,
-          (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", MIN(r."requestNumber") AS "requestNumber", ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+          (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", ${REQUEST_ADDRESS_SQL}, MIN(r."requestNumber") AS "requestNumber", ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
         FROM "PestecTreatmentVisits" v
         LEFT JOIN LATERAL (
           SELECT COUNT(*) AS locations,
@@ -238,6 +241,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const findingRows: FindingRow[] = [...found.values()].map(raw => ({
     locationId: text(raw.locationId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId), dateResponded: text(raw.dateResponded),
+    zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
     structure: [treatmentPointLabel(text(raw.structureType)), text(raw.structureId)].filter(Boolean).join(' ') || text(raw.location),
     obstructed: Boolean(raw.obstructed), obstructionTypes: list(raw.obstructionTypes), obstructionNotes: text(raw.obstructionNotes),
     missingHardware: list(raw.missingHardware).filter(item => item !== 'None'), hardwareReplaced: Boolean(raw.hardwareReplaced),
@@ -247,6 +251,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   const reviewRows: ReviewRow[] = review.rows.slice(0, ROW_LIMIT).map(raw => ({
     visitId: text(raw.visitId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId),
+    zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
     dateResponded: text(raw.dateResponded), visitType: text(raw.visitType), technician: text(raw.technician),
     reviewStatus: text(raw.reviewStatus), reviewNote: shownReviewNote(text(raw.reviewStatus), text(raw.reviewNote)), submittedDay: raw.submittedAt ? sfDayOf(text(raw.submittedAt)) : '',
     locations: num(raw.locations), obstructed: num(raw.obstructed), missingHardware: num(raw.missingHardware), mosquito: num(raw.mosquito),

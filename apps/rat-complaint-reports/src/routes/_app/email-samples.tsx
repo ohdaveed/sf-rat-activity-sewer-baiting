@@ -64,7 +64,7 @@ function EmailSamplesPage() {
         <nav aria-label="Email samples" className="hidden space-y-5 md:block">
           {GROUPS.map(to => (
             <div key={to}>
-              <h2 className="px-3 font-headline text-headline-sm text-muted-foreground">To {to}</h2>
+              <h2 className="px-3 font-headline text-headline-sm">To {to}</h2>
               <ul className="mt-1 space-y-1">
                 {samples.filter(sample => sample.to === to).map(sample => (
                   <li key={sample.id}>
@@ -86,9 +86,9 @@ function EmailSamplesPage() {
             <div className="min-w-0 flex-1 basis-72">
               <h2 id="sampleName" className="font-headline text-headline-sm">{shown.name}</h2>
               <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-body text-body-sm">
-                <dt className="font-label text-label-sm text-muted-foreground">Subject</dt><dd className="break-words font-medium">{shown.subject}</dd>
-                <dt className="font-label text-label-sm text-muted-foreground">To</dt><dd>{shown.to}</dd>
-                <dt className="font-label text-label-sm text-muted-foreground">Sent when</dt><dd>{shown.when}</dd>
+                <dt className="font-label text-label-sm font-medium text-muted-foreground">Subject</dt><dd className="break-words font-medium">{shown.subject}</dd>
+                <dt className="font-label text-label-sm font-medium text-muted-foreground">To</dt><dd>{shown.to}</dd>
+                <dt className="font-label text-label-sm font-medium text-muted-foreground">Sent when</dt><dd>{shown.when}</dd>
               </dl>
             </div>
             {/* On a phone the sample is already phone width. */}

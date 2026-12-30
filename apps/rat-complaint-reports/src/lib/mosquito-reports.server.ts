@@ -5,6 +5,7 @@ import { appliedDays, type AppliedRange } from './pur-log';
 import { staffPestDetails } from './baiting-logic';
 import { readCorrections, readPurHistory } from './pesticide';
 import { activitiesByPur, PESTICIDE_LINE_SQL } from './pesticide.server';
+import { ACTIVITY_LOCATION_SQL } from './sql-pages';
 
 const PAGE_SIZE = 50;
 /** The same rule as `isDemoText` in review-board.ts: the location starts with DEMO or TEST. */
@@ -94,7 +95,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
           a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
           a."exactSpot" AS "exactSpot", a."mosquitoCorrections" AS "mosquitoCorrections", a."addedBy"->>0 AS "addedBy",
           ${ALERT_MISSING_SQL} AS "alertMissing",
-          ${PESTICIDE_LINE_SQL} AS "pesticide",
+          ${PESTICIDE_LINE_SQL} AS "pesticide", ${ACTIVITY_LOCATION_SQL} AS "locationRecordId",
           u."name" AS "technicianName"
         FROM "ActivityAreas" a
         LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
@@ -135,6 +136,8 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
     records: page.rows.map(row => ({
       id: text(row.id),
       location: text(row.location),
+      /** The location it is filed under. '' while it still needs one. */
+      locationRecordId: text(row.locationRecordId),
       crossStreet: text(row.crossStreet),
       zipCode: text(row.zipCode),
       latitude: number(row.latitude),

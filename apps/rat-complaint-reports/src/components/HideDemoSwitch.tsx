@@ -40,7 +40,8 @@ export function HideDemoSwitch({ hide, count, onChange, className = '' }: { hide
         <Switch id="hide-demo" checked={hide} onCheckedChange={onChange} />
         Hide demo and test records
       </label>
-      <p className="text-muted-foreground" aria-live="polite">{hide ? `${count} hidden` : `${count} named DEMO or TEST`}</p>
+      {/* The numbers on the page change with the switch. Only a screen reader needs to be told. */}
+      <span className="sr-only" aria-live="polite">{hide ? `${count} hidden` : ''}</span>
     </div>
   );
 }

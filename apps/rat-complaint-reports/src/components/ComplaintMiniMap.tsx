@@ -144,7 +144,7 @@ export function ComplaintMiniMap({
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <h2 className="flex items-center gap-2 font-headline text-headline-sm">
           <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
           Location map
         </h2>

@@ -25,10 +25,10 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 export const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
 /** Each product applied, what was corrected, and a way to edit it. */
-export function PesticideList({ items, location, showTime = true, className }: { items: Applied[]; location: string; showTime?: boolean; className?: string }) {
+export function PesticideList({ items, location, showTime = true, label = 'Pesticide applied', className }: { items: Applied[]; location: string; showTime?: boolean; label?: string; className?: string }) {
   if (!items.length) return null;
   return (
-    <ul aria-label="Pesticide applied" className={cn('grid gap-2 md:grid-cols-2', className)}>
+    <ul aria-label={label} className={cn('grid gap-2 md:grid-cols-2', className)}>
       {items.map(item => (
         // One tile per product: side by side from 768px, stacked on a phone. The pencil sits at the top right of its tile.
         // The details and the history take the full width below, so a narrow phone does not squeeze them beside the button.

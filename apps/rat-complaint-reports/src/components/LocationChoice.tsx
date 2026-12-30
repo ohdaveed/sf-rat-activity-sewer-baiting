@@ -55,7 +55,7 @@ export function PinLocation({ name, options, value, hint, error, onChange }: { n
   if (!chosen || answeredHere) return <LocationRadios name={name} legend="Which location is this?" options={options} value={value} hint={hint} error={error} onChange={next => { setAnsweredHere(true); onChange(next); }} />;
   return (
     <div>
-      <h3 className="font-label text-label-sm font-semibold text-muted-foreground">Location</h3>
+      <h3 className="font-label text-label-lg font-semibold">Location</h3>
       <p className="mt-xs break-words font-body text-body-sm tabular-nums"><span className="font-medium">{chosen.title}</span>{chosen.detail && ` · ${chosen.detail}`}</p>
       {hint && <p className="mt-xs font-body text-body-sm text-muted-foreground">{hint}</p>}
       {options.length > 1 && (

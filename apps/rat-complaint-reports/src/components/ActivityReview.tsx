@@ -25,7 +25,6 @@ import type { ActivityMapPayload } from '../lib/activity-map.types';
 import { activityRow } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
-import { reviewWaiting } from '../lib/attention';
 import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
@@ -45,6 +44,7 @@ import { RepeatBasins, repeatBasinsQuery, visibleBasins } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 import { levelTone } from '../lib/status';
+import { AddressLink } from './AddressLink';
 import { LevelText } from './LevelText';
 import { PlainTooltip } from './PlainTooltip';
 import { PinSummary } from './PinSummary';
@@ -162,13 +162,10 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   // The same count as the number beside Review: failures Pestec hasn't been told about yet.
   const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
   const repeats = basins.data && visibleBasins(basins.data, hiding).length;
-  const sentLately = review.data.sentLately.total - (hiding ? review.data.sentLately.demo : 0);
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
   const blocked = locations.filter(item => item.unsentRequest);
-  // Without the failures the total would be short, so it waits for them.
-  const waiting = failuresToSend === undefined ? null : reviewWaiting({ ready: sendable.length, onUnsentRequest: blocked.length, needsLocation: needsLocation.length, failures: failuresToSend });
   const counts = severityCounts(sendable.map(item => item.newSpots.map(spot => spot.activityLevel)));
   const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
   const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
@@ -196,14 +193,6 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
       </header>
 
       <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
-
-      {(Boolean(waiting?.total) || sentLately > 0) && (
-        // No progress bar: what waits has no start date, so the two numbers aren't parts of one whole.
-        <div className="mb-md space-y-xs font-label text-label-md tabular-nums">
-          {waiting && waiting.total > 0 && <p><strong className="font-semibold">{waiting.total} waiting:</strong> {waiting.parts}</p>}
-          {sentLately > 0 && <p className="text-muted-foreground">{plural(sentLately, 'pin')} sent to Pestec in the past 30 days</p>}
-        </div>
-      )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch bg-transparent sm:grid-cols-4">
@@ -250,9 +239,9 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
               <ul className="divide-y">
                 {blocked.map(({ location, newSpots, unsentRequest }) => (
                   <li key={location.id} className="px-lg py-md font-body text-body-sm">
-                    <p className="break-words font-label text-label-md font-medium">{location.address || 'No address'}</p>
+                    <h3><AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink></h3>
                     <p className="tabular-nums text-muted-foreground">
-                      <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+                      <span className="font-mono text-mono-sm">{location.locationId}</span>
                       {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
                     </p>
                     <p className="mt-xs">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm tabular-nums text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
@@ -301,12 +290,13 @@ function LocationCard({ item, checked, full, onToggle }: { item: ReviewLocation;
       <div className="flex items-start gap-md p-lg">
         {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
         <label htmlFor={id} className="-m-2.5 grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center">
+          <span className="sr-only">Select {location.address || location.locationId}</span>
           <Checkbox id={id} checked={checked} disabled={full && !checked} onCheckedChange={onToggle} />
         </label>
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className="block cursor-pointer break-words font-label text-label-lg font-semibold">{location.address || 'No address'}</label>
+          <h3><AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink></h3>
           <p className="mt-0.5 font-body text-body-sm tabular-nums text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+            <span className="font-mono text-mono-sm">{location.locationId}</span>
             {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
           </p>
           {supports.length > 0 && <p className="mt-xs font-body text-body-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
@@ -317,7 +307,7 @@ function LocationCard({ item, checked, full, onToggle }: { item: ReviewLocation;
       <div className="mx-lg mb-lg rounded bg-surface-container-low px-md py-sm">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
-            <h3 className="font-label text-label-sm font-semibold tabular-nums text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
+            <h4 className="font-label text-label-md font-semibold tabular-nums">Visited {formatDay(date) || 'on an unknown date'}</h4>
             {/* The gap keeps the 44px pencils of two pins from overlapping. */}
             <ul className="mt-xs space-y-md">
               {rows.map(({ spot }) => (
@@ -519,10 +509,10 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <div className="flex items-start justify-between gap-md">
         <div className="min-w-0">
           {position && <p className="font-label text-label-sm tabular-nums text-muted-foreground">{position}</p>}
-          <h2 className="break-words font-headline text-headline-sm">{location.address || 'No address'}</h2>
+          <h2 className="font-headline text-headline-sm"><AddressLink to="/locations/$id" recordId={location.id} look="inherit" newTab>{location.address || 'No address'}</AddressLink></h2>
           <p className="font-body text-body-sm tabular-nums text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-            {[location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
+            <span className="font-mono text-mono-sm">{location.locationId}</span>
+            {[location.crossStreet ? `Near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
           </p>
         </div>
         {level && <LevelText level={level} noun="overall" className="shrink-0" />}

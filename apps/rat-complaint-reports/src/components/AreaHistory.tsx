@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AddressLink } from './AddressLink';
 import { BackLink, MAP } from './BackLink';
+import { FilterSelect } from './FilterSelect';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
@@ -23,11 +25,10 @@ import {
 import { attachAddressSearch } from '../lib/address-search';
 import { formatDay } from '../lib/dates';
 import { groupBySharedGps } from '../lib/map-clustering';
-import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTitle, repeatCountOf } from '../lib/map-pins';
+import { MAP_COLORS, PIN_SVG_PATHS, layerLabel, pestPinUrl, pinFillColor, pinPest, recordLabel, recordTarget, recordTitle, repeatCountOf } from '../lib/map-pins';
 import { getMyAccess } from '../lib/reports.functions';
 import { DELIVERY_BADGES, complaintStatusLabel, complaintStatusTone, levelTone, pestecBadge, treatedTone, type BadgeSpec } from '../lib/status';
 import { PestGlyph, PinGlyph, RecordGlyph, TreatmentVisitGlyph } from './ActivityMap';
-import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
@@ -298,7 +299,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
             </Button>
           )}
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Area history</h1>
+        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Area history</h1>
         {/* On a phone the search box and the area size buttons already say this, so only screen readers get the sentence there. */}
         <p className={`text-sm text-muted-foreground ${center && address ? 'sr-only sm:not-sr-only' : 'pt-1'}`} aria-live="polite">
           {center ? `Within ${radiusLabel} of ${place}` : 'Search for an address or tap the map to see everything recorded there.'}
@@ -341,7 +342,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
           </div>
           {area && area.rows.length > 0 && (
             <div className="space-y-2 rounded-lg border bg-card p-2.5 sm:p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground" aria-hidden="true">Show only</p>
+              <p className="font-label text-label-sm font-medium text-muted-foreground" aria-hidden="true">Show only</p>
               {/* Two even columns on a phone, so every kind shows without scrolling sideways. */}
               <div role="group" aria-label="Show only" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {shownKinds.map(kind => {
@@ -381,21 +382,14 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
           )}
           {area && !total && <Message icon={<MapPin className="h-5 w-5" />}>Nothing recorded within {radiusLabel}. Try a larger area.</Message>}
           {area && total > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b px-4 py-2">
               <p className="text-sm font-medium" aria-live="polite">
                 {rows.length === total ? plural(total, 'record') : `${rows.length.toLocaleString()} of ${plural(total, 'record')}`}
               </p>
-              <label htmlFor="area-sort" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-                <span className="shrink-0">Sort by</span>
-                <NativeSelect
-                  id="area-sort"
-                  value={sort}
-                  onChange={event => onChange({ ...view, sort: event.target.value as AreaSort })}
-                  className="min-w-0 w-auto"
-                >
-                  {(Object.keys(SORT_LABELS) as AreaSort[]).map(option => <option key={option} value={option}>{SORT_LABELS[option]}</option>)}
-                </NativeSelect>
-              </label>
+              <FilterSelect
+                id="area-sort" label="Sort by" value={sort} onChange={next => onChange({ ...view, sort: next as AreaSort })}
+                options={(Object.keys(SORT_LABELS) as AreaSort[]).map(option => ({ value: option, label: SORT_LABELS[option] }))}
+              />
             </div>
           )}
           {area && total > 0 && !rows.length && (
@@ -406,7 +400,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
           )}
           {sections.map(section => (
             <div key={section.key}>
-              <h2 className="sticky top-0 z-10 border-b bg-muted px-4 py-2 text-sm font-semibold">{section.heading}</h2>
+              <h2 className="sticky top-0 z-10 border-b bg-muted px-4 py-2 font-headline text-headline-sm">{sort === 'place' ? <SectionAddress heading={section.heading} rows={section.rows} /> : section.heading}</h2>
               <ul className="divide-y">
                 {section.rows.map((row, index) => (
                   <HistoryListRow
@@ -438,7 +432,7 @@ function AreaHistoryView({ center, feet, show, sort, onChange }: Props) {
 function Stat({ label, value, unit, notes }: { label: string; value: string; unit?: string; notes: string[] }) {
   return (
     <div className="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-0.5">
         {/* A date with its year is long, so it is set a size smaller to stay on one line. */}
         <span className={`font-semibold leading-tight tracking-tight text-foreground sm:text-2xl ${value.length > 7 ? 'text-base' : 'text-xl'}`}>{value}</span>
@@ -495,6 +489,13 @@ function treatedBadges(row: HistoryRow): BadgeSpec[] {
   return [...counts].map(([treated, count]) => ({ label: counts.size > 1 ? `${count} ${treated.toLowerCase()}` : treated, tone: treatedTone(treated) }));
 }
 
+/** Sorted by place, the heading is the address, so it opens the location. With none in these rows, it opens the first record. */
+function SectionAddress({ heading, rows }: { heading: string; rows: HistoryRow[] }) {
+  const records = rows.flatMap(row => row.entries.map(entry => entry.record));
+  const target = recordTarget(records.find(record => record.kind === 'areas' && record.locationRecordId) ?? records[0]);
+  return target ? <AddressLink to={target.to} recordId={target.id} look="inherit">{heading}</AddressLink> : <>{heading}</>;
+}
+
 function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, onSelect }: {
   row: HistoryRow;
   /** Sorted by place: the heading already names the place, and the date needs its year. */
@@ -518,6 +519,7 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
     ...(record.kind === 'requests' ? [requestBadge(record)] : []),
     ...treatedBadges(row),
   ];
+  const target = recordTarget(record);
   const day = monthDay(row.dateDay);
   const year = row.dateDay.slice(0, 4);
   const showTitle = !byPlace || row.title.trim().toLowerCase() !== heading.trim().toLowerCase();
@@ -525,13 +527,16 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
   const linkClass = 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-link underline underline-offset-2';
   return (
     <li data-row={row.key} className={`scroll-mt-12 ${active ? 'bg-secondary' : sameSpot ? 'bg-secondary/50' : ''}`}>
-      <button
-        type="button"
-        aria-expanded={hasMore ? active : undefined}
-        aria-pressed={hasMore ? undefined : active}
-        onClick={onSelect}
-        className="flex w-full cursor-pointer gap-3 px-4 py-3 text-left transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
+      {/* The row shows the record on the map. The address opens it, so the button lies under the link, not around it. */}
+      <div className="relative flex gap-3 px-4 py-3 transition hover:bg-secondary/60">
+        <button
+          type="button"
+          aria-expanded={hasMore ? active : undefined}
+          aria-pressed={hasMore ? undefined : active}
+          aria-label={`Show on map: ${[day && formatDay(row.dateDay), rowLabel(record), row.title].filter(Boolean).join(', ')}`}
+          onClick={onSelect}
+          className="absolute inset-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        />
         {/* The date has its own column, so the eye runs down it. A date printed on the row above isn't printed again. */}
         <span className="w-12 shrink-0 text-sm font-medium tabular-nums leading-5">
           {!day && <span className="text-xs text-muted-foreground">No date</span>}
@@ -545,10 +550,10 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
             {level && <Badge tone={levelTone(level)}>{level}</Badge>}
             {statuses.map(status => <Badge key={status.label} tone={status.tone}>{status.label}</Badge>)}
           </span>
-          {showTitle && <span className="block text-sm">{row.title}</span>}
+          {showTitle && <AddressLink to={target?.to ?? '/complaints/$id'} recordId={target?.id} className={target ? 'z-10' : undefined}>{row.title}</AddressLink>}
           {signs && <span className="block text-xs text-muted-foreground">{signs}</span>}
         </span>
-      </button>
+      </div>
       {active && hasMore && (
         <div className="space-y-1 pb-2 pl-[4.75rem] pr-4">
           {points > 1 && (

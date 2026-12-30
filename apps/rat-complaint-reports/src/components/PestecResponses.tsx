@@ -65,7 +65,7 @@ export function PestecResponses({
   return (
     <div className="mt-5 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
+        <h3 className="flex items-center gap-2 font-label text-label-lg font-semibold"><Truck className="h-4 w-4 text-primary" />Pestec response</h3>
         <div className="flex flex-wrap items-center gap-2">
           {!problemsOnTop && (late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
@@ -158,7 +158,7 @@ function DateTile({ label, day, late = false, tone = 'danger', pending = '' }: {
   const look = late ? LATE_TILE[tone] : { box: 'bg-background', value: 'text-muted-foreground' };
   return (
     <div className={`min-w-0 rounded-lg border px-3 py-2 ${look.box}`}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt>
       <dd className={`mt-0.5 break-words text-sm font-medium ${day ? '' : look.value}`}>{day ? formatDay(day) : late || pending || 'Not yet'}</dd>
     </div>
   );
@@ -193,7 +193,7 @@ function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: Pestec
           <ul className="divide-y rounded-lg border">
             {visit.locations.map(row => <LocationRow key={row.id} row={row} />)}
           </ul>
-          {visit.overallNotes && <p className="mt-3 whitespace-pre-wrap text-sm"><span className="text-xs font-medium text-muted-foreground">Notes: </span>{visit.overallNotes}</p>}
+          {visit.overallNotes && <div className="mt-3 text-sm"><p className="font-label text-label-sm font-medium text-muted-foreground">Notes</p><p className="whitespace-pre-wrap">{visit.overallNotes}</p></div>}
           {visit.photos.length > 0 && <Photos photos={visit.photos} />}
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <VisitReviewActions visitId={visit.id} status={visit.reviewStatus} note={visit.reviewNote} isSupervisor={isSupervisor} subject={`${visit.visitType || 'Visit'}, ${formatDay(visit.dateResponded)}`} className="w-full sm:w-auto" />
@@ -225,8 +225,8 @@ function LocationRow({ row }: { row: PestecLocationView }) {
         <p className="min-w-0 break-words text-sm font-medium">{treatmentPointLabel(row.structureType)}: {row.location}{row.structureId && <span className="text-muted-foreground"> · {row.structureId}</span>}</p>
         {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || treatmentPointLabel(row.structureType)}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted"><MapPin className="h-3.5 w-3.5" />Map</a>}
       </div>
-      <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-        {facts.map(([label, value]) => <div key={label} className="contents"><dt className="text-xs font-medium text-muted-foreground sm:pt-0.5">{label}</dt><dd className="mb-1 break-words sm:mb-0">{value}</dd></div>)}
+      <dl className="mt-2 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+        {facts.map(([label, value]) => <div key={label} className="min-w-0"><dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt><dd className="break-words">{value}</dd></div>)}
       </dl>
       {row.photos.length > 0 && <Photos photos={row.photos} />}
     </li>

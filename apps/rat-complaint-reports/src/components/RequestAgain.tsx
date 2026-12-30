@@ -28,7 +28,7 @@ export function RequestAgain({ detail }: { detail: BaitingRequestDetail }) {
       {nextRequest && <p>{nextRequest.sent ? 'Asked again on' : 'Second request, not sent to Pestec yet:'} <RequestLink {...nextRequest} /></p>}
       {(askAgain || canSettle) && (
         <>
-          <h3 className="font-semibold">{count ? `${count} location${count === 1 ? '' : 's'} not baited` : 'Not everything was baited'}</h3>
+          <h3 className="font-label text-label-lg font-semibold">{count ? `${count} location${count === 1 ? '' : 's'} not baited` : 'Not everything was baited'}</h3>
           <div className="flex flex-wrap gap-2">
             {askAgain && <AskAgainButton detail={detail} askAgain={askAgain} />}
             {canSettle && <SettleButton detail={detail} />}

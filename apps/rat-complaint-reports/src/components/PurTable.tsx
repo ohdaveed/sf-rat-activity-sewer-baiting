@@ -12,6 +12,7 @@ import { isPurDue, PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 import { canCopyForPur, pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
 import { PUR_BADGES } from '../lib/status';
+import { AddressLink } from './AddressLink';
 import { CopyButton } from './CopyButton';
 import { CopyNumber } from './CopyNumber';
 import { SendMissedAlert } from './MosquitoCorrection';
@@ -107,7 +108,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
         <p className="text-muted-foreground">{report.technicianName}</p>
       </td>
       <th scope="row" className="break-words px-sm py-md text-left font-normal">
-        <span ref={pur.place} tabIndex={-1} className="block font-label text-label-md font-semibold outline-none">{report.location}</span>
+        <span ref={pur.place} tabIndex={-1} className="block outline-none"><AddressLink to="/locations/$id" recordId={report.locationRecordId} look="table">{report.location || 'No address'}</AddressLink></span>
         <span className="block text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, report.answers.waterSource].filter(Boolean).join(' · ')}</span>
         <CopyButton className="-ml-4 min-h-tap" done="Site copied." aria-label={`Copy site: ${report.location}`} text={() => siteText(report)}>Copy site</CopyButton>
         {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} className="sm:flex-col sm:items-stretch" />}

@@ -14,6 +14,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { ExtendedFab, FabDock, FabStatus } from '@project/components/ui/extended-fab';
 import { Textarea } from '@project/components/ui/textarea';
+import { AddressLink } from './AddressLink';
 import { BackdatedPill } from './BackdatedPill';
 import { formatDay } from '../lib/dates';
 import { bulkFailed, bulkSummary, isDemoText, MAX_BULK_NOTICES, repeatMarks, type BulkOutcome, type BulkSummary, type RepeatMark } from '../lib/review-board';
@@ -251,10 +252,10 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
           </td>
         )}
         <th scope="row" className={`${cell} text-left font-normal lg:w-[36%]`}>
-          <span className="block break-words font-label text-label-md font-semibold">{item.location}</span>
+          <AddressLink to="/locations/$id" recordId={item.locationRecordId} look="table">{item.location || 'No address'}</AddressLink>
           <span className="block break-words font-body text-body-sm text-muted-foreground lg:text-label-sm">{whereText(item)}</span>
           <span className="mt-xs block break-words font-body text-body-sm tabular-nums lg:hidden">{[`Seen ${formatDay(item.dateObserved)}`, foundText(item), item.level, pesticideText(item)].filter(Boolean).join(' · ')}</span>
-          {!item.stillFailure && <span className="mt-xs block font-medium">The corrected answers no longer show a treatment failure. Mark it “Not a failure” to close it, and tell Pestec if they need to know.</span>}
+          {!item.stillFailure && <span className="mt-xs block">The corrected answers no longer show a treatment failure. Mark it “Not a failure” to close it, and tell Pestec if they need to know.</span>}
         </th>
         <td className={`${wideOnly} lg:min-w-40`}>
           {foundText(item)}
@@ -264,7 +265,7 @@ function FailureRow({ item, mark, busy: bulkBusy, tick }: { item: TreatmentFailu
         <td className={cell}>
           <span className="flex flex-wrap gap-1.5">
             <Badge tone={item.status === 'Resolved' ? 'quiet' : 'plain'} className="tabular-nums">{waiting ? 'Waiting to send' : item.status === 'Sent' ? `Report sent ${formatDay(item.sentDay)}` : item.status}</Badge>
-            {mark && <Badge tone={mark.confirmed ? 'danger' : 'caution'} className="tabular-nums">{mark.confirmed ? `Repeat, ${mark.times} times` : 'Possible repeat'}</Badge>}
+            {mark && <Badge tone={mark.confirmed ? 'danger' : 'caution'} className="tabular-nums">{mark.confirmed ? `Repeat, found ${mark.times} times` : 'Possible repeat'}</Badge>}
             {item.backdated && <BackdatedPill />}
             {item.correctedAfterSending && <Badge tone="caution">Corrected after sending</Badge>}
           </span>

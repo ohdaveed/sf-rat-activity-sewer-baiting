@@ -241,7 +241,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               <MapPinned className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="font-headline text-headline-sm text-foreground">Manual entry</h2>
+              <h2 className="font-headline text-headline-sm">Manual entry</h2>
               <p className="mt-1 font-body text-body-sm text-muted-foreground">Type a new complaint directly or search for the location using Google Maps.</p>
             </div>
           </button>
@@ -251,7 +251,7 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
               <Upload className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="font-headline text-headline-sm text-foreground">Import from PDF / camera</h2>
+              <h2 className="font-headline text-headline-sm">Import from PDF / camera</h2>
               <p className="mt-1 font-body text-body-sm text-muted-foreground">Upload complaint forms or take photos. You check that the complainant’s details are covered before anything uploads.</p>
             </div>
             <PlainTooltip label="Upload PDFs or photos">

@@ -6,6 +6,8 @@ export type TreatmentFailure = {
   activityId: string;
   /** '' until a supervisor acts on it. */
   recordId: string;
+  /** The location it is filed under. '' while it still needs one. */
+  locationRecordId: string;
   noticeNumber: string;
   status: FailureStatus;
   location: string;

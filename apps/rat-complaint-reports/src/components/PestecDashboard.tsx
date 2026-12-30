@@ -12,6 +12,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Truck } from 'lucide-react';
+import { AddressLink } from './AddressLink';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { RichTooltip } from './RichTooltip';
@@ -35,7 +36,7 @@ const PHONE_FIRST = 5;
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
 /** Below this many, a percentage hides how little it stands on, so cards show the count instead. */
 const FEW = 5;
-const share = (part: number, whole: number) => (whole && whole < FEW ? `${part} of ${whole}` : whole ? `${percent(part, whole)}%` : '—');
+const share = (part: number, whole: number) => (whole && whole < FEW ? `${part} of ${whole}` : whole ? `${percent(part, whole)}%` : 'None rated');
 const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
 
 /** Compares two shares, unless either one is too small to compare as a percentage. */
@@ -242,7 +243,7 @@ function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { ti
         <Disclosure look="plain" className="mt-3 border-t border-border pt-1" rowClassName="text-primary" label={<>Show as table<span className="sr-only">: {title}</span></>}>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} table`}>
             <table className="w-full font-body text-body-sm">
-              <thead><tr className={tableHeadClass}>{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-semibold ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
+              <thead><tr className={tableHeadClass}>{table.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap py-2 pr-3 font-medium ${index ? 'text-right' : 'text-left'}`}>{header}</th>)}</tr></thead>
               <tbody>
                 {table.rows.map(([week, ...cells]) => (
                   <tr key={week} className="border-b border-border last:border-0">
@@ -261,7 +262,7 @@ function ChartCard({ title, subtitle, table, chartKey, tooltip, children }: { ti
 
 const responseTable = (weeks: Dashboard['response']['weeks']): ChartTable => ({
   headers: ['Week sent', 'Median days', 'Answered', 'Waiting'],
-  rows: weeks.map(week => [formatDay(week.week), week.medianDays === null ? '—' : String(week.medianDays), String(week.answered), String(week.waiting)]),
+  rows: weeks.map(week => [formatDay(week.week), week.medianDays === null ? 'None yet' : String(week.medianDays), String(week.answered), String(week.waiting)]),
 });
 type BaitBy = Dashboard['baitBy'];
 const barLabel = (start: string, by: BaitBy) => (by === 'month' ? formatMonth(start) : formatDay(start));
@@ -473,28 +474,36 @@ function SortButton({ header, sort, onSort }: { header: string; sort: TableSort 
   const active = sort?.header === header;
   const Icon = !active ? ArrowUpDown : sort.direction === 'ascending' ? ArrowUp : ArrowDown;
   return (
-    <button type="button" onClick={onSort} className={`-my-3 inline-flex min-h-tap items-center gap-1 whitespace-nowrap rounded font-label text-label-sm font-semibold uppercase tracking-wide transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? 'text-foreground' : ''}`}>
+    <button type="button" onClick={onSort} className={`-my-3 inline-flex min-h-tap items-center gap-1 whitespace-nowrap rounded font-label text-label-sm font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? 'text-foreground' : ''}`}>
       {header}<Icon className={`h-3.5 w-3.5 shrink-0 ${active ? '' : 'opacity-60'}`} aria-hidden="true" />
     </button>
   );
 }
 
-const linkClass = 'inline-flex min-h-tap items-center rounded sm:min-h-0 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+type LinkedRow = { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string; locationOfSewer: string; zipCode: string };
 
-/** The request number opens the request; the complaint number, if there is one, opens the complaint. */
-function RequestLinks({ row }: { row: { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string } }) {
-  const number = row.requestNumber || 'No request number';
+/** The address opens the request, with its number under it. The complaint is another record, so it has its own link. */
+function RequestAddress({ row }: { row: LinkedRow }) {
   return (
-    <span className="block">
-      {row.requestId
-        ? <Link to="/baiting-requests/$id" params={{ id: row.requestId }} className={`${linkClass} font-mono text-mono-sm font-semibold tabular-nums text-primary`}>{number}</Link>
-        : <span className="font-mono text-mono-sm font-semibold tabular-nums">{number}</span>}
+    <div className="min-w-0">
+      <AddressLink to="/baiting-requests/$id" recordId={row.requestId} look="table">{row.locationOfSewer || (row.requestId ? 'No address' : 'Not linked to a request')}</AddressLink>
+      {row.requestId && <p className="font-body text-body-sm text-muted-foreground"><span className="font-mono text-mono-sm tabular-nums">{row.requestNumber || 'No request number'}</span>{row.zipCode && ` · ${row.zipCode}`}</p>}
       {row.complaintRecordId && row.complaintId && (
-        <span className="block sm:mt-0.5"><Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className={`${linkClass} font-mono text-mono-sm tabular-nums text-muted-foreground`}>Complaint {row.complaintId}</Link></span>
+        <Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className="inline-flex min-h-tap items-center rounded font-body text-body-sm text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0">Complaint {row.complaintId}</Link>
       )}
-    </span>
+    </div>
   );
 }
+
+/** The spreadsheet keeps the numbers in columns of their own. */
+const requestColumns = <T extends LinkedRow>(location = (row: T) => row.locationOfSewer): Column<T>[] => [
+  { header: 'Request', csv: row => row.requestNumber, csvOnly: true },
+  { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
+  { header: 'Location', className: 'min-w-[13rem]', cell: row => <RequestAddress row={row} />, csv: location },
+];
+
+/** Words for an answer nobody gave. */
+const Blank = ({ children = 'Not recorded' }: { children?: ReactNode }) => <span className="text-muted-foreground">{children}</span>;
 
 /** A badge in one of the shared tones (DESIGN.md, "Status badges"). */
 const Flag = ({ tone, children }: { tone: BadgeTone; children: ReactNode }) => <Badge tone={tone}>{children}</Badge>;
@@ -517,13 +526,11 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
     <>
     <p className="mb-3 text-sm text-muted-foreground">Requests where Pestec reported back, but some locations were not baited or still need a return visit.</p>
     <WorkList
-      rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished" searchHint="Search request, complaint, ZIP…"
+      rows={rows} rowKey={row => row.requestId} csvName="pestec-not-finished" searchHint="Search address, request, complaint…"
       empty="No unfinished requests. Nothing needs a decision."
       searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
       columns={[
-        { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
-        { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
-        { header: 'Location', cell: row => <><span className="block">{row.locationOfSewer || '—'}</span>{row.zipCode && <span className="text-xs text-muted-foreground">ZIP {row.zipCode}</span>}</>, csv: row => row.locationOfSewer },
+        ...requestColumns<UnfinishedRow>(),
         { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, sort: row => row.sentDay, className: 'whitespace-nowrap' },
         { header: 'First report', cell: row => formatDay(row.firstReportDay), csv: row => row.firstReportDay, sort: row => row.firstReportDay, className: 'whitespace-nowrap' },
         { header: 'Status', cell: status, csv: label },
@@ -531,8 +538,7 @@ function UnfinishedList({ rows }: { rows: UnfinishedRow[] }) {
       card={row => (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <RequestLinks row={row} />
-            <p className="break-words text-sm">{row.locationOfSewer || '—'}</p>
+            <RequestAddress row={row} />
             <p className="text-xs text-muted-foreground">Sent {formatDay(row.sentDay)} · first report {formatDay(row.firstReportDay)}</p>
           </div>
           {status(row)}
@@ -551,13 +557,11 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
     {rows.length > 0 && <p className="mb-1 text-sm font-semibold">{[overdue ? `${overdue} overdue` : '', notConfirmed ? `${notConfirmed} not confirmed` : ''].filter(Boolean).join(' · ') || 'None overdue'}</p>}
     <p className="mb-3 text-sm text-muted-foreground"><strong className="font-semibold text-foreground">Overdue</strong> means no report {PESTEC_RESPONSE_TARGET_DAYS} days after sending. <strong className="font-semibold text-foreground">Not confirmed</strong> means Pestec didn’t confirm receipt within {PESTEC_ACK_BUSINESS_DAYS} business days.</p>
     <WorkList
-      rows={rows} rowKey={row => row.requestId} csvName="pestec-awaiting" searchHint="Search request, complaint, ZIP…"
+      rows={rows} rowKey={row => row.requestId} csvName="pestec-awaiting" searchHint="Search address, request, complaint…"
       empty="Every request sent to Pestec has a report back."
       searchText={row => [row.requestNumber, row.complaintId, row.zipCode, row.locationOfSewer].join(' ')}
       columns={[
-        { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
-        { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
-        { header: 'Location', cell: row => <><span className="block">{row.locationOfSewer || '—'}</span>{row.zipCode && <span className="text-xs text-muted-foreground">ZIP {row.zipCode}</span>}</>, csv: row => [row.locationOfSewer, row.zipCode].filter(Boolean).join(' ') },
+        ...requestColumns<AwaitingRow>(row => [row.locationOfSewer, row.zipCode].filter(Boolean).join(' ')),
         { header: 'Sent', cell: row => formatDay(row.sentDay), csv: row => row.sentDay, sort: row => row.sentDay, className: 'whitespace-nowrap' },
         { header: 'Due', cell: row => formatDay(row.dueBy), csv: row => row.dueBy, sort: row => row.dueBy, className: 'whitespace-nowrap' },
         { header: 'Waiting', cell: row => <span className="tabular-nums">{plural(row.daysWaiting, 'day')}</span>, csv: row => row.daysWaiting, sort: row => row.daysWaiting, className: 'whitespace-nowrap text-right' },
@@ -566,8 +570,7 @@ function AwaitingList({ rows }: { rows: AwaitingRow[] }) {
       card={row => (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <RequestLinks row={row} />
-            <p className="text-sm">{row.locationOfSewer || 'No location'}{row.zipCode ? ` · ${row.zipCode}` : ''}</p>
+            <RequestAddress row={row} />
             <p className="text-xs text-muted-foreground">Sent {formatDay(row.sentDay)} · due {formatDay(row.dueBy)}</p>
             <AwaitingFlags row={row} />
           </div>
@@ -595,14 +598,13 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
     <>
     <p className="mb-3 text-sm text-muted-foreground">Pestec visit reports waiting for a supervisor to mark reviewed or flag for follow-up.</p>
     <WorkList
-      rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsUntil="xl" searchHint="Search request, complaint, technician…"
+      rows={rows} rowKey={row => row.visitId} csvName="pestec-to-review" cardsUntil="xl" searchHint="Search address, request, technician…"
       empty="All Pestec reports have been reviewed."
-      searchText={row => [row.requestNumber, row.complaintId, row.technician, row.visitType, row.reviewStatus].join(' ')}
+      searchText={row => [row.requestNumber, row.complaintId, row.locationOfSewer, row.zipCode, row.technician, row.visitType, row.reviewStatus].join(' ')}
       columns={[
-        { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
-        { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
+        ...requestColumns<ReviewRow>(),
         { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, sort: row => row.dateResponded, className: 'whitespace-nowrap' },
-        { header: 'Visit', cell: row => <><span className="block">{row.visitType || '—'}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
+        { header: 'Visit', cell: row => <><span className="block">{row.visitType || <Blank />}</span>{row.technician && <span className="text-xs text-muted-foreground">{row.technician}</span>}</>, csv: row => [row.visitType, row.technician].filter(Boolean).join(' · ') },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, sort: row => row.locations, className: 'text-right' },
         { header: 'Findings', cell: row => <FindingCounts row={row} />, csv: row => `${row.obstructed} obstructed; ${row.missingHardware} missing hardware; ${row.mosquito} mosquito` },
         { header: 'Review', cell: row => <div className="space-y-2">{row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}<ReviewNote status={row.reviewStatus} note={row.reviewNote} /><div className="flex flex-wrap gap-2">{actions(row)}</div></div>, csv: row => row.reviewStatus, className: 'w-[25rem] min-w-[25rem]' },
@@ -610,10 +612,10 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
       card={row => (
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-3">
-            <RequestLinks row={row} />
+            <RequestAddress row={row} />
             {row.reviewStatus === 'Needs follow-up' && <Flag tone={NEEDS_FOLLOW_UP_BADGE.tone}>{NEEDS_FOLLOW_UP_BADGE.label}</Flag>}
           </div>
-          <p className="text-sm">{row.visitType || 'Visit'} · responded {formatDay(row.dateResponded) || '—'} · {plural(row.locations, 'location')}</p>
+          <p className="text-sm">{row.visitType || 'Visit'} · responded {formatDay(row.dateResponded) || 'on an unknown date'} · {plural(row.locations, 'location')}</p>
           {row.technician && <p className="text-xs text-muted-foreground">{row.technician}</p>}
           <FindingCounts row={row} />
           <ReviewNote status={row.reviewStatus} note={row.reviewNote} />
@@ -626,10 +628,9 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
 }
 
 const findingColumns = (extra: Column<FindingRow>[]): Column<FindingRow>[] => [
-  { header: 'Request', cell: row => <RequestLinks row={row} />, csv: row => row.requestNumber },
-  { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
+  ...requestColumns<FindingRow>(),
   { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, sort: row => row.dateResponded, className: 'whitespace-nowrap' },
-  { header: 'Structure', cell: row => row.structure || '—', csv: row => row.structure },
+  { header: 'Structure', cell: row => row.structure || <Blank />, csv: row => row.structure },
   ...extra,
 ];
 
@@ -640,16 +641,16 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
     <>
     {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">In the last {rangeLabel}: {obstructed} obstructed · {missingHardware} missing wire or PVC, not replaced.</p>}
     <WorkList
-      rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems" searchHint="Search request, complaint, structure…"
+      rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems" searchHint="Search address, request, structure…"
       empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
-      searchText={row => [row.requestNumber, row.complaintId, row.structure, obstruction(row), hardware(row)].join(' ')}
+      searchText={row => [row.requestNumber, row.complaintId, row.locationOfSewer, row.zipCode, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
-        { header: 'Obstruction', cell: row => obstruction(row) || '—', csv: obstruction },
-        { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag> : '—'), csv: hardware },
+        { header: 'Obstruction', cell: row => obstruction(row) || <Blank>None</Blank>, csv: obstruction },
+        { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag> : <Blank>Nothing missing</Blank>), csv: hardware },
       ])}
       card={row => (
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
+          <div className="flex items-start justify-between gap-3"><RequestAddress row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
           {obstruction(row) && <p className="text-sm text-muted-foreground">Obstructed: {obstruction(row)}</p>}
           {hardware(row) && <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag>}
@@ -665,17 +666,17 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
     <>
     <p className="mb-3 text-sm text-muted-foreground">Catch basins and vaults where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
     <WorkList
-      rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search request, complaint, structure…"
+      rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search address, request, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}
-      searchText={row => [row.requestNumber, row.complaintId, row.structure, row.mosquitoesSeen, row.mosquitoLevel].join(' ')}
+      searchText={row => [row.requestNumber, row.complaintId, row.locationOfSewer, row.zipCode, row.structure, row.mosquitoesSeen, row.mosquitoLevel].join(' ')}
       columns={findingColumns([
         { header: 'Seen', cell: row => row.mosquitoesSeen, csv: row => row.mosquitoesSeen },
-        { header: 'Amount', cell: row => (row.mosquitoLevel ? <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag> : '—'), csv: row => row.mosquitoLevel },
-        { header: 'Standing water', cell: row => row.standingWater || '—', csv: row => row.standingWater },
+        { header: 'Amount', cell: row => (row.mosquitoLevel ? <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag> : <Blank />), csv: row => row.mosquitoLevel },
+        { header: 'Standing water', cell: row => row.standingWater || <Blank />, csv: row => row.standingWater },
       ])}
       card={row => (
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3"><RequestLinks row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
+          <div className="flex items-start justify-between gap-3"><RequestAddress row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
           <p className="text-sm font-medium">{row.structure || 'Location'}</p>
           <div className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</div>
           {row.standingWater && <p className="text-xs text-muted-foreground">Standing water: {row.standingWater}</p>}
@@ -687,7 +688,7 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
 }
 
 function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: string }) {
-  const amount = (value: number | null, unit: string) => (value === null ? '—' : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`);
+  const amount = (value: number | null, unit: string) => (value === null ? 'Not recorded' : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ''}`);
   return (
     <>
     <p className="mb-3 text-sm text-muted-foreground">Total rodenticide placed and eaten by product in the last {rangeLabel}.</p>

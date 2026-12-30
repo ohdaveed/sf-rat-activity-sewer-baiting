@@ -11,7 +11,7 @@ import {
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
-import { PAGE_SIZE, readAllPages } from './sql-pages';
+import { ACTIVITY_LOCATION_SQL, PAGE_SIZE, readAllPages } from './sql-pages';
 import { waitsForReview } from './activity-groups';
 import { streetSpotAt } from './source-request';
 
@@ -117,6 +117,16 @@ async function holdersOf(locationId: string) {
     params: [cleanLocationId(locationId)],
   });
   return rows.map(row => text(row.id));
+}
+
+/** The location each activity is filed under, by activity id. Activity that still needs one is left out. */
+export async function activityLocations(activityIds: readonly string[]): Promise<Map<string, string>> {
+  if (!activityIds.length) return new Map();
+  const { rows } = await zite.sql({
+    query: `SELECT a.id::text AS id, ${ACTIVITY_LOCATION_SQL} AS "locationRecordId" FROM "ActivityAreas" a WHERE a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid))`,
+    params: [JSON.stringify(activityIds)],
+  });
+  return new Map(rows.filter(row => row.locationRecordId).map(row => [text(row.id), text(row.locationRecordId)]));
 }
 
 export type NewLocation = {

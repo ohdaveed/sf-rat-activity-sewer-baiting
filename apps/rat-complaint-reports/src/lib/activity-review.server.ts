@@ -31,8 +31,6 @@ export type ReviewBoard = {
   needsLocation: ReviewSpot[];
   /** Requests still to send. */
   saved: Array<{ id: string; requestNumber: string; address: string }>;
-  /** Logged activity sent to Pestec in the past 30 days. `demo` is how much of it is named DEMO or TEST. */
-  sentLately: { total: number; demo: number };
 };
 
 const requestRef = (request: SewerBaitingRequestsRecordType | undefined): RequestRef | null => (request
@@ -59,16 +57,11 @@ export async function loadReviewBoard(): Promise<ReviewBoard> {
   const waiting = await loadReviewSpots();
   const unsent = waiting.filter(waitsForReview);
   const ids = [...new Set(unsent.map(spot => spot.locationRecordId).filter(Boolean))];
-  const [spots, records, requests, notSent, sent] = await Promise.all([
+  const [spots, records, requests, notSent] = await Promise.all([
     loadReviewSpots({ locationIds: ids }),
     ids.length ? zite.locations.findAll({ filters: { id: { in: ids } }, limit: 2000 }) : { records: [] },
     requestsAt(ids),
     zite.sewerBaitingRequests.findAll({ filters: { status: 'Not sent' }, fields: ['requestNumber', 'locationOfSewer', 'status', 'pestecStatus'], limit: 2000 }),
-    zite.sql({ query: `SELECT COUNT(DISTINCT a.id) AS total, COUNT(DISTINCT a.id) FILTER (WHERE COALESCE(a.location, '') ~* '^\\s*(demo|test)\\y') AS demo
-      FROM "SewerBaitingRequests" r
-      JOIN "ActivityAreasSewerBaitingRequests" ar ON ar."sewerBaitingRequestsId" = r.id
-      JOIN "ActivityAreas" a ON a.id = ar."activityAreasId"
-      WHERE r."sentToPestecAt" >= now() - interval '30 days'`, params: [] }),
   ]);
   const latest = (item: ReviewLocation) => item.newSpots.reduce((time, spot) => (spot.loggedAt > time ? spot.loggedAt : time), '');
   return {
@@ -77,7 +70,6 @@ export async function loadReviewBoard(): Promise<ReviewBoard> {
       .sort((a, b) => latest(b).localeCompare(latest(a))),
     needsLocation: unsent.filter(spot => !spot.locationRecordId),
     saved: notSent.records.filter(waitsToSend).map(request => ({ id: request.id, requestNumber: request.requestNumber ?? '', address: request.locationOfSewer ?? '' })),
-    sentLately: { total: Number(sent.rows[0]?.total ?? 0), demo: Number(sent.rows[0]?.demo ?? 0) },
   };
 }
 

@@ -12,6 +12,7 @@ import { downloadCsv } from '../lib/download-csv';
 import { REPEAT_COLUMNS, type RepeatBasin } from '../lib/repeat-basins';
 import { isDemoText } from '../lib/review-board';
 import { listRepeatBasins } from '../lib/treatment-failures.functions';
+import { AddressLink } from './AddressLink';
 import { RichTooltip } from './RichTooltip';
 
 /** Catch basins that keep having larvae or pupae. */
@@ -70,18 +71,18 @@ function BasinRow({ basin }: { basin: RepeatBasin }) {
     <>
       <tr className="grid grid-cols-1 gap-y-1.5 p-md lg:table-row">
         <th scope="row" className={`${cell} text-left font-normal`}>
-          <span className="block break-words font-label text-label-md font-semibold">{latest.location}</span>
+          <AddressLink to="/locations/$id" recordId={latest.locationRecordId} look="table">{latest.location || 'No address'}</AddressLink>
           <span className="block break-words font-body text-body-sm text-muted-foreground lg:text-label-sm">{[basin.place, latest.crossStreet && `Near ${latest.crossStreet}`, latest.zipCode].filter(Boolean).join(' · ')}</span>
           <span className="mt-xs block break-words font-body text-body-sm tabular-nums lg:hidden">{[`Last found ${formatDay(latest.dateObserved)}`, foundText(latest.lifeStages), told].join(' · ')}</span>
           {!basin.confirmed && <span className="mt-xs block font-body text-body-sm">A corner or map pin is missing, or the corner isn’t clear, so check whether these are the same catch basin.</span>}
         </th>
         <td className={cell}>
           <span className="inline-flex items-center gap-1.5">
-            <Badge tone={basin.confirmed ? 'danger' : 'caution'} className="tabular-nums">{basin.confirmed ? `${basin.times} times` : `Possible repeat, ${basin.times} times`}</Badge>
+            <Badge tone={basin.confirmed ? 'danger' : 'caution'} className="tabular-nums">{basin.confirmed ? `Found ${basin.times} times` : `Possible repeat, found ${basin.times} times`}</Badge>
             <RichTooltip title="Confirmed vs possible" description="Confirmed means 2+ days in 12 months at the same pinned corner. Possible means a corner or pin is missing, so verify manually." label="About repeat catch basins" />
           </span>
         </td>
-        <td className={`${wideOnly} whitespace-nowrap tabular-nums`}>{formatDay(latest.dateObserved) || '-'}</td>
+        <td className={`${wideOnly} whitespace-nowrap tabular-nums`}>{formatDay(latest.dateObserved) || 'No date'}</td>
         <td className={wideOnly}>{foundText(latest.lifeStages)}</td>
         <td className={`${wideOnly} whitespace-nowrap tabular-nums`}>{told}</td>
         <td className={`${cell} lg:w-px lg:whitespace-nowrap`}>

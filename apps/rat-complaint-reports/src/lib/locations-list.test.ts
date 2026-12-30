@@ -47,8 +47,11 @@ describe('rowSummary', () => {
   it('counts complaints, visits and baiting requests, in that order', () => {
     assert.equal(rowSummary({ complaints: 1, inspections: 2, requests: 1 }, 'Dec 23, 2026'), '1 complaint · 2 visits · 1 request · last visited Dec 23, 2026');
   });
-  it('shows zero counts and drops the visit date when nobody has visited', () => {
-    assert.equal(rowSummary({ complaints: 0, inspections: 0, requests: 0 }), '0 complaints · 0 visits · 0 requests');
+  it('leaves out what has not happened', () => {
+    assert.equal(rowSummary({ complaints: 0, inspections: 1, requests: 0 }, 'Dec 23, 2026'), '1 visit · last visited Dec 23, 2026');
+  });
+  it('says so when nothing has happened', () => {
+    assert.equal(rowSummary({ complaints: 0, inspections: 0, requests: 0 }), 'No complaints, visits or requests yet');
   });
 });
 

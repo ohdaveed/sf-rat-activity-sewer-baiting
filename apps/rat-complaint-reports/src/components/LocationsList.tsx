@@ -10,7 +10,6 @@ import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
-import { Label } from '@project/components/ui/label';
 import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
 import { duplicateLocationIds, type LocationListItem } from '../lib/locations';
@@ -18,6 +17,7 @@ import { listLocations } from '../lib/locations.functions';
 import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, KIND_FILTERS, TYPE_OF_FILTER, type KindFilter, type LocationFilters } from '../lib/locations-list';
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
+import { AddressLink } from './AddressLink';
 import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 
 const PAGE = 100;
@@ -77,9 +77,8 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           </ul>
         </Banner>
       )}
-      <Label htmlFor="location-search" className="mb-1.5 block font-label text-label-md font-semibold">Search</Label>
       <SearchBar
-        id="location-search"
+        aria-label="Search locations"
         containerClassName="max-w-[720px]"
         maxLength={100}
         placeholder="Location ID, address or block/lot"
@@ -136,15 +135,14 @@ function LocationRow({ location }: { location: LocationListItem }) {
   const { appId, legacyId } = locationIds(location);
   const demo = demoWord(location);
   return (
-    <li>
-      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-[56px] items-center xl:h-full gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        <span className="min-w-0 flex-1">
+    <li className="relative flex min-h-[56px] items-center gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60">
+        <div className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            <span className="min-w-0 break-words font-label text-label-md font-semibold">{location.address || 'No address'}</span>
+            <AddressLink to="/locations/$id" recordId={location.id} wholeRow className="min-w-0">{location.address || 'No address'}</AddressLink>
             {demo && <Badge tone="test">{demo}</Badge>}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-xs text-muted-foreground">
-            {appId && <span className="font-mono text-mono-sm font-medium tabular-nums text-foreground">{appId}</span>}
+            {appId && <span className="font-mono text-mono-sm font-medium tabular-nums">{appId}</span>}
             {appId && legacyId && <span aria-hidden="true">·</span>}
             {legacyId && <span className="font-mono text-mono-sm tabular-nums">Legacy ID {legacyId}</span>}
             {!appId && !legacyId && <span>No ID</span>}
@@ -155,10 +153,9 @@ function LocationRow({ location }: { location: LocationListItem }) {
             {location.unsent > 0 && <span className={cn(toReviewClass, 'font-label text-label-md tabular-nums sm:hidden')}>{location.unsent} to review</span>}
           </span>
           <span className="mt-0.5 block font-label text-label-sm tabular-nums text-muted-foreground">{rowSummary(location, location.lastInspected ? formatDay(location.lastInspected) : '')}</span>
-        </span>
+        </div>
         {location.unsent > 0 && <span className={cn(toReviewClass, 'hidden shrink-0 font-label text-label-md tabular-nums sm:inline')}>{location.unsent} to review</span>}
         <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </Link>
     </li>
   );
 }

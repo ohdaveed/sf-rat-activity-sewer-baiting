@@ -23,7 +23,7 @@ export type ActivityTableRow = ActivityRow & {
   treat?: string;
 };
 
-const treatText = (point = '') => (point === 'None' ? 'Nothing' : treatmentPointLabel(point) || '-');
+const treatText = (point = '') => (point === 'None' ? 'Nothing' : treatmentPointLabel(point) || 'Not chosen');
 
 /** Lets a supervisor change what Pestec treats at a pin that hasn't been sent. */
 export function TreatmentPointSelect({ label, value, onChange }: { label: string; value: string; onChange: (point: TreatmentPoint) => void }) {
@@ -72,11 +72,11 @@ export function ActivityTable({ label, rows, include, treat, edits }: {
           {rows.map(row => (
             <tr key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 md:table-row md:align-top">
               {include && <td className="empty:hidden md:table-cell md:px-3 md:py-1 md:empty:table-cell">{include(row)}</td>}
-              <td className={`whitespace-nowrap ${cell}`}><span className="font-medium md:block md:font-normal">{formatDay(row.date) || '-'}</span><span className="ml-3 md:ml-0 md:block md:text-xs md:text-muted-foreground">{row.time}</span></td>
+              <td className={`whitespace-nowrap ${cell}`}><span className="font-medium md:block md:font-normal">{formatDay(row.date) || 'No date'}</span><span className="ml-3 md:ml-0 md:block md:text-xs md:text-muted-foreground">{row.time}</span></td>
               <td className={`order-1 min-w-0 basis-full ${cell}`}>
                 {edits ? edits(row, activityLine(row)) : activityLine(row)}
               </td>
-              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge tone={levelTone(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">{row.pestDetails?.length ? '-' : 'Not recorded'}</span>}</td>
+              <td className={`ml-auto ${cell}`}>{row.severity ? <Badge tone={levelTone(row.severity)}>{row.severity}</Badge> : <span className="text-muted-foreground">{row.pestDetails?.length ? 'No level' : 'Not recorded'}</span>}</td>
               <td className="order-1 flex basis-full items-center gap-2 md:table-cell md:px-3 md:py-1.5"><PhoneLabel>Treat</PhoneLabel>{treat?.(row) ?? <span className="inline-block py-1 font-medium md:font-normal">{treatText(row.treat)}</span>}</td>
               <td className={`order-2 min-w-0 basis-full ${cell}`}>
                 {row.exactSpot && <span className="block font-medium">{row.exactSpot}</span>}

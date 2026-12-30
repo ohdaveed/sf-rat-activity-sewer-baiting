@@ -163,6 +163,18 @@ export function recordTitle(record: MapRecord): string {
   return record.location || (record.crossStreet ? `Near ${record.crossStreet}` : layerLabel(record.kind));
 }
 
+/** What a record's address opens: the location it is filed under, or else the record it belongs to. */
+export function recordTarget(record: MapRecord): { to: '/locations/$id' | '/complaints/$id' | '/baiting-requests/$id'; id: string } | null {
+  if (record.kind === 'complaints') return { to: '/complaints/$id', id: record.id };
+  if (record.kind === 'requests') return { to: '/baiting-requests/$id', id: record.id };
+  if (record.kind === 'areas') {
+    if (record.locationRecordId) return { to: '/locations/$id', id: record.locationRecordId };
+    return record.complaintRecordId ? { to: '/complaints/$id', id: record.complaintRecordId } : null;
+  }
+  if (record.requestId) return { to: '/baiting-requests/$id', id: record.requestId };
+  return record.complaintRecordId ? { to: '/complaints/$id', id: record.complaintRecordId } : null;
+}
+
 export function googleMapsUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
 }

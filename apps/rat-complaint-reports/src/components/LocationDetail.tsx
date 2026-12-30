@@ -23,6 +23,7 @@ import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { directionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { complaintStatusLabel, complaintStatusTone, levelTone, pestecStatusLabel, pestecTone, requestStatusTone, someBaited } from '../lib/status';
+import { AddressLink } from './AddressLink';
 import { BackLink, LOCATIONS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
@@ -74,7 +75,7 @@ export function LocationDetail({ id }: { id: string }) {
                 {data.archived && <span>{ids.appId || ids.legacyId ? '· ' : ''}Archived</span>}
               </p>
               <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{location.address || 'No address'}</h1>
-              <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">{[location.type, location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">{[location.type, location.crossStreet ? `Near ${location.crossStreet}` : '', location.zipCode, location.blockLot ? `block/lot ${location.blockLot}` : ''].filter(Boolean).join(' · ')}</p>
             </div>
             {pinned && (
               <PinMap className="mt-md md:col-start-1 md:row-span-2 md:row-start-1 md:mt-0 md:h-64" latitude={location.latitude!} longitude={location.longitude!} label={`Map of the area around ${location.address || 'this location'}`} />
@@ -116,7 +117,7 @@ export function LocationDetail({ id }: { id: string }) {
             <Section title="Nearby addresses">
               {data.linked.length || data.otherNearbyAddresses ? (
                 <ul className="divide-y rounded-lg border bg-surface">
-                  {data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}
+                  {data.linked.map(item => <LocationLink key={item.id} location={item} />)}
                   {data.otherNearbyAddresses.split('\n').filter(line => line.trim()).map(line => <li key={line} className="px-lg py-md font-body text-body-sm">{line}</li>)}
                 </ul>
               ) : <Empty>No addresses linked. Use Edit location to add them.</Empty>}
@@ -124,7 +125,7 @@ export function LocationDetail({ id }: { id: string }) {
           )}
           {location.kind === 'Property' && data.linked.length > 0 && (
             <Section title="Street locations nearby">
-              <ul className="divide-y rounded-lg border bg-surface">{data.linked.map(item => <li key={item.id}><LocationLink location={item} /></li>)}</ul>
+              <ul className="divide-y rounded-lg border bg-surface">{data.linked.map(item => <LocationLink key={item.id} location={item} />)}</ul>
             </Section>
           )}
 
@@ -184,7 +185,7 @@ export function LocationDetail({ id }: { id: string }) {
                       <p className="tabular-nums text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
                       {request.visits.map(visit => (
                         <div key={visit.id} className="mt-sm rounded bg-muted/50 p-md">
-                          <p className="font-medium tabular-nums">Treatment visit {formatDay(visit.dateResponded)}</p>
+                          <p className="font-label text-label-md font-semibold tabular-nums">Treatment visit {formatDay(visit.dateResponded)}</p>
                           <ul className="mt-1 text-muted-foreground">
                             {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
                           </ul>
@@ -210,7 +211,12 @@ function Section({ title, hint, children }: { title: React.ReactNode; hint?: str
 const Empty = ({ children }: { children: React.ReactNode }) => <EmptyState align="start">{children}</EmptyState>;
 
 function LocationLink({ location }: { location: LocationSummary }) {
-  return <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-tap flex-wrap items-center gap-x-sm px-lg py-sm font-body text-body-sm hover:bg-muted/60"><span className="font-medium text-link underline underline-offset-2">{location.address || location.locationId}</span><span className="font-mono text-mono-sm tabular-nums text-muted-foreground">{location.locationId}</span></Link>;
+  return (
+    <li className="relative px-lg py-sm font-body text-body-sm hover:bg-muted/60">
+      <AddressLink to="/locations/$id" recordId={location.id} wholeRow>{location.address || 'No address'}</AddressLink>
+      <span className="block font-mono text-mono-sm tabular-nums text-muted-foreground">{location.locationId}</span>
+    </li>
+  );
 }
 
 function Complaints({ items, empty }: { items: Details['complaints']; empty: string }) {
@@ -218,11 +224,12 @@ function Complaints({ items, empty }: { items: Details['complaints']; empty: str
   return (
     <ul className="divide-y rounded-lg border bg-surface">
       {items.map(item => (
-        <li key={item.id}>
-          <Link to="/complaints/$id" params={{ id: item.id }} className="flex min-h-[56px] items-center justify-between gap-md px-lg py-sm font-body text-body-sm hover:bg-muted/60">
-            <span className="min-w-0"><span className="block font-mono text-mono-sm font-medium tabular-nums text-link underline underline-offset-2">{item.complaintId}</span><span className="block break-words tabular-nums text-muted-foreground">{[item.address, item.unitNumber && `unit ${item.unitNumber}`, formatDay(item.dateReceived)].filter(Boolean).join(' · ')}</span></span>
+        <li key={item.id} className="relative flex min-h-[56px] items-center justify-between gap-md px-lg py-sm font-body text-body-sm hover:bg-muted/60">
+            <div className="min-w-0">
+              <AddressLink to="/complaints/$id" recordId={item.id} wholeRow>{[item.address || 'No address', item.unitNumber && `unit ${item.unitNumber}`].filter(Boolean).join(', ')}</AddressLink>
+              <span className="block break-words tabular-nums text-muted-foreground"><span className="font-mono text-mono-sm">{item.complaintId}</span>{item.dateReceived && ` · Received ${formatDay(item.dateReceived)}`}</span>
+            </div>
             <Badge tone={complaintStatusTone(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>
-          </Link>
         </li>
       ))}
     </ul>

@@ -7,6 +7,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
 import { Checkbox } from '@project/components/ui/checkbox';
+import { AddressLink } from './AddressLink';
 import type { BaitingRequestDetail } from '../lib/baiting.types';
 import { formatDay } from '../lib/dates';
 import { canCoverTogether, type SupportRef } from '../lib/source-request';
@@ -47,7 +48,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
 
   const describe = (item: Supporting) => (
     <span className="min-w-0 flex-1 font-body text-body-sm">
-      <span className="block break-words text-base font-medium">{item.address || 'No address'}</span>
+      <AddressLink to="/locations/$id" recordId={item.locationRecordId}>{item.address || 'No address'}</AddressLink>
       <span className="block text-muted-foreground">{[item.activity, formatDay(item.date)].filter(Boolean).join(' · ')}</span>
       {item.coveredBy && <span className="mt-0.5 block">Covered by {item.coveredBy.id === detail.id ? 'this request' : <RequestLink request={item.coveredBy} />}</span>}
     </span>
@@ -59,7 +60,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
   return (
     <Card asChild className="p-4 sm:p-6">
     <section aria-labelledby="supporting-activity">
-      <h2 id="supporting-activity" className="text-lg font-semibold">Supporting activity ({detail.supporting.length})</h2>
+      <h2 id="supporting-activity" className="font-headline text-headline-sm">Supporting activity ({detail.supporting.length})</h2>
       <p className="mt-1 text-sm text-muted-foreground">{detail.supportSummary}. Pestec sees only this line, not the list.</p>
       {detail.canCover && waiting.length > 0 && (
         treated
@@ -88,7 +89,7 @@ export function RequestSupport({ detail }: { detail: BaitingRequestDetail }) {
       )}
       {burrows.length > 0 && (
         <div className="mt-5">
-          <h3 className="text-sm font-semibold">Tree well burrows</h3>
+          <h3 className="font-label text-label-lg font-semibold">Tree well burrows</h3>
           <p className="mb-2 text-xs text-muted-foreground">Baiting a sewer doesn’t treat a burrow. Mark one as covered only if Pestec is treating it too.</p>
           <ul className="divide-y rounded-lg border">
             {burrows.map(item => (

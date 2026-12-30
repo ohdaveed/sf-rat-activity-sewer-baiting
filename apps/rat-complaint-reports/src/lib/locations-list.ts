@@ -37,12 +37,12 @@ export function demoWord(location: Pick<LocationListItem, 'address'>): 'Demo' | 
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** What has happened at a location, in the order the page's first line promises: complaints, visits, baiting requests. */
+/** What has happened at a location: complaints, visits, baiting requests. A count of zero says nothing, so it is left out. */
 export function rowSummary(location: Pick<LocationListItem, 'complaints' | 'inspections' | 'requests'>, lastVisited = ''): string {
   return [
-    plural(location.complaints, 'complaint'), plural(location.inspections, 'visit'), plural(location.requests, 'request'),
+    location.complaints && plural(location.complaints, 'complaint'), location.inspections && plural(location.inspections, 'visit'), location.requests && plural(location.requests, 'request'),
     lastVisited && `last visited ${lastVisited}`,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' · ') || 'No complaints, visits or requests yet';
 }
 
 const searchText = (location: LocationListItem) => [location.locationId, location.legacyId, location.address, location.crossStreet, location.zipCode, location.blockLot].join(' ').toLowerCase();

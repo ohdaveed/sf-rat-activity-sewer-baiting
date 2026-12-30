@@ -28,10 +28,11 @@ import { Card } from '@project/components/ui/card';
 import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { FieldError } from '@project/components/ui/text-field';
-import { NativeSelect } from '@project/components/ui/native-select';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { treatmentPointLabel } from '../lib/locations';
 import { formatDay } from '../lib/dates';
+import { AddressLink, addressLinkClass } from './AddressLink';
+import { FilterSelect } from './FilterSelect';
 import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import { RequestLink } from './RequestSupport';
@@ -54,6 +55,7 @@ import {
   googleMapsUrl,
   layerLabel,
   pinFillColor,
+  recordTarget,
   recordTitle,
 } from '../lib/map-pins';
 import type { FailureStatus } from '../lib/treatment-failures';
@@ -495,7 +497,7 @@ export function ActivityMapView({
           zoom: SF_DEFAULT_ZOOM,
           mapTypeControl: false,
           streetViewControl: false,
-          // Google's full screen shows only the map itself. The details of a tapped pin and the Fit pins and Near me
+          // Google's full screen shows only the map itself. The details of a tapped pin and the Show all pins and Near me
           // buttons sit beside it, so they would be hidden and a tap on a pin would seem to do nothing.
           fullscreenControl: false,
           clickableIcons: false,
@@ -856,7 +858,7 @@ export function ActivityMapView({
           </div>
         )}
         {!areaMode && <div className="flex flex-wrap items-center gap-sm">
-          <span className="mr-1 font-label text-label-sm font-semibold uppercase tracking-wide text-muted-foreground">Layers</span>
+          <span className="-mb-1 w-full font-label text-label-sm font-medium text-muted-foreground">Layers</span>
           {MAP_LAYERS.map(layer => {
             const active = filters.layers.includes(layer);
             const count = filtered.layerCounts[layer].mapped;
@@ -904,7 +906,7 @@ export function ActivityMapView({
             label="Pest"
             value={filters.pest}
             onChange={next => onFiltersChange({ ...filters, pest: next, level: levelForPest(next, level) })}
-            emptyLabel="All pests"
+            all="All pests"
             options={MAP_PESTS.map(item => ({ value: item, label: item }))}
           />
           <FilterSelect
@@ -912,7 +914,7 @@ export function ActivityMapView({
             label="Activity level"
             value={filters.level}
             onChange={next => onFiltersChange({ ...filters, level: next })}
-            emptyLabel={pest === 'Cockroaches' ? 'No levels for cockroaches' : 'All levels'}
+            all={pest === 'Cockroaches' ? 'No levels for cockroaches' : 'All levels'}
             disabled={pest === 'Cockroaches'}
             options={MAP_LEVELS.map(item => ({ value: item, label: item }))}
           />
@@ -921,7 +923,7 @@ export function ActivityMapView({
             label="Technician"
             value={filters.tech}
             onChange={tech => onFiltersChange({ ...filters, tech })}
-            emptyLabel="All technicians"
+            all="All technicians"
             options={data.staff.map(member => ({ value: member.id, label: member.name }))}
           />
         </div>
@@ -959,7 +961,7 @@ export function ActivityMapView({
                 className={MAP_BUTTON}
               >
                 <LocateFixed className="h-4 w-4 text-primary" aria-hidden="true" />
-                {!areaMode && stacks.length ? 'Fit pins' : 'Reset SF view'}
+                {!areaMode && stacks.length ? 'Show all pins' : 'Show all of SF'}
               </button>
               {!wide && (
                 <button type="button" onClick={() => findMe(true)} disabled={nearMe.state === 'finding'} className={`${MAP_BUTTON} disabled:cursor-default disabled:opacity-70`}>
@@ -1163,43 +1165,6 @@ export function KpiCard({
   );
 }
 
-function FilterSelect({
-  id,
-  label,
-  value,
-  onChange,
-  emptyLabel,
-  options,
-  disabled = false,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-  emptyLabel: string;
-  options: Array<{ value: string; label: string }>;
-  disabled?: boolean;
-}) {
-  return (
-    <label htmlFor={id} className="block md:flex md:items-center md:gap-sm">
-      <span className="mb-1 block shrink-0 font-label text-label-sm font-medium text-muted-foreground md:mb-0">{label}</span>
-      <NativeSelect
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={event => onChange(event.target.value)}
-      >
-        <option value="">{emptyLabel}</option>
-        {options.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
-    </label>
-  );
-}
-
 export function PinGlyph({ layer, fill, muted = false }: { layer: MapLayer; fill: string; muted?: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
@@ -1286,12 +1251,12 @@ function SelectionSheet({
               All {stack.items.length} records here
             </button>
           )}
-          <h2 ref={headingRef} tabIndex={-1} className="truncate font-headline text-headline-sm text-foreground focus:outline-none">
-            {focused ? recordTitle(focused) : `${stack.items.length} records at this location`}
+          <h2 ref={headingRef} tabIndex={-1} className="focus:outline-none font-headline text-headline-sm">
+            {focused ? <RecordAddress record={focused} look="inherit" /> : `${stack.items.length} records at this location`}
           </h2>
           {!focused && (
             <p className="mt-0.5 font-label text-label-sm text-muted-foreground">
-              Select a record to view details or open its complaint.
+              Choose an address to see its details.
             </p>
           )}
         </div>
@@ -1347,7 +1312,7 @@ function SelectionSheet({
                           <Badge tone="caution">Mosquitoes</Badge>
                         )}
                       </div>
-                      <p className="truncate text-sm text-foreground">{recordTitle(item)}</p>
+                      <p className={addressLinkClass()}>{recordTitle(item)}</p>
                       <p className="text-xs text-muted-foreground">
                         {[formatDay(item.dateDay), item.technicianName].filter(Boolean).join(' · ') || 'No date recorded'}
                       </p>
@@ -1392,6 +1357,12 @@ function SelectionSheet({
   );
 }
 
+/** The address of a record on the map. It opens what the record belongs to. */
+function RecordAddress({ record, look }: { record: MapRecord; look?: 'row' | 'inherit' }) {
+  const target = recordTarget(record);
+  return <AddressLink to={target?.to ?? '/complaints/$id'} recordId={target?.id} look={look}>{recordTitle(record)}</AddressLink>;
+}
+
 type MapArea = Extract<MapRecord, { kind: 'areas' }>;
 
 /** Larvae or pupae in a catch basin mean Pestec's treatment failed, so Pestec gets a notice instead of a baiting request. */
@@ -1419,7 +1390,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
     ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && area.treatmentPoint !== 'None' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
     : 0;
   const complaintLinkId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
-  const subLocation = [record.crossStreet ? `Cross: ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
+  const subLocation = [record.crossStreet ? `Near ${record.crossStreet}` : '', record.zipCode].filter(Boolean).join(' · ');
 
   return (
     <div className="space-y-3 text-sm">
@@ -1483,64 +1454,61 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
         <p className="text-xs text-muted-foreground">Backed by {record.supportingIds.length} {record.supportingIds.length === 1 ? 'activity' : 'activities'} nearby. Those shown on the map are outlined.</p>
       )}
 
-      {record.kind === 'areas' && record.locationRecordId && (
-        <Link to="/locations/$id" params={{ id: record.locationRecordId }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-medium tabular-nums text-link underline underline-offset-2">Location {record.locationId}</Link>
-      )}
-
       {record.kind === 'areas' && record.pestDetails.map(line => <p key={line} className="font-body text-body-sm">{line}</p>)}
 
       <dl className="grid grid-cols-2 gap-x-md gap-y-sm rounded border bg-muted/35 p-md font-label text-label-sm">
         {record.kind === 'complaints' && (
           <>
-            <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
-            <MetaRow label="311 Case #" value={record.caseNumber311 || '-'} mono />
-            <MetaRow label="Received" value={formatDay(record.dateDay) || '-'} />
+            <MetaRow label="Complaint ID" value={record.complaintId} mono />
+            <MetaRow label="311 Case #" value={record.caseNumber311} mono />
+            <MetaRow label="Received" value={formatDay(record.dateDay)} />
             <MetaRow label="Inspector" value={record.technicianName || 'Unassigned'} />
           </>
         )}
         {record.kind === 'areas' && (
           <>
+            <MetaRow label="Location ID" value={record.locationRecordId ? record.locationId : ''} mono />
             <MetaRow label="Baiting request" value={areaStateLabel(record)} />
-            <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
-            <MetaRow label="Added by" value={record.technicianName || '-'} />
-            <MetaRow label="Complaint ID" value={record.complaintId || '-'} mono />
-            <MetaRow label="Location type" value={record.locationType || '-'} />
+            <MetaRow label="Observed" value={formatDay(record.dateDay)} />
+            <MetaRow label="Added by" value={record.technicianName} />
+            <MetaRow label="Complaint ID" value={record.complaintId} mono />
+            <MetaRow label="Location type" value={record.locationType} />
             {record.failureStatus && <MetaRow label="Treatment failure notice" value={FAILURE_LABELS[record.failureStatus]} />}
             {record.pests.length > 0 && <MetaRow label="Seen" value={record.pests.join(', ')} />}
           </>
         )}
         {record.kind === 'requests' && (
           <>
-            <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
-            <MetaRow label="Observed" value={formatDay(record.dateDay) || '-'} />
-            <MetaRow label="Requested by" value={record.technicianName || '-'} />
-            <MetaRow label="Pestec status" value={requestPestecLabel(record) || '-'} />
+            <MetaRow label="Request #" value={record.requestNumber} mono />
+            <MetaRow label="Observed" value={formatDay(record.dateDay)} />
+            <MetaRow label="Requested by" value={record.technicianName} />
+            <MetaRow label="Pestec status" value={requestPestecLabel(record)} />
           </>
         )}
         {record.kind === 'pestec' && (
           <>
-            <MetaRow label="Request #" value={record.requestNumber || '-'} mono />
-            <MetaRow label="Date baited" value={formatDay(record.dateDay) || '-'} />
-            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), record.structureId].filter(Boolean).join(' ') || '-'} />
-            <MetaRow label="Visit type" value={record.visitType || '-'} />
-            <MetaRow label="Bait product" value={record.baitProduct || '-'} />
-            <MetaRow label="Bait eaten" value={record.baitEaten || '-'} />
-            <MetaRow label="Pestec technician" value={record.pestecTechnician || '-'} />
-            <MetaRow label="Standing water" value={record.standingWater || '-'} />
+            <MetaRow label="Request #" value={record.requestNumber} mono />
+            <MetaRow label="Date baited" value={formatDay(record.dateDay)} />
+            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), record.structureId].filter(Boolean).join(' ')} />
+            <MetaRow label="Visit type" value={record.visitType} />
+            <MetaRow label="Bait product" value={record.baitProduct} />
+            <MetaRow label="Bait eaten" value={record.baitEaten} />
+            <MetaRow label="Pestec technician" value={record.pestecTechnician} />
+            <MetaRow label="Standing water" value={record.standingWater} />
           </>
         )}
       </dl>
 
       {(record.kind === 'areas' || record.kind === 'requests') && record.signsObserved.length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Signs observed</p>
+          <p className="mb-1 font-label text-label-sm font-medium text-muted-foreground">Signs observed</p>
           <p className="text-sm text-foreground">{record.signsObserved.join(', ')}</p>
         </div>
       )}
 
       {record.kind === 'pestec' && record.obstructed && record.obstructionTypes.length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Obstructions reported</p>
+          <p className="mb-1 font-label text-label-sm font-medium text-muted-foreground">Obstructions reported</p>
           <p className="text-sm text-foreground">{record.obstructionTypes.join(', ')}</p>
         </div>
       )}
@@ -1612,11 +1580,13 @@ function RequestDeliveryBadge({ status, testOnly }: { status: string; testOnly: 
   return <Badge tone={delivery.tone}>{delivery.label}</Badge>;
 }
 
+/** One answer, with its label above it. A question nobody answered isn't shown. */
 function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  if (!value) return null;
   return (
     <div className="min-w-0">
-      <dt className="font-label text-[11px] text-muted-foreground">{label}</dt>
-      <dd className={`truncate font-medium tabular-nums text-foreground ${mono ? 'font-mono text-mono-sm' : ''}`}>{value}</dd>
+      <dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt>
+      <dd className={`break-words font-medium tabular-nums text-foreground ${mono ? 'font-mono text-mono-sm' : ''}`}>{value}</dd>
     </div>
   );
 }

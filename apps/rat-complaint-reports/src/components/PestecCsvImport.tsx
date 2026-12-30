@@ -387,9 +387,9 @@ export function PestecCsvImportDialog() {
                 <table className="w-full min-w-[540px] text-left text-xs">
                   <thead className="sticky top-0 bg-muted">
                     <tr className={tableHeadClass}>
-                      <th scope="col" className="px-3 py-2 font-semibold">File column</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">Maps to Pestec field</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">Sample values</th>
+                      <th scope="col" className="px-3 py-2">File column</th>
+                      <th scope="col" className="px-3 py-2">Maps to Pestec field</th>
+                      <th scope="col" className="px-3 py-2">Sample values</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
