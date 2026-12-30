@@ -19,7 +19,7 @@ import { RichTooltip } from './RichTooltip';
 import { useMinWidth } from './complaint-section';
 import { downloadCsv } from '../lib/download-csv';
 import { formatDay, formatMonth } from '../lib/dates';
-import { sameAddress } from '../lib/locations';
+import { atRequestAddress } from '../lib/locations';
 import { NEEDS_FOLLOW_UP_BADGE, PESTEC_BADGES, levelTone, pestecBadge, type BadgeTone } from '../lib/status';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS } from '../lib/pestec-timing';
 import { nextSort, sortRows, type TableSort } from '../lib/table-sort';
@@ -481,13 +481,12 @@ function SortButton({ header, sort, onSort }: { header: string; sort: TableSort 
   );
 }
 
-type LinkedRow = { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string; locationOfSewer: string; zipCode: string };
+type LinkedRow = { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string; locationOfSewer: string; crossStreet?: string; zipCode: string };
 
 /** `at` is where one structure is, when Pestec wrote that down. The address opens the request, with its number under it. The complaint is another record, so it has its own link. */
 function RequestAddress({ row, at }: { row: LinkedRow; at?: string }) {
   // The ZIP code is the request's, so it stays with the request's address.
-  // Pestec's form puts the exact spot after a long dash.
-  const elsewhere = Boolean(at && row.locationOfSewer && !sameAddress(at.split(' — ')[0]!, row.locationOfSewer));
+  const elsewhere = Boolean(at && row.locationOfSewer && !atRequestAddress(at, row));
   return (
     <div className="min-w-0">
       <AddressLink to="/baiting-requests/$id" recordId={row.requestId} look="table" also={row.requestNumber}>{at || row.locationOfSewer || (row.requestId ? 'No address' : 'Not linked to a request')}</AddressLink>

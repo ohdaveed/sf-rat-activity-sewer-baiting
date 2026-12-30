@@ -39,6 +39,7 @@ const LOCATION_JOINS = `
 
 /** The address on the request that "requestId" names. */
 const REQUEST_ADDRESS_SQL = `(array_agg(r."locationOfSewer" ORDER BY r."requestNumber", r.id))[1] AS "locationOfSewer", (array_agg(r."zipCode" ORDER BY r."requestNumber", r.id))[1] AS "zipCode"`;
+const REQUEST_CROSS_STREET_SQL = `(array_agg(r."crossStreet" ORDER BY r."requestNumber", r.id))[1] AS "crossStreet"`;
 
 /** The newest locations with one kind of problem. Each kind has its own limit, so many of one never push out the other. */
 const loadFindings = (condition: string, from: string, toExclusive: string) => zite.sql({
@@ -48,7 +49,7 @@ const loadFindings = (condition: string, from: string, toExclusive: string) => z
       ${OBSTRUCTED_SQL} AS obstructed, loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes",
       loc."missingHardware" AS "missingHardware", COALESCE(loc."hardwareReplaced", false) AS "hardwareReplaced",
       loc."mosquitoesSeen" AS "mosquitoesSeen", loc."mosquitoLevel" AS "mosquitoLevel", loc."standingWater" AS "standingWater",
-      (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", ${REQUEST_ADDRESS_SQL}, MIN(r."requestNumber") AS "requestNumber", ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
+      (array_agg(r.id::text ORDER BY r."requestNumber", r.id))[1] AS "requestId", ${REQUEST_ADDRESS_SQL}, ${REQUEST_CROSS_STREET_SQL}, MIN(r."requestNumber") AS "requestNumber", ${FIRST_COMPLAINT_SQL} AS "complaintRecordId", MIN(c."complaintId") AS "complaintId"
     ${LOCATION_JOINS}
     LEFT JOIN "PestecTreatmentVisitsSewerBaitingRequests" vl ON vl."pestecTreatmentVisitsId" = v.id
     LEFT JOIN "SewerBaitingRequests" r ON r.id = vl."sewerBaitingRequestsId"
@@ -243,7 +244,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId), dateResponded: text(raw.dateResponded),
     zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
     structure: [treatmentPointLabel(text(raw.structureType)), text(raw.structureId)].filter(Boolean).join(' '),
-    location: text(raw.location).trim(),
+    location: text(raw.location).trim(), crossStreet: text(raw.crossStreet),
     obstructed: Boolean(raw.obstructed), obstructionTypes: list(raw.obstructionTypes), obstructionNotes: text(raw.obstructionNotes),
     missingHardware: list(raw.missingHardware).filter(item => item !== 'None'), hardwareReplaced: Boolean(raw.hardwareReplaced),
     mosquitoesSeen: text(raw.mosquitoesSeen), mosquitoLevel: text(raw.mosquitoLevel), standingWater: text(raw.standingWater),

@@ -58,6 +58,8 @@ export type FindingRow = {
   zipCode: string; locationOfSewer: string;
   /** Where Pestec says this structure is. The request's address can be another one. */
   location: string;
+  /** The request's cross street. */
+  crossStreet: string;
   dateResponded: string; structure: string;
   obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string;
   missingHardware: string[]; hardwareReplaced: boolean;

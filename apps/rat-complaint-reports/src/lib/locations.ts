@@ -157,6 +157,11 @@ export function addressKey(address: string): string {
 }
 
 export const sameAddress = (a: string, b: string) => Boolean(addressKey(a)) && addressKey(a) === addressKey(b);
+/** Whether Pestec's words for where a structure is name the request's own address. Its form starts an area report with "street & cross street", and puts the exact spot after a long dash. */
+export function atRequestAddress(where: string, request: { locationOfSewer: string; crossStreet?: string }): boolean {
+  const place = where.split(' — ')[0]!;
+  return sameAddress(place, request.locationOfSewer) || Boolean(request.crossStreet) && sameAddress(place, `${request.locationOfSewer} & ${request.crossStreet}`);
+}
 const blockLotKey = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]+/g, '').replace(/^0+/, '');
 const sameBlockLot = (a: string, b: string) => Boolean(blockLotKey(a)) && blockLotKey(a) === blockLotKey(b);
 

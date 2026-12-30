@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  addressKey, appLocationId, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
+  addressKey, appLocationId, atRequestAddress, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
   kindFromStored, kindOfType, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, plainType, sameAddress, SAVED_LOCATION_TYPES, storedType, tidyAddress, typeForPin, typeFromStored, typeNoun, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
@@ -22,8 +22,6 @@ describe('addresses', () => {
     assert.equal(addressKey('0100 Main Street, San Francisco, CA'), addressKey('100 MAIN ST'));
     assert.equal(sameAddress('100 Main St Apt 4', '100 main street #7'), true);
     assert.equal(sameAddress('100 Main St', '102 Main St'), false);
-    assert.equal(sameAddress('1100 24th St', '100 24th St'), false);
-    assert.equal(sameAddress('DEMO 41 - Broadway and Polk St, point 1', 'DEMO 41 - Broadway and Polk St'), true);
     assert.equal(sameAddress('', ''), false);
   });
 });
@@ -252,5 +250,19 @@ describe('the Pestec word on a location page', () => {
     assert.equal(locationPestecState(request(), now), 'Awaiting Pestec');
     assert.equal(locationPestecState(request({ sentAt: old, visits: [{ dateResponded: '2026-12-05' }], pestecStatus: 'Responded' }), now), 'Responded');
     assert.equal(locationPestecState(request({ status: 'Not sent', pestecStatus: '', sentAt: '' }), now), null);
+  });
+});
+
+describe("where Pestec says a structure is, against the request's address", () => {
+  const house = { locationOfSewer: '100 24th St', crossStreet: 'Mission St' };
+  const corner = { locationOfSewer: 'Mission St', crossStreet: '16th St' };
+  it('knows the same address with more detail after it', () => {
+    for (const where of ['100 24th Street', '100 24th St, point 2', '100 24th St — left of the driveway']) assert.equal(atRequestAddress(where, house), true, where);
+    assert.equal(atRequestAddress('Mission St & 16th St', corner), true);
+  });
+  it('keeps another address or corner apart', () => {
+    assert.equal(atRequestAddress('1100 24th St', house), false);
+    assert.equal(atRequestAddress('Mission St & 20th St', corner), false);
+    assert.equal(atRequestAddress('Mission St & 20th St', { locationOfSewer: 'Mission St' }), false);
   });
 });
