@@ -98,7 +98,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
           <Input id={id('location')} className="h-11 text-base sm:text-sm" value={value.location} maxLength={300} onChange={event => onChange({ location: event.target.value })} />
         </Field>
         {!burrow && <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Node ID (optional)" htmlFor={id('structureId')} hint="Numbers only, for example 100865.">
+          <Field label="Node ID (optional)" htmlFor={id('structureId')} hint="Numbers only, for example 100865." error={err('structureId')}>
             <Input id={id('structureId')} inputMode="numeric" className="h-11 text-base sm:text-sm" value={value.structureId ?? ''} maxLength={100} onChange={event => onChange({ structureId: event.target.value })} />
           </Field>
           <Field label="PUC ID (optional)" htmlFor={id('pucId')} hint="Starts with N-, for example N-11106.">

@@ -1,6 +1,7 @@
 // Header auto-matcher, field normalizers, and visit validator
 // for Supervisor-only Pestec CSV/XLSX imports (zero external dependencies).
 import { EVIDENCE, MISSING_HARDWARE } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import { looksLikePucId } from './structure-ids';
 
 export const PESTEC_IMPORT_FIELD_KEYS = [
   'requestNumber',
@@ -620,17 +621,19 @@ function fnv1aHex(input: string): string {
 }
 
 type SavedAnswers = { [K in Exclude<keyof NormalizedPestecLocationImport, 'rowNumber'>]?: unknown };
-/** Short codes for one location row: `place` is where it was, `all` is every answer. No address leaves the server. */
-export type RowCode = { place: string; all: string };
+/** Short codes for one location row: `place` is where it was, `puc` is the same by PUC ID (blank without one), `all` is every answer. No address leaves the server. */
+export type RowCode = { place: string; puc: string; all: string };
 
 /** The same row from a file and from the database gives the same codes. */
 export function rowCode(row: SavedAnswers): RowCode {
   const text = (value: unknown) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
   const number = (value: unknown) => (value === null || value === undefined || value === '' ? '' : String(Number(Number(value).toFixed(6))));
   const list = (value: unknown) => (Array.isArray(value) ? value.map(String).sort().join(',') : '');
-  const place = [text(row.location), text(row.structureType), text(row.structureId) || text(row.pucId)];
+  const spot = [text(row.location), text(row.structureType)];
+  const place = [...spot, text(row.structureId) || text(row.pucId)];
   return {
     place: fnv1aHex(place.join('|')),
+    puc: text(row.pucId) ? fnv1aHex([...spot, text(row.pucId)].join('|')) : '',
     all: fnv1aHex([
       ...place, text(row.treated), text(row.baitProduct), number(row.baitPlaced), number(row.baitConsumed), text(row.baitUnit), text(row.baitEaten),
       list(row.evidenceOfActivity), String(Boolean(row.obstructed)), list(row.obstructionTypes), text(row.obstructionNotes), list(row.missingHardware),
@@ -655,7 +658,10 @@ export function compareWithSaved(rows: NormalizedPestecLocationImport[], saved: 
   };
   const coded = rows.map(row => ({ row, code: rowCode(row) }));
   const unmatched = coded.filter(({ code }) => !take(item => item.all === code.all));
-  const changed = unmatched.filter(({ code }) => take(item => item.place === code.place));
+  const samePlace = unmatched.filter(({ code }) => take(item => item.place === code.place));
+  // A manhole saved with only its PUC ID can come back with its node ID filled in, or the other way around.
+  const samePuc = unmatched.filter(item => !samePlace.includes(item) && item.code.puc && take(code => code.puc === item.code.puc));
+  const changed = unmatched.filter(item => samePlace.includes(item) || samePuc.includes(item));
   return { changed: changed.map(item => item.row), fresh: unmatched.filter(item => !changed.includes(item)).map(item => item.row) };
 }
 
@@ -764,6 +770,7 @@ export function validatePestecImportRows(params: {
 
     const structureId = cellOf(rawRow, 'structureId').slice(0, 100);
     const pucId = cellOf(rawRow, 'pucId').slice(0, 100);
+    if (looksLikePucId(structureId)) reasons.push(`Node ID (${structureId}) looks like a PUC ID. Move it to the PUC ID column`);
 
     const rawObstructed = cellOf(rawRow, 'obstructed');
     const obstructed = normalizeBooleanFlag(rawObstructed);

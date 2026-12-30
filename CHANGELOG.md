@@ -5,6 +5,8 @@
   - The manhole card asks for **Node ID** (numbers only) and **PUC ID** (starts with N-). Both are optional. The Structure ID box is now Node ID, and PUC ID is a new field in the treatment locations table.
   - Staff see both on the request, the location page, Pestec results, the map, and the emails about a Pestec report.
   - The spreadsheet import reads the "Node ID #" and "MH/PUC ID#" columns from Pestec's log sheet. A column named "Asset ID" now fills the PUC ID.
+  - A PUC ID typed in the Node ID box or column is caught, with a message to move it.
+  - Importing a saved manhole again with its other number filled in shows a warning. It isn't saved twice.
   - Treatment sites are still matched by node ID only.
 - **Pestec baits sewer manholes, not catch basins** (David asked). Not live until both apps are published.
   - What people see says "Sewer manhole" where it said "PG&E vault". The saved value was already "Sewer manhole", so no records change.

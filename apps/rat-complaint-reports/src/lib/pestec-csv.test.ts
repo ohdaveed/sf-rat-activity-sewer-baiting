@@ -409,6 +409,22 @@ describe('the two manhole numbers', () => {
     assert.deepEqual(locations.map(row => [row.structureId, row.pucId]), [['100001', 'N-10001'], ['', 'N-10002'], ['', 'N-10003']]);
     assert.equal(new Set(locations.map(row => rowCode(row).place)).size, 3);
   });
+  it('asks about a saved manhole that comes back with its other number, and never adds it twice', () => {
+    const line = (node: string, puc: string) => ['SBR-1', '2026-12-20', node, puc, '1 Main St', 'No'];
+    const again = (saved: string[][], rows: string[][]) => {
+      const visit = check(saved).readyVisits[0]!;
+      const result = validatePestecImportRows({ rows, mapping, knownRequestNumbers: ['SBR-1'], savedVisits: [{ submissionKey: visit.submissionKey, finished: true, rows: visit.locations.map(rowCode) }], todayIso: '2026-12-22' });
+      return [result.readyLocationCount, result.problems.length];
+    };
+    assert.deepEqual(again([line('', 'N-10001')], [line('100001', 'N-10001')]), [0, 1]);
+    assert.deepEqual(again([line('100001', 'N-10001')], [line('', 'N-10001')]), [0, 1]);
+    assert.deepEqual(again([line('', 'N-10001')], [line('100002', 'N-10002')]), [1, 0]);
+  });
+  it('stops a PUC ID in the node ID column, but not a number in the PUC ID column', () => {
+    const result = check([['SBR-1', '2026-12-20', 'N-10001', '', '1 Main St', 'No'], ['SBR-1', '2026-12-20', '', '50018', '2 Main St', 'No']]);
+    assert.deepEqual([result.problems.length, result.readyLocationCount], [1, 1]);
+    assert.match(result.problems[0]!.reasons[0]!, /N-10001\) looks like a PUC ID/);
+  });
   it('gives a row without a PUC ID the same code as before the column was added', () => {
     const row = { location: '1 Main St', structureType: 'Sewer manhole', structureId: '100001' };
     assert.deepEqual(rowCode({ ...row, pucId: '' }), rowCode(row));

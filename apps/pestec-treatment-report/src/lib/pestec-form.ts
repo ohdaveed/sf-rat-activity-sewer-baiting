@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { looksLikePucId } from '../../../rat-complaint-reports/src/lib/structure-ids';
 
 // One schema for the page and the server, so both apply the same rules.
 // To add a Pestec question: add the field in the database, then one entry here and one control in LocationCard.
@@ -145,11 +146,13 @@ function eatenIssues(row: LocationAnswers, visitType: string | null | undefined)
 }
 
 /**
- * Asked by the page only. In the shared schema, the server would refuse a report from a page opened before this was
- * required, and older visits that left it blank would stop parsing.
+ * Asked by the page only. In the shared schema, the server would refuse a report from a page opened before these were
+ * asked, and older visits would stop parsing.
  */
-const pageOnlyIssues = (row: LocationAnswers): Issue[] =>
-  !isBurrow(row.structureType) && row.standingWater === 'Yes' && !row.mosquitoesSeen ? [['mosquitoesSeen', 'Pick what mosquitoes you saw, or None.']] : [];
+const pageOnlyIssues = (row: LocationAnswers): Issue[] => isBurrow(row.structureType) ? [] : [
+  ...(looksLikePucId(row.structureId) ? [['structureId', 'This looks like a PUC ID. Move it to the PUC ID box.'] satisfies Issue] : []),
+  ...(row.standingWater === 'Yes' && !row.mosquitoesSeen ? [['mosquitoesSeen', 'Pick what mosquitoes you saw, or None.'] satisfies Issue] : []),
+];
 
 /**
  * Every rule a card has to pass besides its plain answers. The page runs this on every card: zod skips these checks
