@@ -13,6 +13,10 @@ export type PlaceChoice = string;
 export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>) =>
   pin.location.trim() || gpsTitle(pin.latitude, pin.longitude);
 
+/** What a pin is called on the form. The complaint's address is already on the page, so a pin still at it doesn't repeat it. */
+export const pinHeading = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>, complaint: { address: string; latitude: number | null; longitude: number | null } | undefined) =>
+  complaint && pin.latitude === complaint.latitude && pin.longitude === complaint.longitude && pin.location === complaint.address ? 'At this location' : pinTitle(pin);
+
 /** Each pest's answers only count while it is picked. Otherwise its questions are hidden. */
 const pointOf = (pin: DraftPin) => pointMarked(
   pin.pests.includes('Rats') ? pin.treatmentPoint : '',

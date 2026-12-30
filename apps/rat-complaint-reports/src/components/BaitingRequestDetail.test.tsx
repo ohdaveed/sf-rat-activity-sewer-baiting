@@ -164,3 +164,32 @@ describe('a problem on a baiting request', () => {
     expect(times(show(sent(3, { pestecStatus: 'Could not treat', visits: [visit('Not baited')] })), 'Could not treat')).toBe(1);
   });
 });
+
+describe('the Pestec part of a baiting request', () => {
+  const words = (html: string) => html.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const headings = (html: string) => [...html.matchAll(/<h[23][^>]*>(.*?)<\/h[23]>/g)].map(match => words(match[1]!).trim());
+
+  test('has one heading, and comes before the request details', () => {
+    const found = headings(page(build(sent(1)).detail));
+    expect(found.filter(heading => heading.includes('Pestec'))).toEqual(['Pestec']);
+    expect(found.indexOf('Pestec')).toBeLessThan(found.indexOf('Request details'));
+    expect(found.indexOf('Request details')).toBeLessThan(found.indexOf('Map pin'));
+  });
+
+  test('says when it was sent once, in the date tile, with how many times', () => {
+    const state = sent(1);
+    const html = (resendCount: number) => words(page({ ...build(state).detail, resendCount }));
+    const day = formatDay(sfDayOf(state.sentToPestecAt!));
+    expect(html(1)).toContain(`Sent ${day} Opened`);
+    expect(html(1)).not.toContain('Last sent');
+    expect(html(3)).toContain(`Last sent ${day} (3 sends) Opened`);
+    expect(html(3).split('Last sent').length - 1).toBe(1);
+  });
+
+  test('says it is not sent once: in words, or in the test address line', () => {
+    expect(words(page(build({}).detail))).toContain('Not sent to Pestec yet.');
+    const tried = words(page(build({ demoSentAt: daysAgo(1) }).detail));
+    expect(tried).toContain('Not sent to Pestec.');
+    expect(tried).not.toContain('Not sent to Pestec yet.');
+  });
+});
