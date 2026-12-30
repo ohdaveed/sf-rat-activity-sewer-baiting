@@ -3,7 +3,7 @@ import { emailImageName, lightOnly } from './email-images';
 import { emailSamples } from './email-samples';
 
 it('numbers the pictures in list order', () => {
-  expect([emailImageName(0, 'baiting-request'), emailImageName(14, 'waiting-summary')]).toEqual(['01-baiting-request.webp', '15-waiting-summary.webp']);
+  expect([emailImageName(0, 'baiting-request'), emailImageName(12, 'pestec-mosquito')]).toEqual(['01-baiting-request.webp', '13-pestec-mosquito.webp']);
 });
 
 it('turns off the dark colors in every sample', () => {

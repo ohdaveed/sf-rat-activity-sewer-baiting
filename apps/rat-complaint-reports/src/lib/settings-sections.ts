@@ -5,7 +5,6 @@ export const SETTINGS_SECTIONS = [
   { id: 'pestec-replies', label: 'Pestec replies' },
   { id: 'mosquito-alerts', label: 'Mosquito alerts' },
   { id: 'technician-emails', label: 'Technician emails' },
-  { id: 'daily-summary', label: 'Daily summary' },
   { id: 'bait-products', label: 'Bait products' },
   { id: 'map-link', label: 'Pestec map link', supervisorOnly: true },
   { id: 'supervisors', label: 'Supervisors' },
