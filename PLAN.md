@@ -4,7 +4,7 @@ Implementation plan: `docs/superpowers/plans/2026-12-30-activity-to-pestec-copy.
 
 - [x] Approve the end-to-end copy design.
 - [x] Write and self-review the implementation plan.
-- [ ] Task 1: Define and test the copy contract.
+- [x] Task 1: Define and test the copy contract.
 - [ ] Task 2: Apply technician activity-save copy and verify it.
 - [ ] Task 3: Apply supervisor review-and-send copy and verify the full handoff.
 - [ ] Complete the whole-branch review.

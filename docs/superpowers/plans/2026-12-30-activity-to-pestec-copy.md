@@ -6,7 +6,7 @@
 
 **Architecture:** Put the approved fixed and count-dependent microcopy in one small pure TypeScript module, with node tests that pin the wording. `LogActivityForm.tsx` and `ActivityReview.tsx` consume that copy while retaining their existing state, offline, validation, request, and email behavior.
 
-**Tech Stack:** TypeScript, React 19, TanStack Query, Sonner, node:test through `vp test`, Vite, Playwright browser checks.
+**Tech Stack:** TypeScript, React 19, TanStack Query, Sonner, node:test through Bun, Vite, Playwright browser checks.
 
 **Spec:** `docs/superpowers/specs/2026-12-30-activity-to-pestec-copy-design.md`
 
@@ -22,6 +22,7 @@
 - Preserve the established terms in `CONTEXT.md`: Activity, Rat Activity, Visit, Baiting Request, Supporting Activity, and Treatment Failure.
 - Keep all action labels usable in the existing fixed phone action bar at 390px.
 - Paths below are under `apps/rat-complaint-reports/src/` unless stated otherwise.
+- The installed `vp test` runs these `node:test` files and then exits nonzero with “No test suite found”; use `/home/ohdaveed/.bun/bin/bun test` for this repository’s existing test format.
 
 ## Review Focus
 
@@ -67,7 +68,7 @@ export function sendRequestsLabel(count: number): string;
 export function partialSaveMessage(done: number, left: number, waitingInTab: boolean): string;
 ```
 
-- [ ] **Step 1: Write the failing copy-contract tests.**
+- [x] **Step 1: Write the failing copy-contract tests.**
 
 Use `node:assert/strict` and `node:test`. Assert the spec’s exact fixed strings, then assert:
 
@@ -84,13 +85,13 @@ assert.equal(partialSaveMessage(1, 1, false), 'Saved 1 map pin; 1 left to save.'
 assert.equal(partialSaveMessage(1, 2, true), '1 map pin saved or waiting in this tab; 2 left to save.');
 ```
 
-- [ ] **Step 2: Run the focused test and verify it fails.**
+- [x] **Step 2: Run the focused test and verify it fails.**
 
-Run: `vp test apps/rat-complaint-reports/src/lib/activity-copy.test.ts`
+Run: `/home/ohdaveed/.bun/bin/bun test apps/rat-complaint-reports/src/lib/activity-copy.test.ts`
 
 Expected: FAIL because `./activity-copy` does not exist.
 
-- [ ] **Step 3: Implement the pure copy module.**
+- [x] **Step 3: Implement the pure copy module.**
 
 Use these exact fixed values:
 
@@ -108,13 +109,13 @@ REVIEW_ACTIVITY_COPY.intro = 'Select the locations that may need treatment. You 
 REVIEW_ACTIVITY_COPY.preparation = 'Review what Pestec will receive. Each location becomes a separate request and email. Nothing is sent until you press Send to Pestec.';
 ```
 
-- [ ] **Step 4: Run the focused test and verify it passes.**
+- [x] **Step 4: Run the focused test and verify it passes.**
 
-Run: `vp test apps/rat-complaint-reports/src/lib/activity-copy.test.ts`
+Run: `/home/ohdaveed/.bun/bin/bun test apps/rat-complaint-reports/src/lib/activity-copy.test.ts`
 
 Expected: PASS.
 
-- [ ] **Step 5: Update the root checklist and commit.**
+- [x] **Step 5: Update the root checklist and commit.**
 
 Mark Task 1 complete in `PLAN.md`.
 
@@ -151,7 +152,7 @@ For `Where exactly?`, `Food or garbage sources`, and `Harborage sites`, begin th
 Run:
 
 ```bash
-vp test apps/rat-complaint-reports/src/lib/activity-copy.test.ts
+/home/ohdaveed/.bun/bin/bun test apps/rat-complaint-reports/src/lib/activity-copy.test.ts
 npm run typecheck --workspace @project/rat-complaint-reports
 npm run build --workspace @project/rat-complaint-reports
 ```
@@ -199,8 +200,8 @@ Replace “Pestec gets/sees…” directions on the request-preparation screen w
 Run:
 
 ```bash
-vp test apps/rat-complaint-reports/src/lib/activity-copy.test.ts
-vp test apps/rat-complaint-reports/src/lib/*.test.ts
+/home/ohdaveed/.bun/bin/bun test apps/rat-complaint-reports/src/lib/activity-copy.test.ts
+/home/ohdaveed/.bun/bin/bun test apps/rat-complaint-reports/src/lib/*.test.ts
 npm run typecheck --workspace @project/rat-complaint-reports
 npm run build --workspace @project/rat-complaint-reports
 ```
