@@ -1,4 +1,4 @@
-import { zite } from './db.server';
+import { archiveTablesOn, zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { stringList } from './row-values';
@@ -61,6 +61,7 @@ export async function correctMosquitoReport(input: MosquitoCorrectionInput, user
       mosquitoLifeStage: next.lifeStages,
       mosquitoLevel: next.level,
       exactSpot: next.exactSpot || null,
+      ...(!archiveTablesOn() && [area.treatmentSite ?? []].flat().length && (saved.exactSpot !== next.exactSpot || saved.waterSource !== next.waterSource) ? { treatmentSite: [] } : {}),
       // Older records say larvae only with a tag. Without the tag or this pest they would pass for rat activity.
       pestsObserved: pests.includes('Mosquitoes') ? pests : [...pests, 'Mosquitoes'],
       mosquitoReportType: area.mosquitoReportType || 'Field visit',

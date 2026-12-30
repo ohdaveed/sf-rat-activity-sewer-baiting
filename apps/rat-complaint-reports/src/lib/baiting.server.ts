@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { maybeNum, stringList, text } from './row-values';
-import { zite } from './db.server';
+import { archiveTablesOn, zite } from './db.server';
 import { isSupervisor } from './access.server';
 import { APP_ID } from './app-id';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';
@@ -517,6 +517,7 @@ export async function updateBaitingRequestRecord(input: UpdateBaitingInput, user
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       ...(exactSpot === undefined ? {} : { exactSpot: exactSpot.trim() || null }),
+      ...(!archiveTablesOn() && [existing.targetSites ?? []].flat().length && (moved || (exactSpot !== undefined && exactSpot.trim() !== (existing.exactSpot ?? '').trim())) ? { targetSites: [] } : {}),
       ...(existing.sourceType === 'Area' && input.areaFeet ? { areaFeet: input.areaFeet } : {}),
       ...(locationId === undefined ? {} : { locationRecord: locationId ? [locationId] : null }),
       dateActivityObserved: input.dateActivityObserved,

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from './db.server';
+import { archiveTablesOn, zite } from './db.server';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor } from './access.server';
 import { canChangeTreatment } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
@@ -75,7 +75,7 @@ export const setTreatmentPoint = signedInFn({ method: 'POST', description: 'Corr
     if (!canChangeTreatment(spot, { id: context.user.id, isSupervisor: supervisor })) {
       throw new ZiteError('FORBIDDEN', 'Only the technician who logged this activity, or a supervisor, can change it.');
     }
-    await zite.activityAreas.update({ id: data.activityId, record: { treatmentPoint: data.treatmentPoint } });
+    await zite.activityAreas.update({ id: data.activityId, record: { treatmentPoint: data.treatmentPoint, ...(!archiveTablesOn() && data.treatmentPoint !== spot.treatmentPoint ? { treatmentSite: [] } : {}) } });
   });
 
 export const editLoggedActivity = signedInFn({ method: 'POST', description: 'Corrects the signs, exact spot, note and photos of activity that is on no baiting request, and keeps the old answers (whoever logged it, or a supervisor)' })

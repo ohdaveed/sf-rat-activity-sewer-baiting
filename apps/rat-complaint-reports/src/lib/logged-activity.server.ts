@@ -1,4 +1,4 @@
-import { zite } from './db.server';
+import { archiveTablesOn, zite } from './db.server';
 import { ZiteError } from 'zitejs/start';
 import { isSupervisor } from './access.server';
 import { recordEdit } from './activity-edits';
@@ -49,6 +49,7 @@ export async function saveLoggedActivity(edit: ActivityEdit, user: { id: string;
       signsObserved: edit.signs,
       ...levels,
       exactSpot: exactSpot || null,
+      ...(!archiveTablesOn() && (exactSpot !== spot.exactSpot.trim() || treatmentPoint !== spot.treatmentPoint) ? { treatmentSite: [] } : {}),
       details: details || null,
       photos: edit.photos,
       ...(edit.photos.length > 0 && { photoSkipped: false }),

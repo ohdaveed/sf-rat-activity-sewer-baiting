@@ -3,6 +3,8 @@ import { APP_ID } from '../../../rat-complaint-reports/src/lib/app-id';
 import { archiveTablesOn, zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from '../../../rat-complaint-reports/src/lib/db.server';
 import { loadProductCatalog } from '../../../rat-complaint-reports/src/lib/pesticide-catalog.server';
 import { contractorProductLink } from '../../../rat-complaint-reports/src/lib/pesticide-catalog';
+import { contractorSiteCandidate } from '../../../rat-complaint-reports/src/lib/treatment-site';
+import { resolveTreatmentSite } from '../../../rat-complaint-reports/src/lib/treatment-site.server';
 import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 import { countsAsSent } from '../../../rat-complaint-reports/src/lib/test-sends.server';
@@ -366,8 +368,8 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   if (!visitId) throw new ZiteError('CONFLICT', 'The visit could not be saved. Try again.');
 
   const catalog = await loadProductCatalog();
-  await zite.pestecTreatmentLocations.bulkCreate({
-    records: rows.map(fresh => {
+  const linkedRows: Parameters<typeof zite.pestecTreatmentLocations.bulkCreate>[0]['records'] = [];
+  for (const fresh of rows) {
       const saved = savedByKey.get(fresh.rowKey);
       const productId = fresh.treated === 'Baited' ? contractorProductLink(catalog, fresh.baitProduct, fresh.baitUnit) : undefined;
       const changedIdentity = saved && (asText(saved.baitProduct) !== asText(fresh.baitProduct) || asText(saved.baitUnit) !== asText(fresh.baitUnit) || asText(saved.treated) !== asText(fresh.treated));
@@ -376,10 +378,13 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
       const productLink = !archiveTablesOn() && (changedIdentity || !hasLink)
         ? (productId ? { baitProductRecord: [productId] } : (changedIdentity && hasLink ? { baitProductRecord: [] } : {}))
         : {};
-      return { ...fresh, ...productLink, visit: [visitId], baitingRequest: [request.id] };
-    }),
-    matchOn: ['rowKey'],
-  });
+      const changedSite = saved && (asText(saved.structureType) !== asText(fresh.structureType) || asText(saved.structureId) !== asText(fresh.structureId) || asText(saved.location) !== asText(fresh.location) || asText(saved.latitude) !== asText(fresh.latitude) || asText(saved.longitude) !== asText(fresh.longitude));
+      const hadSite = [saved?.treatmentSite ?? []].flat().length > 0;
+      const siteId = !hadSite || changedSite ? await resolveTreatmentSite(contractorSiteCandidate(fresh)) : undefined;
+      const siteLink = !archiveTablesOn() && (siteId || (changedSite && hadSite)) ? { treatmentSite: siteId ? [siteId] : [] } : {};
+      linkedRows.push({ ...fresh, ...productLink, ...siteLink, visit: [visitId], baitingRequest: [request.id] });
+  }
+  await zite.pestecTreatmentLocations.bulkCreate({ records: linkedRows, matchOn: ['rowKey'] });
   const kept = new Set(rows.map(fresh => fresh.rowKey));
   for (const saved of savedRows) if (!kept.has(saved.rowKey ?? '')) await zite.pestecTreatmentLocations.delete({ id: saved.id });
   // Last, so a correction that stopped halfway can be sent again without looking like someone else's change.
