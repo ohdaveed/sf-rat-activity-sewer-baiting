@@ -5,6 +5,7 @@
   - What people see says "Sewer manhole" where it said "PG&E vault". The saved value was already "Sewer manhole", so no records change.
   - Log activity, Review, Request baiting and Pestec's form offer a sewer manhole or a tree well burrow. Catch basin is no longer a choice.
   - Older activity that says catch basin still opens. A supervisor changes what to treat in Review before it can go on a baiting request.
+  - A request saved earlier that asks for a catch basin can't be sent for the first time. The message says to delete it and what to do next. Requests Pestec already has, and Request again, still send.
   - An area request asks Pestec to check sewer manholes.
   - Mosquito work is the same: treatment failures, repeat catch basins, and "PG&E vault" as a place with standing water or cockroaches.
 - **Follow-ups keep every finding, and sites that look the same can be told apart.** Not live until the staff app is published.

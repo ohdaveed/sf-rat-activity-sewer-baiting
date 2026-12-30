@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, quickDays, reasonOf, structureChoices, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
+import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, nextStructure, obstructionChoices, placedSource, quickDays, reasonOf, structureChoices, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
 
 const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   const result = locationSchema.safeParse(emptyLocation({ location: '100 Main St', baitProduct: 'Contrac', ...row }));
@@ -79,6 +79,9 @@ describe('structureChoices', () => {
   it('offers manholes and tree well burrows, and a catch basin only on a card that has one', () => {
     for (const saved of [null, '', 'Burrow', 'Sewer manhole', 'Other']) assert.deepEqual(structureChoices(saved), ['Sewer manhole', 'Burrow', 'Other']);
     assert.deepEqual(structureChoices('Catch basin'), ['Catch basin', 'Sewer manhole', 'Burrow', 'Other']);
+  });
+  it('starts a new card with the last answer, unless that was a catch basin', () => {
+    assert.deepEqual(['Sewer manhole', 'Burrow', 'Other', 'Catch basin', '', null].map(nextStructure), ['Sewer manhole', 'Burrow', 'Other', null, null, null]);
   });
 });
 

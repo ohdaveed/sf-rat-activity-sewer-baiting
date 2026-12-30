@@ -10,7 +10,7 @@ import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { Spinner } from '@project/components/ui/spinner';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, quickDays, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, nextStructure, quickDays, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
 import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
@@ -202,7 +202,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     return {
       ...current,
       locations: [...current.locations, newFormLocation({
-        structureType: last?.structureType ?? null,
+        structureType: nextStructure(last?.structureType),
         baitProduct: last?.baitProduct ?? '',
         baitProductOther: last?.baitProductOther ?? '',
         baitUnit: last?.baitUnit ?? null,

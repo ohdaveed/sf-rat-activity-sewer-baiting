@@ -16,6 +16,8 @@ export const isFirstVisit = (visitType: string | null | undefined) => visitType 
 export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
 /** Pestec baits sewer manholes and tree well burrows. "Catch basin" is offered only on a card that already says it, from an older request or draft. */
 export const structureChoices = (saved: string | null | undefined): ReadonlyArray<(typeof STRUCTURE_TYPES)[number]> => (saved === 'Catch basin' ? ['Catch basin', 'Sewer manhole', 'Burrow', 'Other'] : ['Sewer manhole', 'Burrow', 'Other']);
+/** A new card starts with the last card's answer, but never with a catch basin from an older request. */
+export const nextStructure = (last: string | null | undefined) => structureChoices(null).find(type => type === last) ?? null;
 /** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
 export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow' };
 export const structureLabel = (structureType: string) => (structureType === 'Burrow' ? STRUCTURE_LABELS[structureType] : structureType);
