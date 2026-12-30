@@ -34,7 +34,7 @@ export function NeedsLocation({ spots, focusId }: { spots: ReviewSpot[]; focusId
     <div>
       <h2 className="sr-only font-headline text-headline-sm">Needs a location</h2>
       <p className="mb-md font-body text-body-sm text-muted-foreground">
-        The app couldn’t match this activity to a location. Choose where it belongs before it can be sent.
+        The app couldn’t match this activity to a location. Choose where it belongs before a request can be prepared.
         {matched > 0 && ' Pins with a location close by are first.'}
       </p>
       {/* Cards in a row are the same height, until one opens its list of locations. */}
@@ -69,7 +69,7 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
     onError: error => toast.error(error instanceof Error ? error.message : 'Could not save the location.'),
   });
   return (
-    // Built like the cards under Ready to send, so the two tabs read the same way.
+    // Built like the cards under Ready to review, so the two tabs read the same way.
     <li data-choosing={open || undefined} className="flex min-w-0 flex-col rounded-lg bg-surface">
       <div className="flex items-start gap-md p-lg">
         <div className="min-w-0 flex-1">

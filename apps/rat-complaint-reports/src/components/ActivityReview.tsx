@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Map as MapIcon, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ListChecks, Lock, Map as MapIcon, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Loading } from '@project/components/ui/loading';
@@ -19,6 +19,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Spinner } from '@project/components/ui/spinner';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { parseCatchBasinNotes, SENT_NOT_SAVED } from '../lib/baiting-logic';
+import { REVIEW_ACTIVITY_COPY, reviewLocationsLabel, sendRequestsLabel } from '../lib/activity-copy';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
@@ -165,7 +166,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const cameForBlocked = blocked.some(item => item.newSpots.some(spot => spot.id === areaId));
   const current = openingTab({ tab: tab ?? (cameForBlocked ? 'ready' : undefined), hash, cameForUnplaced, ready: sendable.length, needsLocation: needsLocation.length });
   const tabs: Array<{ id: ReviewTab; label: string; count: number | undefined }> = [
-    { id: 'ready', label: 'Ready to send', count: sendable.length },
+    { id: 'ready', label: 'Ready to review', count: sendable.length },
     { id: 'location', label: 'Needs a location', count: needsLocation.length },
     { id: 'failures', label: 'Treatment failures', count: failuresToSend },
     { id: 'repeats', label: 'Repeat catch basins', count: repeats },
@@ -194,10 +195,10 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         </TabsList>
 
         <TabsContent value="ready" forceMount className={panelClass}>
-          <h2 className="sr-only font-headline text-headline-sm">Ready to send</h2>
+          <h2 className="sr-only font-headline text-headline-sm">Ready to review</h2>
           {sendable.length > 0 && (
             <div className="mb-md flex flex-wrap items-center justify-between gap-sm">
-              <p className="font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
+              <p className="font-body text-body-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.intro}</p>
               <div role="group" aria-label="Filter by severity" className="flex flex-wrap gap-sm">
                 {REVIEW_SEVERITIES.map(option => (
                   <FilterChip key={option} className="max-[359px]:px-sm" on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option} ({counts[option]})</FilterChip>
@@ -216,7 +217,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
             </ul>
             </>
           ) : (
-            <EmptyState>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to send. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to send.' : 'No activity is waiting for review.'}</EmptyState>
+            <EmptyState>{sendable.length > 0 ? 'No locations match that severity.' : needsLocation.length > 0 ? 'No location is ready to review. Some activity still needs a location.' : blocked.length > 0 ? 'No location is ready to review.' : 'No activity is waiting for review.'}</EmptyState>
           )}
           {blocked.length > 0 && (
             <Disclosure look="filled" className="mt-md" open={cameForBlocked || undefined} label={`Already on a request that hasn’t been sent (${blocked.length})`}>
@@ -257,7 +258,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
       {current === 'ready' && chosen.length > 0 && (
         <FabDock>
-          <ExtendedFab onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}><Send aria-hidden="true" />Check and send ({plural(chosen.length, 'location')})</ExtendedFab>
+          <ExtendedFab onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}><ListChecks aria-hidden="true" />{reviewLocationsLabel(chosen.length)}</ExtendedFab>
         </FabDock>
       )}
     </div>
@@ -374,11 +375,11 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Button type="button" variant="ghost" className="-ml-3 mb-sm min-h-tap font-label text-label-md" onClick={onBack} disabled={sending}>
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to activity review
       </Button>
       <header className="mb-lg">
         <h1 ref={title} tabIndex={-1} className="font-headline text-headline-md tracking-tight outline-none sm:text-headline-lg">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
-        {!result && <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec.{items.length > 1 && ' Each location goes in its own email.'}</p>}
+        {!result && <p className="mt-xs font-body text-body-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.preparation}</p>}
       </header>
 
       {result ? <BatchSent result={result} /> : (
@@ -417,7 +418,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
             : (
               <Button className="min-h-tap w-full font-label text-label-lg tabular-nums" onClick={() => void send()} disabled={sending}>
                 {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-                {sending ? 'Sending…' : `Send ${plural(items.length, 'location')} to Pestec`}
+                {sending ? 'Sending…' : sendRequestsLabel(items.length)}
               </Button>
             )}
         </div>
@@ -519,8 +520,8 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity at this location</legend>
         <p className="mb-2 text-xs text-muted-foreground">{hasMosquitoes
-            ? 'Pestec gets this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate report, under Treatment failures.'
-            : 'Pestec gets all of it by visit date, without the staff notes and technician names.'} Choose what they should treat at each new pin.</p>
+            ? 'If you send this request, Pestec will receive this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate report, under Treatment failures.'
+            : 'If you send this request, Pestec will receive this activity by visit date, without staff notes and technician names.'} Choose what they should treat at each new pin.</p>
         <ActivityTable
           label={`Activity at ${location.address || location.locationId}`}
           rows={[...newestFirst(item.newSpots), ...newestFirst(item.sentSpots)].map(spot => ({
@@ -559,7 +560,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
 
       {nearby && point && (
         <Disclosure bodyClassName="space-y-md" label={`Add nearby activity (optional)${edits.supportingIds.length > 0 ? `: ${edits.supportingIds.length}` : ''}`}>
-            <p className="font-label text-label-sm text-muted-foreground">Activity at other locations that backs this request. Pestec sees how many there are and the highest level. It stays in Review.</p>
+            <p className="font-label text-label-sm text-muted-foreground">Activity at other locations that backs this request. If you send this request, Pestec will receive the count and highest level. It stays in Review.</p>
             {nearby.truncated.areas && <p className="font-label text-label-sm text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={nearby.areas.filter(area => area.locationRecordId !== location.id)} center={point} today={nearby.today} value={edits.supportingIds} onChange={supportingIds => onEdit({ supportingIds })} />
         </Disclosure>
@@ -568,7 +569,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <StaffNotes complaintIds={details.spots.flatMap(spot => spot.complaintIds)} />
 
       <Disclosure bodyClassName="space-y-4" label="Message and details for Pestec (optional)">
-          <p className="text-xs text-muted-foreground">Pestec sees all of this. Leave out names and contact details.</p>
+          <p className="text-xs text-muted-foreground">If you send this request, Pestec will receive all of this. Leave out names and contact details.</p>
           <Field label="Message to Pestec" htmlFor={id('info')}><Textarea id={id('info')} rows={3} className={fieldTextareaClass} maxLength={5000} value={edits.additionalInformation ?? ''} onChange={event => onEdit({ additionalInformation: event.target.value })} /></Field>
           <Field label="Food or garbage sources" htmlFor={id('food')}><Textarea id={id('food')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.food} onChange={event => onEdit({ foodAndGarbageSources: event.target.value })} /></Field>
           <Field label="Harborage sites" htmlFor={id('harborage')}><Textarea id={id('harborage')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.harborage} onChange={event => onEdit({ harborageSitesObserved: event.target.value })} /></Field>

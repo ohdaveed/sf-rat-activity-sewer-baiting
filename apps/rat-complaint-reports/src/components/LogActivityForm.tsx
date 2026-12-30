@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, ChevronDown, Crosshair, ImageOff, MapPin, Plus, Send, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Crosshair, ImageOff, MapPin, Plus, Save, Trash2, WifiOff, X } from 'lucide-react';
 import { uploadFile } from 'zitejs/upload';
 import { toast } from 'sonner';
 import {
@@ -26,6 +26,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Spinner } from '@project/components/ui/spinner';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { FileButton } from '@project/components/ui/file-button';
+import { LOG_ACTIVITY_COPY, mapPinsHeading, partialSaveMessage, restoredDraftMessage } from '../lib/activity-copy';
 import { changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, DRAFT_PESTS, DRAFT_SIGNS, DRAFT_TREATMENT_POINTS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, needsSpot, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
@@ -104,7 +105,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   /** When the complaint was checked, for "No activity found". Nobody has said until they pick a day. */
   const [checkedOn, setCheckedOn] = useState('');
   const [checkedProblem, setCheckedProblem] = useState('');
-  /** Whether the phone kept the unsent pins. Null when there are none to keep. */
+  /** Whether the phone kept the unsaved map pins. Null when there are none to keep. */
   const [kept, setKept] = useState<boolean | null>(null);
   /** Removed pins that Undo can still bring back. Each entry lets go of that pin's photos. */
   const removed = useRef(new Map<string | number, () => void>());
@@ -139,7 +140,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     try { saved = readActivityDraft(window.localStorage.getItem(key)); } catch { /* storage blocked */ }
     if (saved) {
       setDraft(saved);
-      toast.info(`Restored ${plural(saved.pins.length, 'unsent pin')} from this phone.`, { id: 'activity-draft' });
+      toast.info(restoredDraftMessage(saved.pins.length), { id: 'activity-draft' });
     } else {
       addComplaintPin();
     }
@@ -150,7 +151,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         // Photos added while these were loading go after them.
         if (current) setFiles(added => ({ ...added, ...Object.fromEntries(Object.entries(found).map(([id, photos]) => [id, [...photos, ...(added[id] ?? []).filter(file => !photos.some(photo => photo.id === file.id))]])) }));
       })
-      .catch(() => { if (current && saved) toast.warning('Could not check this phone for unsent photos. Check each pin before sending.'); });
+      .catch(() => { if (current && saved) toast.warning('Could not check this phone for unsaved photos. Check each map pin before saving.'); });
     return () => { current = false; };
   }, [key]);
   useEffect(() => {
@@ -306,7 +307,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     setFiles(current => ({ ...current, [pin.id]: [...(current[pin.id] ?? []), ...added] }));
     for (const waiting of added) {
       try { await saveDraftPhoto(key, pin.id, waiting); }
-      catch { toast.warning('This phone could not store the photo. Keep this page open until you send.', { id: 'draft-photo' }); }
+      catch { toast.warning('This phone could not store the photo. Keep this page open until you save.', { id: 'draft-photo' }); }
     }
   };
 
@@ -392,13 +393,13 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         removePin(pin.id);
       }
       if (queued) setWaitingFor(onlyInTab ? 'tab' : 'phone');
-      else toast.success(`${plural(saved, 'pin')} saved. Nothing goes to Pestec until a supervisor sends it.`, { id: SEND_MESSAGE });
+      else toast.success(LOG_ACTIVITY_COPY.saved, { id: SEND_MESSAGE });
       // The next pins are a new group. Any added while these were sending stay.
       setDraft(current => ({ ...current, groupKey: generateSubmissionKey() }));
       onDone(queued > 0);
     } catch (error) {
       const left = pins.length - saved - queued;
-      const message = `${saved + queued ? `${plural(saved + queued, 'pin')} ${onlyInTab ? 'sent or waiting in this tab' : 'saved'}, ${left} left. ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`;
+      const message = `${saved + queued ? `${partialSaveMessage(saved + queued, left, onlyInTab)} ` : ''}${error instanceof Error ? error.message : 'Could not save this activity.'}`;
       toast.error(message, { id: SEND_MESSAGE });
       setFailed({ from: 'send', message });
     } finally {
@@ -423,7 +424,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
       if (waited === 'on phone' || waited === 'in tab') setWaitingFor(waited === 'in tab' ? 'tab' : 'phone');
-      else toast.success('Recorded: no activity found.');
+      else toast.success('No activity found saved.');
       noActivityKey.current = generateSubmissionKey();
       onDone(waited === 'on phone' || waited === 'in tab');
     } catch (error) {
@@ -445,7 +446,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
         </Button>
         <Card className="space-y-md p-lg sm:p-xl">
           <h1 ref={waitingRef} tabIndex={-1} className="outline-none font-headline text-headline-md tracking-tight sm:text-headline-lg">{waitingFor === 'phone' ? 'Saved on this phone' : 'Not saved on this phone'}</h1>
-          <p className="font-body text-body-md">{waitingFor === 'phone' ? 'It will be sent to DPH when you have signal. Nothing goes to Pestec until a supervisor sends it.' : 'Keep this tab open until it’s sent, or it will be lost.'}</p>
+          <p className="font-body text-body-md">{waitingFor === 'phone' ? 'It will sync with the staff app when signal returns. Nothing goes to Pestec until a supervisor sends a baiting request.' : 'Keep this tab open until it syncs, or it will be lost.'}</p>
           <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => { setWaitingFor(null); setShowProblems(false); if (!pins.length) addComplaintPin(); }}>
             <Plus className="mr-2 h-4 w-4" aria-hidden="true" />Log more activity
           </Button>
@@ -462,7 +463,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Log activity</h1>
         <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">
-          {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}{atComplaint ? 'Say what you saw there, then send it.' : 'Add a pin at each spot, then send them together.'}
+          {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}{LOG_ACTIVITY_COPY.intro}
         </p>
         {!complaint && (
           <p className="mt-xs font-body text-body-sm text-muted-foreground">
@@ -473,7 +474,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
       {!isOnline && (
         <Banner icon={WifiOff} className="mb-lg">
-          {atComplaint ? 'No signal. What you enter is saved on this phone and sent when you’re back online.' : 'No signal. “Use my location” still works, and your pins are sent when you’re back online.'}
+          {LOG_ACTIVITY_COPY.noSignal}
         </Banner>
       )}
 
@@ -504,7 +505,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           {pins.length === 0 && !atComplaint && <EmptyState className="hidden min-[840px]:flex">No pins yet. Each pin you add shows here, with its questions.</EmptyState>}
           {pins.length > 0 && (
             <section aria-labelledby="pins-heading">
-              <h2 id="pins-heading" className="mb-sm font-headline text-headline-sm tabular-nums">{atComplaint && pins.length === 1 ? 'What you saw' : `${plural(pins.length, 'pin')} to send`}</h2>
+              <h2 id="pins-heading" className="mb-sm font-headline text-headline-sm tabular-nums">{atComplaint && pins.length === 1 ? 'What you saw' : mapPinsHeading(pins.length)}</h2>
               <ol ref={listRef} className="space-y-md">
                 {pins.map((pin, index) => (
                   <li key={pin.id} data-pin={pin.id} className="scroll-mt-4 rounded-lg border bg-surface">
@@ -611,14 +612,14 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
               {failed?.from === 'send' && <p className="font-label text-label-sm font-semibold text-destructive">Not sent. {failed.message}</p>}
               {firstWrong && !sending && (
                 <p id="send-needs" className="font-label text-label-sm tabular-nums text-muted-foreground">
-                  <span className="font-semibold text-foreground">Not ready to send.</span> {atComplaint && pins.length === 1 ? problemWith(firstWrong) : sendProblemMessage(pins.indexOf(firstWrong) + 1, problemWith(firstWrong), wrong.length - 1)}
+                  <span className="font-semibold text-foreground">Not ready to save.</span> {atComplaint && pins.length === 1 ? problemWith(firstWrong) : sendProblemMessage(pins.indexOf(firstWrong) + 1, problemWith(firstWrong), wrong.length - 1)}
                 </p>
               )}
             </div>
             {/* Never disabled for a missing answer: a tap takes the technician to it, and a disabled button can't say why. */}
             <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-tap w-full font-label text-label-lg tabular-nums sm:w-auto sm:shrink-0 sm:px-xl ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
-              {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? 'Sending…' : atComplaint && pins.length === 1 ? 'Send activity' : `Send ${plural(pins.length, 'pin')}`}
+              {sending ? <Spinner /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {sending ? LOG_ACTIVITY_COPY.saving : LOG_ACTIVITY_COPY.save}
             </Button>
           </div>
         </div>
@@ -676,7 +677,7 @@ function answerIn(question: HTMLElement): HTMLElement | null {
 
 function SpotField({ pin, problem, onChange }: { pin: DraftPin; problem: PinProblem | null; onChange: (next: Partial<DraftPin>) => void }) {
   return (
-    <Question ask="spot" problem={problem} label="Where exactly?" hint="Pestec sees this. Choose every corner that applies at an intersection, or the side of the street mid-block.">
+    <Question ask="spot" problem={problem} label="Where exactly?" hint={`${LOG_ACTIVITY_COPY.pestecVisible} Choose every corner that applies at an intersection, or the side of the street mid-block.`}>
       <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={pin.sides} onChange={sides => onChange(pickSides(pin, sides))} />
       <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
     </Question>
@@ -724,7 +725,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted font-label text-label-md font-semibold tabular-nums">{number}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-label text-label-md font-semibold">{pinTitle(pin)}</span>
-            <span className="block truncate font-label text-label-sm tabular-nums text-muted-foreground">{locked ? 'Sending… You can’t change this pin now.' : summary}</span>
+            <span className="block truncate font-label text-label-sm tabular-nums text-muted-foreground">{locked ? 'Saving… You can’t change this map pin now.' : summary}</span>
           </span>
           {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -757,7 +758,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
             </PestSection>
           )}
           {has('Mosquitoes') && (
-            <PestSection title="Mosquitoes" note="Sending this emails the DPH mosquito alert list.">
+            <PestSection title="Mosquitoes" note={LOG_ACTIVITY_COPY.mosquitoAlert}>
               <Question ask="water" problem={problem} label="Is there standing water?">
                 <ChoiceChips name="Is there standing water?" columns={3} options={STANDING_WATER} value={pin.standingWater || null} onChange={standingWater => onChange({ standingWater })} />
               </Question>
@@ -839,10 +840,10 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
           <Disclosure bodyClassName="space-y-4" label="More details (optional)">
               <Field label="Address" htmlFor={id('location')} hint="The name of this pin, and of a new location made from it. Changing it doesn’t move the pin on the map."><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
-              <Field label="Food or garbage sources" htmlFor={id('food')} hint="Pestec sees this. Leave out names and contact details." count={{ current: pin.foodAndGarbageSources.length, max: 5000 }}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
-              <Field label="Harborage sites" htmlFor={id('harborage')} hint="Pestec sees this. Leave out names and contact details." count={{ current: pin.harborageSitesObserved.length, max: 5000 }}><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
+              <Field label="Food or garbage sources" htmlFor={id('food')} hint={`${LOG_ACTIVITY_COPY.pestecVisible} Leave out names and contact details.`} count={{ current: pin.foodAndGarbageSources.length, max: 5000 }}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
+              <Field label="Harborage sites" htmlFor={id('harborage')} hint={`${LOG_ACTIVITY_COPY.pestecVisible} Leave out names and contact details.`} count={{ current: pin.harborageSitesObserved.length, max: 5000 }}><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
               <div className="rounded-lg bg-muted p-3">
-              <Field label="Notes" htmlFor={id('notes')} hint="For staff only. Pestec never sees these." count={{ current: pin.details.length, max: 5000 }}><Textarea id={id('notes')} className={`${fieldTextareaClass} bg-background`} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
+              <Field label="Notes" htmlFor={id('notes')} hint={LOG_ACTIVITY_COPY.staffOnly} count={{ current: pin.details.length, max: 5000 }}><Textarea id={id('notes')} className={`${fieldTextareaClass} bg-background`} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>
               </div>
           </Disclosure>
         </fieldset>
@@ -896,7 +897,7 @@ function locationOptions(pin: DraftPin, { nearby, shared, choice }: PinPlace, li
     ...shared.map(place => ({ value: `new:${place.key}`, title: place.address, detail: `New ${typeNoun(place.type ?? plainType(place.kind))}, same as another pin` })),
     ...(own ? [{ value: `new:${pin.id}`, title: `New location: ${own.address}`, detail: own.type ?? plainType(own.kind) }] : []),
     // Only when there is no list to choose from, such as with no signal, or no address to name a new location.
-    ...(listLoaded ? (own ? [] : [{ value: 'later', ...(reachesReview(pin) ? { title: 'Let a supervisor pick', detail: 'This pin has no address, so it waits in Review.' } : { title: 'No location', detail: 'This pin has no address. It still shows on the Activity map.' }) }]) : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it sends, or a supervisor picks.' }]),
+    ...(listLoaded ? (own ? [] : [{ value: 'later', ...(reachesReview(pin) ? { title: 'Let a supervisor pick', detail: 'This pin has no address, so it waits in Review.' } : { title: 'No location', detail: 'This pin has no address. It still shows on the Activity map.' }) }]) : [{ value: 'later', title: 'Match it later', detail: 'The list of locations isn’t available. The app matches the pin when it syncs, or a supervisor picks.' }]),
   ];
 }
 
