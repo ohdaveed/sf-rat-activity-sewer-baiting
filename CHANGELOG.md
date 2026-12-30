@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-30
+- **Follow-ups keep every finding, and sites that look the same can be told apart.** Not live until the staff app is published.
+  - If findings for one follow-up are sent from two devices at the same moment, both are kept in the note. Before, the later one replaced the earlier one. Sending findings now takes about 2 seconds.
+  - Assign a follow-up: sites with the same description, type and structure ID also show their GPS pin.
+  - The chosen site and each follow-up have a **Map** link to the site's pin.
 - **The staff app was published with everything up to #266.** This was checked in Zite at 6:36 PM on Dec 29. Lines below that say "not live until the staff app is published" were written before that. The Pestec app has small shared changes that are not published yet.
 - **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
   - Requests: the row's link covered the status labels, so a tap opened the request instead.

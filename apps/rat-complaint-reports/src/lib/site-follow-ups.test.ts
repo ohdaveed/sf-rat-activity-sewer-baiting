@@ -1,6 +1,6 @@
 import { describe,it } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowedFollowUpAction, followUpFingerprint, overdueFollowUp, readyForReview } from './site-follow-ups';
+import { siteOptionLabels, allowedFollowUpAction, followUpFingerprint, overdueFollowUp, readyForReview } from './site-follow-ups';
 const tech={id:'tech',supervisor:false},other={id:'other',supervisor:false},boss={id:'boss',supervisor:true};
 const open={id:'a',status:'Open',assignedTechnician:['tech'],dueDate:'2026-12-29'};
 describe('follow-up workflow',()=>{
@@ -31,5 +31,24 @@ describe('follow-up workflow',()=>{
     assert.equal(allowedFollowUpAction(open,'cancel',tech),false);
     for(const action of ['start','findings','complete','cancel'] as const)
       assert.equal(allowedFollowUpAction({...open,status:'Cancelled'},action,boss),false);
+  });
+});
+
+describe('site names in the assignment list',()=>{
+  const basin={name:'Main St and 1st St, NW corner',type:'Catch basin',structureId:''};
+  const label=(sites:Parameters<typeof siteOptionLabels>[0])=>[...siteOptionLabels(sites).values()];
+  it('adds the GPS pin only to sites that would read the same',()=>{
+    assert.deepEqual(label([
+      {...basin,id:'a',latitude:37.77,longitude:-122.42},
+      {...basin,id:'b',name:'main st and 1st st, NW corner ',latitude:37.7703,longitude:-122.42},
+      {...basin,id:'c',structureId:'CB-1',latitude:37.77,longitude:-122.42},
+    ]),[
+      'Main St and 1st St, NW corner · Catch basin · GPS pin 37.770000, -122.420000',
+      'main st and 1st st, NW corner · Catch basin · GPS pin 37.770300, -122.420000',
+      'Main St and 1st St, NW corner · Catch basin · CB-1',
+    ]);
+  });
+  it('says so when a look-alike has no pin',()=>{
+    assert.match(label([{...basin,id:'a',latitude:null,longitude:null},{...basin,id:'b',latitude:37.77,longitude:-122.42}])[0]!,/No GPS pin$/);
   });
 });
