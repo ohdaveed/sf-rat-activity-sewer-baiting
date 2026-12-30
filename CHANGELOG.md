@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-30
+- **Locations and PUR Log start higher on phones** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Locations: the filter buttons are behind a Filters button, as on PUR Log, Complaints and Requests. It says how many are on, such as "Filters (1)".
+  - The line under the title of Locations and PUR Log shows only on wider screens.
 - **The staff app was published with everything up to #266.** This was checked in Zite at 6:36 PM on Dec 29. Lines below that say "not live until the staff app is published" were written before that. The Pestec app has small shared changes that are not published yet.
 - **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
   - Requests: the row's link covered the status labels, so a tap opened the request instead.
