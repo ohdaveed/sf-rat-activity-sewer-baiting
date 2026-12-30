@@ -20,6 +20,7 @@
   - Only a supervisor can add a missing EPA registration number.
   - The rest of a mosquito report can still be edited, as before.
 - **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
+  - PUR Log: the progress bar is gone. "0 of 4 entered in PUR" stays, as words.
   - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same.
   - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.
   - PUR Log: the text at the top is one sentence. The yellow "to do" number beside the title is gone, and so is "remaining". The line above the bar says how many are entered.

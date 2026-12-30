@@ -430,7 +430,7 @@ and the choices written on this page, win where the two differ.
   reader, and is added a moment after the blocks so that it is read out. A button that is working shows a `Spinner`.
 - **Checkboxes and switches**: the shared `Checkbox` is an 18px box and `Switch` is 52 by 32px. Both have a 48px tap area. Don't resize the box on a page.
 - **Messages** (toasts): dark, with white text and the action in light blue. Don't style the action on the page.
-- **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it. A dot marks the end of the track.
+- **Progress**: the shared 4px `Progress` bar, always with the numbers in words above it. A dot marks the end of the track. Use it only for something moving toward done, such as an upload or a form. A count of records is words alone.
 - **Data tables**: a gray heading row (`tableHeadClass`), a line between rows, and a light-blue fill on picked rows. Below
   the width a table needs, show cards or blocks.
 - **Lists you can tick**: `SelectionBar` on top of the list ("Select all 2", "2 selected", "Clear"). It turns light blue once
