@@ -1,4 +1,17 @@
-# Source Baiting Requests Implementation Plan
+# Current Work: Activity-to-Pestec UX Copy
+
+Implementation plan: `docs/superpowers/plans/2026-12-30-activity-to-pestec-copy.md`
+
+- [x] Approve the end-to-end copy design.
+- [x] Write and self-review the implementation plan.
+- [ ] Task 1: Define and test the copy contract.
+- [ ] Task 2: Apply technician activity-save copy and verify it.
+- [ ] Task 3: Apply supervisor review-and-send copy and verify the full handoff.
+- [ ] Complete the whole-branch review.
+
+---
+
+# Archived Plan: Source Baiting Requests
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
