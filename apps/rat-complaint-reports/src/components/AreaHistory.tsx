@@ -550,7 +550,7 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
             {level && <Badge tone={levelTone(level)}>{level}</Badge>}
             {statuses.map(status => <Badge key={status.label} tone={status.tone}>{status.label}</Badge>)}
           </span>
-          {showTitle && <AddressLink to={target?.to ?? '/complaints/$id'} recordId={target?.id} className={target ? 'z-10' : undefined}>{row.title}</AddressLink>}
+          {showTitle && <AddressLink to={target?.to ?? '/complaints/$id'} recordId={target?.id} also={[rowLabel(record), day && formatDay(row.dateDay)].filter(Boolean).join(', ')} className={target ? 'z-[1]' : undefined}>{row.title}</AddressLink>}
           {signs && <span className="block text-xs text-muted-foreground">{signs}</span>}
         </span>
       </div>

@@ -582,7 +582,7 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
     <article id={requestAnchor(request.id)} className="scroll-mt-24 rounded-lg border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3><AddressLink to="/baiting-requests/$id" recordId={request.id}>{request.locationOfSewer || fallbackAddress || 'No address'}</AddressLink></h3>
+          <h3><AddressLink to="/baiting-requests/$id" recordId={request.id} also={request.requestNumber}>{request.locationOfSewer || fallbackAddress || 'No address'}</AddressLink></h3>
           {request.requestNumber && <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">{request.requestNumber}</p>}
           <p className="mt-1 font-body text-body-sm text-muted-foreground tabular-nums">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>

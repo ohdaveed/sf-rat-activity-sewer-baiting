@@ -8,7 +8,7 @@
   - Filters and Sort by have their label above the box on every page.
   - Repeated and empty details are gone. A baiting request no longer lists its location, cross street and date again under the title. Locations no longer show counts of zero.
   - Dashes in tables are words, such as "No request" and "Nothing missing". Cross streets always read "Near 14th Street".
-  - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number.
+  - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number. Sewer problems and Mosquitoes show where Pestec says the structure is, and name the request's address under it when that is a different one.
 - **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
   - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same and follow the Hide demo switch.
   - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.

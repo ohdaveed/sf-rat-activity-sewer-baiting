@@ -213,7 +213,7 @@ const Empty = ({ children }: { children: React.ReactNode }) => <EmptyState align
 function LocationLink({ location }: { location: LocationSummary }) {
   return (
     <li className="relative px-lg py-sm font-body text-body-sm hover:bg-muted/60">
-      <AddressLink to="/locations/$id" recordId={location.id} wholeRow>{location.address || 'No address'}</AddressLink>
+      <AddressLink to="/locations/$id" recordId={location.id} also={location.locationId} wholeRow>{location.address || 'No address'}</AddressLink>
       <span className="block font-mono text-mono-sm tabular-nums text-muted-foreground">{location.locationId}</span>
     </li>
   );
@@ -226,7 +226,7 @@ function Complaints({ items, empty }: { items: Details['complaints']; empty: str
       {items.map(item => (
         <li key={item.id} className="relative flex min-h-[56px] items-center justify-between gap-md px-lg py-sm font-body text-body-sm hover:bg-muted/60">
             <div className="min-w-0">
-              <AddressLink to="/complaints/$id" recordId={item.id} wholeRow>{[item.address || 'No address', item.unitNumber && `unit ${item.unitNumber}`].filter(Boolean).join(', ')}</AddressLink>
+              <AddressLink to="/complaints/$id" recordId={item.id} also={item.complaintId} wholeRow>{[item.address || 'No address', item.unitNumber && `unit ${item.unitNumber}`].filter(Boolean).join(', ')}</AddressLink>
               <span className="block break-words tabular-nums text-muted-foreground"><span className="font-mono text-mono-sm">{item.complaintId}</span>{item.dateReceived && ` · Received ${formatDay(item.dateReceived)}`}</span>
             </div>
             <Badge tone={complaintStatusTone(item.status, item.archived)}>{item.archived ? 'Archived' : complaintStatusLabel(item.status)}</Badge>

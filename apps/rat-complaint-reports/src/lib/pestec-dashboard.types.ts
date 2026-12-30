@@ -56,6 +56,8 @@ export type ReviewRow = {
 export type FindingRow = {
   locationId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
   zipCode: string; locationOfSewer: string;
+  /** Where Pestec says this structure is. The request's address can be another one. */
+  location: string;
   dateResponded: string; structure: string;
   obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string;
   missingHardware: string[]; hardwareReplaced: boolean;

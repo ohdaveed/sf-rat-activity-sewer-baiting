@@ -482,12 +482,15 @@ function SortButton({ header, sort, onSort }: { header: string; sort: TableSort 
 
 type LinkedRow = { requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string; locationOfSewer: string; zipCode: string };
 
-/** The address opens the request, with its number under it. The complaint is another record, so it has its own link. */
-function RequestAddress({ row }: { row: LinkedRow }) {
+/** `at` is where one structure is, when Pestec wrote that down. The address opens the request, with its number under it. The complaint is another record, so it has its own link. */
+function RequestAddress({ row, at }: { row: LinkedRow; at?: string }) {
+  // The ZIP code is the request's, so it stays with the request's address.
+  const elsewhere = Boolean(at && row.locationOfSewer && !at.toLowerCase().includes(row.locationOfSewer.toLowerCase()));
   return (
     <div className="min-w-0">
-      <AddressLink to="/baiting-requests/$id" recordId={row.requestId} look="table">{row.locationOfSewer || (row.requestId ? 'No address' : 'Not linked to a request')}</AddressLink>
-      {row.requestId && <p className="font-body text-body-sm text-muted-foreground"><span className="font-mono text-mono-sm tabular-nums">{row.requestNumber || 'No request number'}</span>{row.zipCode && ` · ${row.zipCode}`}</p>}
+      <AddressLink to="/baiting-requests/$id" recordId={row.requestId} look="table" also={row.requestNumber}>{at || row.locationOfSewer || (row.requestId ? 'No address' : 'Not linked to a request')}</AddressLink>
+      {row.requestId && <p className="font-body text-body-sm text-muted-foreground"><span className="font-mono text-mono-sm tabular-nums">{row.requestNumber || 'No request number'}</span>{!elsewhere && row.zipCode && ` · ${row.zipCode}`}</p>}
+      {elsewhere && <p className="break-words font-body text-body-sm text-muted-foreground">Request is for {[row.locationOfSewer, row.zipCode].filter(Boolean).join(', ')}</p>}
       {row.complaintRecordId && row.complaintId && (
         <Link to="/complaints/$id" params={{ id: row.complaintRecordId }} className="inline-flex min-h-tap items-center rounded font-body text-body-sm text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0">Complaint {row.complaintId}</Link>
       )}
@@ -628,7 +631,10 @@ function ReviewList({ rows, isSupervisor }: { rows: ReviewRow[]; isSupervisor: b
 }
 
 const findingColumns = (extra: Column<FindingRow>[]): Column<FindingRow>[] => [
-  ...requestColumns<FindingRow>(),
+  { header: 'Request', csv: row => row.requestNumber, csvOnly: true },
+  { header: 'Complaint', csv: row => row.complaintId, csvOnly: true },
+  { header: 'Location', className: 'min-w-[13rem]', cell: row => <RequestAddress row={row} at={row.location} />, csv: row => row.location || row.locationOfSewer },
+  { header: 'Request address', csv: row => row.locationOfSewer, csvOnly: true },
   { header: 'Responded', cell: row => formatDay(row.dateResponded), csv: row => row.dateResponded, sort: row => row.dateResponded, className: 'whitespace-nowrap' },
   { header: 'Structure', cell: row => row.structure || <Blank />, csv: row => row.structure },
   ...extra,
@@ -643,15 +649,15 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems" searchHint="Search address, request, structure…"
       empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
-      searchText={row => [row.requestNumber, row.complaintId, row.locationOfSewer, row.zipCode, row.structure, obstruction(row), hardware(row)].join(' ')}
+      searchText={row => [row.requestNumber, row.complaintId, row.location, row.locationOfSewer, row.zipCode, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
         { header: 'Obstruction', cell: row => obstruction(row) || <Blank>None</Blank>, csv: obstruction },
         { header: 'Hardware', cell: row => (hardware(row) ? <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag> : <Blank>Nothing missing</Blank>), csv: hardware },
       ])}
       card={row => (
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3"><RequestAddress row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
-          <p className="text-sm font-medium">{row.structure || 'Location'}</p>
+          <div className="flex items-start justify-between gap-3"><RequestAddress row={row} at={row.location} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
+          {row.structure && <p className="text-sm font-medium">{row.structure}</p>}
           {obstruction(row) && <p className="text-sm text-muted-foreground">Obstructed: {obstruction(row)}</p>}
           {hardware(row) && <Flag tone={row.hardwareReplaced ? 'quiet' : 'caution'}>{hardware(row)}</Flag>}
         </div>
@@ -668,7 +674,7 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search address, request, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}
-      searchText={row => [row.requestNumber, row.complaintId, row.locationOfSewer, row.zipCode, row.structure, row.mosquitoesSeen, row.mosquitoLevel].join(' ')}
+      searchText={row => [row.requestNumber, row.complaintId, row.location, row.locationOfSewer, row.zipCode, row.structure, row.mosquitoesSeen, row.mosquitoLevel].join(' ')}
       columns={findingColumns([
         { header: 'Seen', cell: row => row.mosquitoesSeen, csv: row => row.mosquitoesSeen },
         { header: 'Amount', cell: row => (row.mosquitoLevel ? <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag> : <Blank />), csv: row => row.mosquitoLevel },
@@ -676,8 +682,8 @@ function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: st
       ])}
       card={row => (
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-3"><RequestAddress row={row} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
-          <p className="text-sm font-medium">{row.structure || 'Location'}</p>
+          <div className="flex items-start justify-between gap-3"><RequestAddress row={row} at={row.location} /><span className="shrink-0 text-xs text-muted-foreground">{formatDay(row.dateResponded)}</span></div>
+          {row.structure && <p className="text-sm font-medium">{row.structure}</p>}
           <div className="flex flex-wrap items-center gap-2 text-sm"><Bug className="h-4 w-4 text-destructive" />{row.mosquitoesSeen}{row.mosquitoLevel && <Flag tone={levelTone(row.mosquitoLevel)}>{row.mosquitoLevel}</Flag>}</div>
           {row.standingWater && <p className="text-xs text-muted-foreground">Standing water: {row.standingWater}</p>}
         </div>

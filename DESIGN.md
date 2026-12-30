@@ -377,6 +377,7 @@ and the choices written on this page, win where the two differ.
 - **Address links**: the address is the title of a card or row, and it is the link that opens the record (`AddressLink`,
   staff app). IDs and numbers near it are plain text, so a record has one link. A second record in the row, such as the
   complaint a request came from, keeps its own link. On a record's own page the address is the `h1`, so lists there link by number or date.
+  Where two records can share an address, `also` adds the number for screen readers.
   A pin with no location opens its complaint, or Area history at that spot. In a table of places, `wholeRow` makes the whole row tappable.
 - **What a card or row says**: only what helps someone act. Leave out an empty field, a zero count and anything the page or card
   already says. Where a table cell has to say something, use words ("No request", "Nothing missing"), never a dash.

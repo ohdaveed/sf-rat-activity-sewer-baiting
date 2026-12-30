@@ -30,20 +30,22 @@ const WHOLE_ROW = "after:absolute after:inset-0 after:content-[''] focus-visible
  * The address on a card or row. It is always the thing that opens the record, so IDs and numbers near it are plain text.
  * With nothing to open, it is plain text too.
  */
-export function AddressLink({ to, recordId, look = 'row', wholeRow = false, newTab = false, className, children }: {
+export function AddressLink({ to, recordId, look = 'row', wholeRow = false, newTab = false, also, className, children }: {
   to: RecordPage;
   recordId: string | null | undefined;
   look?: Look;
   wholeRow?: boolean;
   /** For a page with unsaved answers. */
   newTab?: boolean;
+  /** What sets this record apart, such as its number. Two records can share an address, and a screen reader's list of links shows only the link's own words. */
+  also?: string | null;
   className?: string;
   children: ReactNode;
 }) {
   if (!recordId) return <span className={cn(addressTextClass(look), className)}>{children}</span>;
   return (
     <Link to={to} params={{ id: recordId }} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={cn(addressLinkClass(look), wholeRow ? WHOLE_ROW : TAP_AREA, className)}>
-      {children}{newTab && <span className="sr-only"> (opens in a new tab)</span>}
+      {children}{also && <span className="sr-only">, {also}</span>}{newTab && <span className="sr-only"> (opens in a new tab)</span>}
     </Link>
   );
 }

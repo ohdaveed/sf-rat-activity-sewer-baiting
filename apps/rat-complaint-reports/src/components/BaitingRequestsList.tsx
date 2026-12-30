@@ -369,7 +369,7 @@ export function BaitingRequestsListView({
                         params={{ id: row.id }}
                         className="text-link underline underline-offset-2 after:absolute after:inset-0 hover:decoration-2 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                       >
-                        {row.locationOfSewer || 'No address'}
+                        {row.locationOfSewer || 'No address'}{row.requestNumber && <span className="sr-only">, {row.requestNumber}</span>}
                       </Link>
                     </p>
                     <p className="mt-0.5 font-label text-label-sm tabular-nums text-muted-foreground">

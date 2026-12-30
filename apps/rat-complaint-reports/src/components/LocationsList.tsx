@@ -138,7 +138,7 @@ function LocationRow({ location }: { location: LocationListItem }) {
     <li className="relative flex min-h-[56px] items-center gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60">
         <div className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            <AddressLink to="/locations/$id" recordId={location.id} wholeRow className="min-w-0">{location.address || 'No address'}</AddressLink>
+            <AddressLink to="/locations/$id" recordId={location.id} also={appId || legacyId} wholeRow className="min-w-0">{location.address || 'No address'}</AddressLink>
             {demo && <Badge tone="test">{demo}</Badge>}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-xs text-muted-foreground">
