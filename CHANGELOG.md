@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-30
+- **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
+  - Requests: the row's link covered the status labels, so a tap opened the request instead.
+  - PUR Log: a link to Monthly summary arrives with this month's totals already on the page.
 - **Cards, headings and labels follow one set of rules in the staff app** (David asked). Not live until the staff app is published. The rules are in DESIGN.md.
   - The address is the link that opens a card or row, on every list: Review, Locations, PUR Log, Pestec results, the lists on a complaint's page and a location's page, the Activity map and Area history. IDs and request numbers beside it are plain text.
   - Review, Needs a location: a pin has no location to open yet, so its address opens the complaint it was logged for, or Area history at that spot.
@@ -32,12 +35,12 @@
   - New complaint: on phones the questions use the full width of the screen. On a computer each part is its own card, as on Edit complaint.
   - Activity map: search for a San Francisco address or corner, and the map goes there. A ring marks the spot until you clear the search. It is only a mark: nothing is logged or saved.
 - **The old survey app is deleted** (David decided, #241). `apps/sf-rat-activity-survey` had no live app and nothing used its code. Nothing to publish.
-- **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Not live until both apps are published.
+- **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Live in staging since Dec 29.
   - PDF batch: the filters above the list of files are 44px tall with a check on the picked one, like every other filter. Before, they were 36px tall and only the color showed the choice.
   - Activity map: "Needs action" shows a check when it is on.
   - Review, on the narrowest phones: "To send", "Sent" and "Settled" fit their buttons.
   - A page or list that is loading shows the same pale blue blocks, and a screen reader says what is loading. Before, most of them said nothing.
-- **Warnings, errors, success messages and empty lists look the same everywhere** (Material 3 audit). Not live until both apps are published.
+- **Warnings, errors, success messages and empty lists look the same everywhere** (Material 3 audit). Live in staging since Dec 29.
   - Each message has an icon, 14px text and the same space around it. A warning, an error, a success and a note each have their own icon, so color is never the only sign.
   - Buttons in a message sit at the right, and go under the words on a phone. "Open complaint" and "View existing" in the PDF batch are buttons, not small links.
   - "Needs Pin", "Test mode" and offline reports waiting to sync now use the same yellow as other warnings. Before, they were paler.

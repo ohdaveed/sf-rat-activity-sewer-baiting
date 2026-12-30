@@ -73,7 +73,7 @@ function StatusBadges({ badges, className }: { badges: RequestLineBadge[]; class
           <button
             type="button"
             onClick={e => e.stopPropagation()}
-            className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="relative z-10 inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Badge tone={badge.tone} className={className}>{badge.label}</Badge>
           </button>
