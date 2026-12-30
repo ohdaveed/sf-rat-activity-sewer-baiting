@@ -37,7 +37,7 @@ Both apps share one database. The one in this workspace is **staging**, with dem
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record, its corrections and whether it is entered in PUR. **Monthly summary** totals each product for a month, to copy or download.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
 - **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it. **Download all (WebP)** saves every sample as a picture, in one ZIP.
-- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Daily summary list, Technician emails list, bait products, supervisors and the Pestec map link.
+- **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Technician emails list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
 
 **Pestec Treatment Report (contractor)**
@@ -55,7 +55,7 @@ Both apps share one database. The one in this workspace is **staging**, with dem
 
 ## Email test mode
 
-While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps, the weekday waiting summary and the monthly pesticide report, goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. To go live, delete the `ZITE_MAILTRAP_API_KEY` secret in Zite.
+While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. Test mode stays on in this staging workspace for good. On go-live day the `ZITE_MAILTRAP_API_KEY` secret is deleted in the live workspace only ([plan](docs/superpowers/plans/2026-12-29-live-database.md)).
 
 ## Repo layout
 
@@ -63,7 +63,7 @@ While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_I
 apps/
   rat-complaint-reports/     Staff app (React, TanStack Router, Tailwind)
   pestec-treatment-report/   Pestec's no-sign-in form
-automations/                 Scheduled emails (monthly pesticide report, weekday waiting summary) and GitHub notices to Notion
+automations/                 GitHub notices to Notion
 packages/components/         Shared UI components (shadcn/ui)
 context/                     What Zite's agent reads: overview, working rules, glossary, specification
 zite.schema.json             Database tables and fields

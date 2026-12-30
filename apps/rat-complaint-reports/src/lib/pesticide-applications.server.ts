@@ -1,13 +1,13 @@
 import { archiveTablesOn, zite } from './db.server';
-import type { ReportedApplication } from './pesticide-report-email';
+import type { ReportedApplication } from './pur-log';
 
-// Read by the monthly pesticide report email and by the PUR Log's monthly summary, so the two always agree.
+// Read by the PUR Log's monthly summary.
 
 const PAGE = 1000;
 
 /**
  * In San Francisco by ZIP code or by map pin, so a mistyped ZIP doesn't drop a record the state needs. With neither, it is
- * kept, so it is never dropped without anyone knowing. The email says the ZIP is missing.
+ * kept, so it is never dropped without anyone knowing.
  */
 export function inSanFrancisco(row: Record<string, unknown>): boolean {
   const zip = String(row.zipCode ?? '').trim();
@@ -15,7 +15,7 @@ export function inSanFrancisco(row: Record<string, unknown>): boolean {
   const hasPin = Boolean(latitude && longitude);
   return zip.startsWith('941') || (!zip && !hasPin) || (hasPin && latitude >= 37.70 && latitude <= 37.84 && longitude >= -122.52 && longitude <= -122.35);
 }
-/** Practice records are named for it: "TEST 2", "TEST DEMO 14 - Mission St", "DEMO 27 - Ocean Ave". The email says they are left out. */
+/** Practice records are named for it: "TEST 2", "TEST DEMO 14 - Mission St", "DEMO 27 - Ocean Ave". */
 const notPractice = (row: string) => `COALESCE(${row}.location, '') NOT ILIKE 'TEST%' AND COALESCE(${row}.location, '') NOT ILIKE 'DEMO%'`;
 const sfDay = (column: string) => `(${column} AT TIME ZONE 'America/Los_Angeles')::date`;
 

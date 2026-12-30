@@ -24,7 +24,7 @@ export const monthlySummaryQuery = (month: string) => queryOptions({
   staleTime: 30_000,
 });
 
-/** One month's pesticide by product, for the state's monthly summary report. It reads the same records as the monthly pesticide report email. */
+/** One month's pesticide by product, for the state's monthly summary report. */
 export function PurMonthlySummary({ months }: { months: Array<{ value: string; label: string }> }) {
   const [month, setMonth] = useState(months[0].value);
   const label = months.find(item => item.value === month)?.label ?? month;

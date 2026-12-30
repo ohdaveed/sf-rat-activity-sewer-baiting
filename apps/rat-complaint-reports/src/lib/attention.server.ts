@@ -2,13 +2,10 @@ import { zite } from './db.server';
 import { text } from './row-values';
 import { waitsForReview } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
-import { countRequests, countToReview, type RequestCounts, type CountedRequest, type WaitingCounts } from './attention';
-import { loadStillMissed } from './missed-places.server';
+import { countRequests, countToReview, type RequestCounts, type CountedRequest } from './attention';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
 import { stillToSend } from './treatment-failures';
 import { loadTreatmentFailures } from './treatment-failures.server';
-import { summaryRecipients } from './waiting-email';
-
 
 /** Requests Pestec has and hasn't finished, and any with a report still to review. */
 export async function loadRequestCounts(now = new Date()): Promise<RequestCounts> {
@@ -48,20 +45,4 @@ export async function loadReviewCount(): Promise<{ toReview: number; failures: n
 export async function loadReviewNavCount(): Promise<{ count: number }> {
   const { toReview, failures } = await loadReviewCount();
   return { count: toReview + failures };
-}
-
-export async function loadWaitingCounts(now = new Date()): Promise<WaitingCounts> {
-  const [review, { withoutComplaint: _withoutComplaint, ...requests }, missed] = await Promise.all([loadReviewCount(), loadRequestCounts(now), loadStillMissed()]);
-  return { ...review, ...requests, missedPlaces: missed.length };
-}
-
-/** Who gets the weekday summary. Throws when there is nobody, so the automation fails where it can be seen. */
-export async function loadSummaryRecipients(): Promise<string[]> {
-  const [listed, supervisors] = await Promise.all([
-    zite.emailRecipients.findAll({ filters: { recipientType: 'Daily summary' }, limit: 100 }),
-    zite.supervisors.findAll({ limit: 200 }),
-  ]);
-  const to = summaryRecipients(listed.records.map(record => record.email ?? ''), supervisors.records.map(record => record.email ?? ''));
-  if (!to.length) throw new Error('The weekday waiting summary has nobody to go to. Add a supervisor or a Daily summary address in Settings.');
-  return to;
 }

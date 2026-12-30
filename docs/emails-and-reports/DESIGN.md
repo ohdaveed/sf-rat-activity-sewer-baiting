@@ -11,8 +11,6 @@ How every email the apps send, and every report they create, should look and rea
 | Treatment failure notice | Pestec | `failure-notice-email.ts` |
 | Mosquito alert | Staff | `mosquito-alert-email.ts` |
 | Pestec treatment report; mosquitoes seen by Pestec | Staff | `pestec-emails.ts` (Pestec app) |
-| Monthly pesticide report | Staff | `pesticide-report-email.ts` |
-| Weekday waiting summary (counts and links only) | Staff | `waiting-email.ts` |
 | Complaint case file (PDF) | Staff | `complaint-print-pdf.ts`, with its text in `case-file-logic.ts` |
 | Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
@@ -69,7 +67,7 @@ The navy header and the blue buttons stay as they are.
 | `hhvc-muted` | Labels, small print, footer | `#b6c0cf` | 9.8:1 and 8.4:1 |
 | `hhvc-link` | Links outside a button | `#9ec5ff` | 10.2:1 and 8.7:1 |
 | `hhvc-line` | Anything with a grey border | `#37445a` | |
-| `hhvc-edge`, `hhvc-rule` | The navy card edge and table header rule | `#7fb0f5` | 8.1:1 on the page |
+| `hhvc-edge` | The navy card edge | `#7fb0f5` | 8.1:1 on the page |
 | `hhvc-blue` | Blue strip, action block, status pill | `#e9f1fe` on `#12305c` | 11.5:1 |
 | `hhvc-amber` | Amber strip, test strip | `#f9e3a3` on `#3d2f06` | 10.3:1 |
 | `hhvc-high` | The High pill | `#ffb9a6` on `#40190f` | 9.3:1 |
@@ -120,7 +118,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | 5b | Small pictures of the photos | `photoGallery()`, fed by `emailPhotos()` | The two emails Pestec gets, when a photo can be shown |
 | 5c | Grey note box | `noteBox()` | Baiting requests: what to do after each visit |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
-| 7 | Link into the staff app | `emailButton()` | Staff emails about one record, and each line of the weekday summary. Never in an email to Pestec |
+| 7 | Link into the staff app | `emailButton()` | Staff emails about one record. Never in an email to Pestec |
 | 8 | Footer, ending with the privacy line | `emailPage({ footer })` | Always |
 
 **Spacing:** 24px side padding, 16px on a phone. 12px under each fact. 14px by 16px inside a card, and 12px between cards.
@@ -157,14 +155,14 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Photos:** up to six small pictures, three across (two across for two photos), each linked to the full photo, named "Photo 1", "Photo 2" because nobody writes captions. Only files kept on Zite's upload hosts, in a format mail apps draw (JPEG, PNG, GIF, WebP). A line under them says how many files there are and that they are attached. With none to show, the fact reads "Photos: 2 attached" or "Photos: None".
 - **Pill:** 1 to 4 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry" (staff) or "Logged after the visit" (Pestec). The words must make sense without the color.
 - **"Open map"** in a location card stays on one line.
-- **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
+- **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here".
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
 
 ## Email wording
 
 | Part | Rule | Example |
 |---|---|---|
-| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Baiting request - 100 Sample St, 94110` |
+| Subject | What it is, then the address | `Baiting request - 100 Sample St, 94110` |
 | Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This is for your records. You don’t need to reply.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
@@ -190,17 +188,6 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - Test mode adds "[Test]" and its own note above the email. Don't build that into a template.
 
 ## Reports
-
-### Report sent by email
-
-The monthly pesticide report uses the email header and footer with a data table in between.
-
-- Title: what it lists and the period. Subtitle: the count and the order.
-- **3 columns at most**, so it fits a phone at 390px. Group related facts in one cell: main fact in bold, detail under it, reference number in small grey text.
-- Column headers are bold over a 2px navy rule. Rows have a 1px `border` rule and no stripes. Text is aligned left and to the top.
-- Say when a required fact is missing: "Amount not recorded". Never leave the cell empty or drop the row.
-- Still send the report when nothing was recorded. Say so, and say where to check.
-- The footer says what is left out and when the data was read.
 
 ### PDF
 
@@ -244,7 +231,7 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 
 ## Before you ship a change
 
-1. Copy a change to `email-layout.ts`, `email-map.ts` or `outgoing-email.server.ts` into the other app too.
+1. Both apps use the same `email-layout.ts`, `email-map.ts` and `outgoing-email.server.ts`, so publish both apps after a change to one.
 2. Add or update the sample in `email-samples.ts` for each new email or version.
 3. Look at it in the **Email samples** tab at phone and computer width. The page must not scroll sideways.
    **Download all (WebP)** there saves every sample as a picture, at the width you picked.
