@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Bug, CalendarDays, Eye, EyeOff, Mail, Map as MapIcon, Package, Plus, Reply, Trash2 } from 'lucide-react';
+import { Bug, Eye, EyeOff, Mail, Map as MapIcon, Package, Plus, Reply, Trash2 } from 'lucide-react';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Loading } from '@project/components/ui/loading';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
@@ -16,18 +16,16 @@ import type { SettingsSectionId } from '../lib/settings-sections';
 import { LoadProblem, type ListQuery } from './LoadProblem';
 import { MapLinkSettings } from './MapLinkSettings';
 import { PlainTooltip } from './PlainTooltip';
-import { RichTooltip } from './RichTooltip';
 
 const contactsKey = ['emailRecipients', 'dph'] as const;
 const productsKey = ['pestecOptions', 'bait'] as const;
 
-/** Where Pestec's treatment reports, mosquito alerts and the daily summary go, and the bait products on Pestec's form. */
+/** Where Pestec's treatment reports and mosquito alerts go, and the bait products on Pestec's form. */
 export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   const contacts = useQuery({ queryKey: contactsKey, queryFn: () => listDphContacts(), staleTime: 30_000 });
   const replies = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Pestec replies');
   const mosquito = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Mosquito alerts');
   const technicians = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Technician emails');
-  const summary = (contacts.data ?? []).filter((item: DphContact) => item.type === 'Daily summary');
   return (
     <>
       <Section id="pestec-replies" icon={<Reply className="h-5 w-5" />} title="Pestec replies and report copies" description="Replies to Pestec emails, and a copy of every treatment report Pestec sends, go to this one @sfdph.org address. The supervisor who sent the request and the technicians who logged the activity are copied too, and so is the Technician emails list.">
@@ -42,16 +40,6 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
         {canEdit && <ContactForm type="Technician emails" buttonLabel="Add address" />}
         <ContactList query={contacts} items={technicians} empty="No address set. Only supervisors, and technicians who logged the activity, are told." removable={canEdit} />
       </Section>
-      <Section
-        id="daily-summary"
-        icon={<CalendarDays className="h-5 w-5" />}
-        title="Daily summary"
-        tooltip={<RichTooltip title="Who gets the summary" description="Weekday morning email of waiting work. If left empty, every supervisor receives it; Review links require supervisor access." label="About daily summary" />}
-        description="Who gets the weekday morning email about waiting work. Add one person who checks each day and one backup. They should be supervisors, because the Review links open only for them."
-      >
-        {canEdit && <ContactForm type="Daily summary" buttonLabel="Add address" />}
-        <ContactList query={contacts} items={summary} empty="No address set. Every supervisor gets it." removable={canEdit} />
-      </Section>
       <BaitProducts canEdit={canEdit} />
       {canEdit && (
         <Section id="map-link" icon={<MapIcon className="h-5 w-5" />} title="Pestec map link" description="Opens a map of catch basins with mosquito larvae and of baiting requests sent to Pestec. No sign-in is needed, so anyone with the link can see it. It never shows complaints, residents or staff names.">
@@ -62,10 +50,10 @@ export function PestecSettings({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-function Section({ id, icon, title, tooltip, description, children }: { id: SettingsSectionId; icon: React.ReactNode; title: string; tooltip?: React.ReactNode; description: string; children: React.ReactNode }) {
+function Section({ id, icon, title, description, children }: { id: SettingsSectionId; icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
   return (
     <section id={id} className="rounded-lg border border-border bg-surface p-5 sm:p-7">
-      <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-secondary text-on-secondary">{icon}</div><div className="min-w-0"><h2 className="flex items-center gap-1.5 font-headline text-headline-sm"><span>{title}</span>{tooltip}</h2><p className="mt-1 font-body text-body-sm text-muted-foreground">{description}</p></div></div>
+      <div className="mb-5 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-secondary text-on-secondary">{icon}</div><div className="min-w-0"><h2 className="font-headline text-headline-sm">{title}</h2><p className="mt-1 font-body text-body-sm text-muted-foreground">{description}</p></div></div>
       {children}
     </section>
   );

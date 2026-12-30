@@ -10,7 +10,7 @@ import { visitReviewSchema } from './visit-review';
 import { saveVisitReview } from './visit-review.server';
 
 // Staff-side Pestec tools: revoke a link, mark a visit reviewed or flag it, and the Settings lists
-// for DPH contacts (mosquito alerts, Pestec replies, the daily summary, technician emails) and bait products.
+// for DPH contacts (mosquito alerts, Pestec replies, technician emails) and bait products.
 // Revoke, review and flagging for follow-up are open to every technician; clearing a follow-up flag, closing a request
 // and the Settings lists are supervisors only (spec 2, 4.10).
 
@@ -59,14 +59,14 @@ export const getEmailTestMode = signedInFn({ method: 'GET', description: 'Says w
 
 const contactType = z.enum(DPH_CONTACT_TYPES);
 
-export const listDphContacts = signedInFn({ method: 'GET', description: 'Lists DPH addresses for mosquito alerts, Pestec replies, the daily summary and technician emails' })
+export const listDphContacts = signedInFn({ method: 'GET', description: 'Lists DPH addresses for mosquito alerts, Pestec replies and technician emails' })
   .handler(async () => {
     const { records: all } = await zite.emailRecipients.findAll({ limit: 500, sort: [{ field: 'email', direction: 'asc' }] });
     const records = all.filter(record => (DPH_CONTACT_TYPES as readonly string[]).includes(record.recipientType ?? ''));
     return records.map(({ id, email, name, recipientType }) => ({ id, email: email ?? '', name: name ?? '', type: recipientType ?? '' }));
   });
 
-export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a DPH address for mosquito alerts, Pestec replies, the daily summary or technician emails' })
+export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a DPH address for mosquito alerts, Pestec replies or technician emails' })
   .validator(z.object({ type: contactType, email: z.string().trim().email(), name: z.string().trim().max(120).optional() }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'change DPH contacts');
@@ -79,12 +79,12 @@ export const addDphContact = signedInFn({ method: 'POST', description: 'Adds a D
     await zite.emailRecipients.create({ record: { email, name: data.name?.trim() || null, recipientType: data.type } });
   });
 
-export const removeDphContact = signedInFn({ method: 'POST', description: 'Removes a DPH mosquito-alert, daily-summary or technician address' })
+export const removeDphContact = signedInFn({ method: 'POST', description: 'Removes a DPH mosquito-alert or technician address' })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     await requireSupervisor(context.user, 'change DPH contacts');
     const recipient = await zite.emailRecipients.findOne({ id: data.id });
-    if (!recipient || !REMOVABLE_CONTACT_TYPES.includes(recipient.recipientType ?? '')) throw new ZiteError('NOT_FOUND', 'No such mosquito alert, daily summary or technician address');
+    if (!recipient || !REMOVABLE_CONTACT_TYPES.includes(recipient.recipientType ?? '')) throw new ZiteError('NOT_FOUND', 'No such mosquito alert or technician address');
     await zite.emailRecipients.delete({ id: data.id });
   });
 
