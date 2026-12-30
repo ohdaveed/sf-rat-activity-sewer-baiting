@@ -8,9 +8,6 @@ import { Input } from '@project/components/ui/input';
 import { TextField } from '@project/components/ui/text-field';
 import { PlainTooltip } from './PlainTooltip';
 
-/** Says what is wrong with a staff address, or nothing. */
-export const staffAddressProblem = (email: string) => (/^[^@\s]+@sfdph\.org$/.test(email) ? '' : 'Use an @sfdph.org address.');
-
 /**
  * The button that adds an address. The email box shows only after a tap, and goes away once the address is saved.
  * With `replaces`, the list holds one address, so a new one asks before it takes over.

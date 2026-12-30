@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ShieldCheck, UserRound } from 'lucide-react';
 import { addSupervisor, listSupervisors, removeSupervisor } from '../lib/pestec-staff.functions';
-import { AddAddress, RemoveAddress, staffAddressProblem } from './AddressForms';
+import { staffAddressProblem } from '../lib/address-problems';
+import { AddAddress, RemoveAddress } from './AddressForms';
 import { LoadProblem } from './LoadProblem';
 import { SettingsSection } from './SettingsSection';
 

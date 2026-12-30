@@ -8,18 +8,18 @@ import { Loading } from '@project/components/ui/loading';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { addDphContact, listDphContacts, removeDphContact } from '../lib/pestec-staff.functions';
 import type { DphContactType } from '../lib/pestec-staff.server';
-import { DEMO_INBOX_DOMAIN, isAllowedPestecRecipient, isTestRecipient, PESTEC_DOMAIN, RECIPIENT_RULE, STAFF_DOMAIN } from '../lib/pestec-recipients';
+import { recipientProblem, staffAddressProblem } from '../lib/address-problems';
+import { DEMO_INBOX_DOMAIN, isTestRecipient, PESTEC_DOMAIN, STAFF_DOMAIN } from '../lib/pestec-recipients';
 import { addPestecRecipient, listPestecRecipients, removePestecRecipient } from '../lib/reports.functions';
 import type { DphContact, PestecRecipient } from '../lib/reports.types';
 import type { EmailListId } from '../lib/settings-sections';
-import { AddAddress, RemoveAddress, staffAddressProblem } from './AddressForms';
+import { AddAddress, RemoveAddress } from './AddressForms';
 import { LoadProblem, type ListQuery } from './LoadProblem';
 import { RichTooltip } from './RichTooltip';
 import { SettingsSection } from './SettingsSection';
 
 const recipientsKey = ['pestec', 'recipients'] as const;
 const contactsKey = ['emailRecipients', 'dph'] as const;
-const recipientProblem = (email: string) => (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Enter a valid email address.' : isAllowedPestecRecipient(email) ? '' : RECIPIENT_RULE);
 
 /** Every list of addresses the app emails, one row each. */
 export function EmailLists({ canEdit }: { canEdit: boolean }) {
