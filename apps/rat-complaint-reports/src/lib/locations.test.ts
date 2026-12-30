@@ -22,6 +22,8 @@ describe('addresses', () => {
     assert.equal(addressKey('0100 Main Street, San Francisco, CA'), addressKey('100 MAIN ST'));
     assert.equal(sameAddress('100 Main St Apt 4', '100 main street #7'), true);
     assert.equal(sameAddress('100 Main St', '102 Main St'), false);
+    assert.equal(sameAddress('1100 24th St', '100 24th St'), false);
+    assert.equal(sameAddress('DEMO 41 - Broadway and Polk St, point 1', 'DEMO 41 - Broadway and Polk St'), true);
     assert.equal(sameAddress('', ''), false);
   });
 });
