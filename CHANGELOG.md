@@ -15,6 +15,11 @@
   - A request saved earlier that asks for a catch basin can't be sent for the first time. The message says to delete it and what to do next. Requests Pestec already has, and Request again, still send.
   - An area request asks Pestec to check sewer manholes.
   - Mosquito work is the same: treatment failures, repeat catch basins, and "PG&E vault" as a place with standing water or cockroaches.
+- **Four staff pages say each thing once** (David asked). Not live until the staff app is published.
+  - A baiting request's page has one **Pestec** card in place of "Pestec delivery" and "Pestec response". The sent date is in it once, with the number of sends when there is more than one. On a phone the card is right under the title and any warnings, above the request details.
+  - Log activity from a complaint shows the address and Complaint ID once, in the Location card. An entry still at that address is called "At this location".
+  - A location's page has no headings or boxes for parts with nothing in them. One line at the end names them, such as "No complaints, visits or baiting requests yet."
+  - A complaint's page has one **Location** card with the map in it. The key under the map lists only what is on it and counts the activity.
 - **Follow-ups keep every finding, and sites that look the same can be told apart.** Not live until the staff app is published.
   - If findings for one follow-up are sent from two devices at the same moment, both are kept in the note. Before, the later one replaced the earlier one. Sending findings now takes about 2 seconds.
   - Assign a follow-up: sites with the same description, type and structure ID also show their GPS pin.

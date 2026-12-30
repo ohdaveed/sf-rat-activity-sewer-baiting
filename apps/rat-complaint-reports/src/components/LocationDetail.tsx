@@ -54,6 +54,19 @@ export function LocationDetail({ id }: { id: string }) {
   const { location } = data;
   const ids = locationIds(location);
   const pinned = hasMapPin(location.latitude, location.longitude);
+  const onStreet = location.kind === 'Street spot';
+  const otherAddresses = data.otherNearbyAddresses.split('\n').filter(line => line.trim());
+  const hasAddresses = data.linked.length > 0 || otherAddresses.length > 0;
+  const complaints = onStreet ? [...data.complaints, ...data.related] : data.complaints;
+  // A part with nothing in it has no heading of its own. One line under the rest names them all.
+  const nothingIn = [
+    onStreet && !hasAddresses && 'nearby addresses',
+    !complaints.length && (onStreet ? 'related complaints' : 'complaints'),
+    !data.inspections.length && 'visits',
+    !data.requests.length && 'baiting requests',
+  ].filter(part => part !== false);
+  const around = hasAddresses || complaints.length > 0;
+  const work = data.inspections.length > 0 || data.requests.length > 0;
   const setArchived = async (archived: boolean) => {
     try {
       await archiveLocation({ data: { id: location.id, archived } });
@@ -112,16 +125,14 @@ export function LocationDetail({ id }: { id: string }) {
       {editing && data.canEdit && <EditLocation data={data} onSaved={async () => { await refresh(); setEditing(false); }} />}
 
       {/* From 840px: visits and requests at the left, what is around the location at the right. On a phone, one column in reading order. */}
-      <div className="grid items-start gap-xl min-[840px]:grid-cols-12">
-        <div className="min-w-0 space-y-6 min-[840px]:order-2 min-[840px]:col-span-5">
-          {location.kind === 'Street spot' && (
+      {(around || work) && <div className="grid items-start gap-xl min-[840px]:grid-cols-12">
+        {around && <div className={`min-w-0 space-y-6 ${work ? 'min-[840px]:order-2 min-[840px]:col-span-5' : 'min-[840px]:col-span-12'}`}>
+          {onStreet && hasAddresses && (
             <Section title="Nearby addresses">
-              {data.linked.length || data.otherNearbyAddresses ? (
-                <ul className="divide-y rounded-lg border bg-surface">
-                  {data.linked.map(item => <LocationLink key={item.id} location={item} />)}
-                  {data.otherNearbyAddresses.split('\n').filter(line => line.trim()).map(line => <li key={line} className="px-lg py-md font-body text-body-sm">{line}</li>)}
-                </ul>
-              ) : <Empty>No addresses linked. Use Edit location to add them.</Empty>}
+              <ul className="divide-y rounded-lg border bg-surface">
+                {data.linked.map(item => <LocationLink key={item.id} location={item} />)}
+                {otherAddresses.map(line => <li key={line} className="px-lg py-md font-body text-body-sm">{line}</li>)}
+              </ul>
             </Section>
           )}
           {location.kind === 'Property' && data.linked.length > 0 && (
@@ -130,13 +141,13 @@ export function LocationDetail({ id }: { id: string }) {
             </Section>
           )}
 
-          {location.kind === 'Property'
-            ? <Section title={`Complaints (${data.complaints.length})`}><Complaints items={data.complaints} empty="No complaints at this location." /></Section>
+          {complaints.length > 0 && (!onStreet
+            ? <Section title={`Complaints (${complaints.length})`}><Complaints items={complaints} /></Section>
             : (
               <Section
                 title={(
                   <span className="inline-flex items-center gap-1.5">
-                    {`Related complaints (${data.related.length + data.complaints.length})`}
+                    {`Related complaints (${complaints.length})`}
                     <RichTooltip
                       title="Related complaints"
                       description="Complaints logged at linked property addresses within 500 feet of this location."
@@ -146,60 +157,64 @@ export function LocationDetail({ id }: { id: string }) {
                 )}
                 hint="From the nearby addresses."
               >
-                <Complaints items={[...data.complaints, ...data.related]} empty="No complaints at the nearby addresses." />
+                <Complaints items={complaints} />
               </Section>
-            )}
-        </div>
+            ))}
+        </div>}
 
-        <div className="min-w-0 space-y-6 min-[840px]:col-span-7">
-          <Section title={`Visits (${data.inspections.length})`}>
-            {data.inspections.length ? <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} user={{ id: data.userId, isSupervisor: data.isSupervisor }} /></li>)}</ol> : <Empty>No visits yet. One is added when activity is logged here.</Empty>}
-          </Section>
+        {work && <div className={`min-w-0 space-y-6 ${around ? 'min-[840px]:col-span-7' : 'min-[840px]:col-span-12'}`}>
+          {data.inspections.length > 0 && <Section title={`Visits (${data.inspections.length})`}>
+            <ol className="space-y-3">{data.inspections.map(inspection => <li key={inspection.id}><Inspection inspection={inspection} user={{ id: data.userId, isSupervisor: data.isSupervisor }} /></li>)}</ol>
+          </Section>}
 
-          <Section title={`Baiting requests (${data.requests.length})`}>
-            {data.requests.length ? (
-              <ul className="divide-y rounded-lg border bg-surface">
-                {data.requests.map(request => {
-                  const state = locationPestecState(request);
-                  return (
-                    <li key={request.id} className="px-lg py-md font-body text-body-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-sm">
-                        <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-semibold tabular-nums text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
-                        {state ? (
-                          <RichTooltip
-                            title={state}
-                            description={PESTEC_STATE_TITLE[state]}
-                            action={{ label: 'Open request', to: `/baiting-requests/${request.id}` }}
+          {data.requests.length > 0 && <Section title={`Baiting requests (${data.requests.length})`}>
+            <ul className="divide-y rounded-lg border bg-surface">
+              {data.requests.map(request => {
+                const state = locationPestecState(request);
+                return (
+                  <li key={request.id} className="px-lg py-md font-body text-body-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-sm">
+                      <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-semibold tabular-nums text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+                      {state ? (
+                        <RichTooltip
+                          title={state}
+                          description={PESTEC_STATE_TITLE[state]}
+                          action={{ label: 'Open request', to: `/baiting-requests/${request.id}` }}
+                        >
+                          <button
+                            type="button"
+                            onClick={e => e.stopPropagation()}
+                            className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <button
-                              type="button"
-                              onClick={e => e.stopPropagation()}
-                              className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <Badge tone={pestecTone(state)}>{pestecStatusLabel(state, someBaited(request.visits))}</Badge>
-                            </button>
-                          </RichTooltip>
-                        ) : (
-                          <Badge tone={requestStatusTone(request.status, true)}>{request.status}</Badge>
-                        )}
+                            <Badge tone={pestecTone(state)}>{pestecStatusLabel(state, someBaited(request.visits))}</Badge>
+                          </button>
+                        </RichTooltip>
+                      ) : (
+                        <Badge tone={requestStatusTone(request.status, true)}>{request.status}</Badge>
+                      )}
+                    </div>
+                    <p className="tabular-nums text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
+                    {request.visits.map(visit => (
+                      <div key={visit.id} className="mt-sm rounded bg-muted/50 p-md">
+                        <p className="font-label text-label-md font-semibold tabular-nums">Treatment visit {formatDay(visit.dateResponded)}</p>
+                        <ul className="mt-1 text-muted-foreground">
+                          {visit.locations.map(item => <li key={item.id}>{[treatmentPointLabel(item.structureType), idText(item), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
+                        </ul>
                       </div>
-                      <p className="tabular-nums text-muted-foreground">{request.sentAt ? `Sent ${formatDay(request.sentAt.slice(0, 10))}` : 'Not sent'}</p>
-                      {request.visits.map(visit => (
-                        <div key={visit.id} className="mt-sm rounded bg-muted/50 p-md">
-                          <p className="font-label text-label-md font-semibold tabular-nums">Treatment visit {formatDay(visit.dateResponded)}</p>
-                          <ul className="mt-1 text-muted-foreground">
-                            {visit.locations.map(item => <li key={item.id}>{[treatmentPointLabel(item.structureType), idText(item), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
-                          </ul>
-                        </div>
-                      ))}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : <Empty>No baiting requests for this location.</Empty>}
-          </Section>
-        </div>
-      </div>
+                    ))}
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>}
+        </div>}
+      </div>}
+
+      {nothingIn.length > 0 && (
+        <p className="break-words font-body text-body-sm text-muted-foreground">
+          No {nothingIn.length > 1 ? `${nothingIn.slice(0, -1).join(', ')} or ` : ''}{nothingIn.at(-1)} yet.{nothingIn[0] === 'nearby addresses' && data.canEdit && ' Use Edit location to add addresses.'}
+        </p>
+      )}
 
       {data.isSupervisor && !data.archived && <MergeLocation data={data} onMerged={refresh} />}
     </div>
@@ -209,7 +224,6 @@ export function LocationDetail({ id }: { id: string }) {
 function Section({ title, hint, children }: { title: React.ReactNode; hint?: string; children: React.ReactNode }) {
   return <section><h2 className="mb-sm font-headline text-headline-sm tabular-nums">{title}{hint && <span className="ml-2 font-body text-body-sm font-normal text-muted-foreground">{hint}</span>}</h2>{children}</section>;
 }
-const Empty = ({ children }: { children: React.ReactNode }) => <EmptyState align="start">{children}</EmptyState>;
 
 function LocationLink({ location }: { location: LocationSummary }) {
   return (
@@ -220,8 +234,7 @@ function LocationLink({ location }: { location: LocationSummary }) {
   );
 }
 
-function Complaints({ items, empty }: { items: Details['complaints']; empty: string }) {
-  if (!items.length) return <Empty>{empty}</Empty>;
+function Complaints({ items }: { items: Details['complaints'] }) {
   return (
     <ul className="divide-y rounded-lg border bg-surface">
       {items.map(item => (

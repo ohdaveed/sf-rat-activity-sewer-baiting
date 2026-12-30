@@ -3,7 +3,6 @@ import { Loader } from '@googlemaps/js-api-loader';
 import { ExternalLink, MapPin } from 'lucide-react';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Button } from '@project/components/ui/button';
-import { Card } from '@project/components/ui/card';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { MAP_COLORS, PIN_SVG_PATHS, activityLevelColor, complaintDirectionsUrl, googleMapsUrl } from '../lib/map-pins';
 import { complaintNeedsPin } from '../lib/case-file-logic';
@@ -15,6 +14,7 @@ function isFiniteCoord(lat: number | null, lng: number | null): lat is number {
   return lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
 }
 
+/** The map in the Location card: the complaint's pin and its activity. */
 export function ComplaintMiniMap({
   complaint,
   activityAreas,
@@ -142,44 +142,40 @@ export function ComplaintMiniMap({
   }, [apiKey, hasComplaintPin, complaint.latitude, complaint.longitude, complaint.complaintId, complaint.address, pinnedAreas, totalPins, mapsUrl]);
 
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-headline text-headline-sm">
-          <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
-          Location map
-        </h2>
-        <span className="text-xs text-muted-foreground">
-          {hasComplaintPin ? '1 complaint' : 'No complaint pin'}
-          {pinnedAreas.length > 0 ? ` · ${pinnedAreas.length} ${pinnedAreas.length === 1 ? 'activity' : 'activities'}` : ''}
-        </span>
-      </div>
-
+    <div>
       {totalPins > 0 && apiKey && !error ? (
         <div
           ref={containerRef}
-          className="mt-3 h-52 w-full overflow-hidden rounded-xl border bg-muted/40"
+          role="group"
+          className="h-52 w-full overflow-hidden rounded-xl border bg-muted/40"
           aria-label="Complaint and activity map. Tap to open in Google Maps."
         />
       ) : (
-        <EmptyState className="mt-3">
+        <EmptyState>
           {error || (needsPin ? 'This complaint does not have a saved map pin yet.' : 'Google Maps preview is not configured.')}
         </EmptyState>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
-            <path d={PIN_SVG_PATHS.complaints.legendPath} fill={MAP_COLORS.complaint} />
-          </svg>
-          Complaint
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
-            <path d={PIN_SVG_PATHS.areas.legendPath} fill={MAP_COLORS.moderate} />
-          </svg>
-          Activity
-        </span>
-      </div>
+      {totalPins > 0 && (
+        <ul data-map-key aria-label="On the map" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-label text-label-sm tabular-nums text-muted-foreground">
+          {hasComplaintPin && (
+            <li className="inline-flex items-center gap-1.5">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d={PIN_SVG_PATHS.complaints.legendPath} fill={MAP_COLORS.complaint} />
+              </svg>
+              Complaint
+            </li>
+          )}
+          {pinnedAreas.length > 0 && (
+            <li className="inline-flex items-center gap-1.5">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d={PIN_SVG_PATHS.areas.legendPath} fill={MAP_COLORS.moderate} />
+              </svg>
+              Activity ({pinnedAreas.length})
+            </li>
+          )}
+        </ul>
+      )}
 
       <div className="mt-3 grid gap-2">
         {mapsUrl && (
@@ -197,6 +193,6 @@ export function ComplaintMiniMap({
           </Button>
         )}
       </div>
-    </Card>
+    </div>
   );
 }
