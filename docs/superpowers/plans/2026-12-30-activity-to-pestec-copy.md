@@ -185,19 +185,19 @@ git commit -m "fix(copy): distinguish saving logged activity"
 - Consumes: `REVIEW_ACTIVITY_COPY`, `reviewLocationsLabel`, and `sendRequestsLabel` from Task 1.
 - Produces: the existing supervisor workflow with **Review** for request preparation and **Send to Pestec** only for the external delivery attempt.
 
-- [ ] **Step 1: Rewrite the review-board directions and selection action.**
+- [x] **Step 1: Rewrite the review-board directions and selection action.**
 
 Use `REVIEW_ACTIVITY_COPY.intro`; rename the jump and section **Ready to send** to **Ready to review**; change “before it can be sent” to “before a request can be prepared”; change the batch-limit message to **“Review up to 10 locations at a time.”**; and use `reviewLocationsLabel(chosen.length)` for the fixed action.
 
-- [ ] **Step 2: Rewrite the request-preparation directions and final action.**
+- [x] **Step 2: Rewrite the request-preparation directions and final action.**
 
 Use `REVIEW_ACTIVITY_COPY.preparation` for the batch draft. Change the back label from **All activity** to **Back to activity review**. Use `sendRequestsLabel(items.length)` for the final action while retaining **Sending…** during the real delivery attempt.
 
-- [ ] **Step 3: Make visibility hints conditional and future-facing.**
+- [x] **Step 3: Make visibility hints conditional and future-facing.**
 
 Replace “Pestec gets/sees…” directions on the request-preparation screen with **“If you send this request, Pestec will receive…”** wording. Preserve the exact facts about omitted mosquitoes, staff notes, technician names, addresses, and supporting activity. Leave delivery results such as **Sent to Pestec**, **Saved, not sent**, and retry guidance unchanged.
 
-- [ ] **Step 4: Run the affected and full verification commands.**
+- [x] **Step 4: Run the affected and full verification commands.**
 
 Run:
 
@@ -214,7 +214,9 @@ Expected: all commands exit 0 and the full staff-app unit suite has no regressio
 
 At 390px and 1440px, check zero, one, two, and more than ten selected locations; request preparation; Pestec-visible and staff-only hints; no-recipient warning; successful send; test-address send; and failed-send retry. Expected: selection says **Review**; only the final delivery says **Send to Pestec**; singular/plural labels are correct; fixed bars remain usable; no sideways overflow; console has no errors. Capture final screenshots.
 
-- [ ] **Step 6: Search for workflow regressions.**
+Blocked locally: `/review` needs both platform authentication and supervisor-backed application data. The local server redirects to sign-in without the required development token and service URLs, so no live-data send states were exercised or changed.
+
+- [x] **Step 6: Search for workflow regressions.**
 
 Run:
 
@@ -224,7 +226,7 @@ rg -n 'pins? to send|Send [0-9{].*pins?|Check and send|Ready to send|Pestec sees
 
 Expected: no ambiguous old journey copy; any remaining match is an accurate delivery result or is deliberately documented before proceeding.
 
-- [ ] **Step 7: Update the root checklist and commit.**
+- [x] **Step 7: Update the root checklist and commit.**
 
 Mark Task 3 complete in `PLAN.md`.
 

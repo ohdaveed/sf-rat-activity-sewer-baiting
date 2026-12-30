@@ -6,7 +6,7 @@ Implementation plan: `docs/superpowers/plans/2026-12-30-activity-to-pestec-copy.
 - [x] Write and self-review the implementation plan.
 - [x] Task 1: Define and test the copy contract.
 - [x] Task 2: Apply technician activity-save copy and verify it (browser states require an authenticated platform session).
-- [ ] Task 3: Apply supervisor review-and-send copy and verify the full handoff.
+- [x] Task 3: Apply supervisor review-and-send copy and verify the full handoff (browser states require authenticated supervisor data).
 - [ ] Complete the whole-branch review.
 
 ---

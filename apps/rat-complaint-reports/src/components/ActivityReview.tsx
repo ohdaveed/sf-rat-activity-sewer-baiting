@@ -9,6 +9,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { parseCatchBasinNotes } from '../lib/baiting-logic';
+import { REVIEW_ACTIVITY_COPY, reviewLocationsLabel, sendRequestsLabel } from '../lib/activity-copy';
 import { highestLevel, mergeSpots, reportGaps, type MergedActivity, type ReviewSpot } from '../lib/activity-groups';
 import { getActivityMapData } from '../lib/activity-map.functions';
 import type { ActivityMapPayload } from '../lib/activity-map.types';
@@ -138,7 +139,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   const ready = locations.filter(item => !item.unsentRequest).length;
   const openFailures = (failures.data ?? []).filter(item => item.status === 'Waiting' || item.status === 'Sent').length;
   const jumps = [
-    { id: 'ready-to-send', label: 'Ready to send', count: ready },
+    { id: 'ready-to-review', label: 'Ready to review', count: ready },
     { id: 'needs-location', label: 'Needs a location', count: needsLocation.length },
     { id: 'treatment-failures', label: 'Treatment failures', count: openFailures },
     { id: 'repeat-basins', label: 'Repeat catch basins', count: basins.data?.length ?? 0 },
@@ -147,7 +148,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
   const needsLocationSection = needsLocation.length > 0 && (
     <section className="mb-6" aria-labelledby="needs-location">
       <h2 id="needs-location" className="scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Needs a location ({needsLocation.length})</h2>
-      <p className="mb-2 text-sm text-muted-foreground">The app couldn’t match this activity to a location. Choose where it belongs before it can be sent.</p>
+      <p className="mb-2 text-sm text-muted-foreground">The app couldn’t match this activity to a location. Choose where it belongs before a request can be prepared.</p>
       <ul className="space-y-2">
         {needsLocation.map(spot => (
           <li key={spot.id} className="rounded-lg border bg-card">
@@ -169,7 +170,7 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review activity</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.intro}</p>
         </div>
         <Button asChild variant="outline" className="h-11"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
@@ -183,8 +184,8 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
       {cameForUnplaced && needsLocationSection}
 
       {locations.length > 0 ? (
-        <section className="mb-6" aria-labelledby="ready-to-send">
-          <h2 id="ready-to-send" className="mb-2 scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Ready to send ({ready})</h2>
+        <section className="mb-6" aria-labelledby="ready-to-review">
+          <h2 id="ready-to-review" className="mb-2 scroll-mt-2 sm:scroll-mt-12 text-base font-semibold">Ready to review ({ready})</h2>
           {ready < locations.length && <p className="-mt-1 mb-2 text-sm text-muted-foreground">{locations.length - ready} more already on a request that hasn’t been sent.</p>}
           <ul className="space-y-3">
             {locations.map(item => <LocationCard key={item.location.id} item={item} checked={selected.includes(item.location.id)} onToggle={() => toggle(item.location.id)} />)}
@@ -217,9 +218,9 @@ export function ActivityReview({ areaId }: { areaId?: string }) {
       {chosen.length > 0 && (
         <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
           <div className="mx-auto max-w-3xl">
-            {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-2 text-sm font-medium text-destructive">Send up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
+            {chosen.length > MAX_BATCH_LOCATIONS && <p role="alert" className="mb-2 text-sm font-medium text-destructive">Review up to {MAX_BATCH_LOCATIONS} locations at a time.</p>}
             <Button className="h-12 w-full text-base" disabled={chosen.length > MAX_BATCH_LOCATIONS} onClick={() => { setBatch(chosen); window.scrollTo({ top: 0 }); }}>
-              Check and send ({plural(chosen.length, 'location')})
+              {reviewLocationsLabel(chosen.length)}
             </Button>
           </div>
         </div>
@@ -327,11 +328,11 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
   return (
     <div className="mx-auto w-full max-w-3xl pb-28">
       <Button type="button" variant="ghost" className="-ml-3 mb-2 h-11" onClick={onBack} disabled={sending}>
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />All activity
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to activity review
       </Button>
       <header className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{items.length === 1 ? 'Baiting request' : 'Baiting requests'}</h1>
-        {!result && <p className="mt-1 text-sm text-muted-foreground">Check {items.length === 1 ? 'this location' : `these ${items.length} locations`}, then send {items.length === 1 ? 'it' : 'them'} to Pestec.{items.length > 1 && ' Each location goes in its own email.'}</p>}
+        {!result && <p className="mt-1 text-sm text-muted-foreground">{REVIEW_ACTIVITY_COPY.preparation}</p>}
       </header>
 
       {result ? <BatchSent result={result} /> : (
@@ -371,7 +372,7 @@ function BatchDraft({ items, onItems, onBack }: { items: ReviewLocation[]; onIte
             : (
               <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-                {sending ? 'Sending…' : `Send ${plural(items.length, 'location')} to Pestec`}
+                {sending ? 'Sending…' : sendRequestsLabel(items.length)}
               </Button>
             )}
         </div>
@@ -471,8 +472,8 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-semibold">Activity at this location</legend>
         <p className="mb-2 text-xs text-muted-foreground">{hasMosquitoes
-            ? 'Pestec gets this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate report, under Treatment failures.'
-            : 'Pestec gets all of it by visit date, without the staff notes and technician names.'} Choose what they should treat at each new pin.</p>
+            ? 'If you send this request, Pestec will receive this activity by visit date, without mosquitoes, staff notes or technician names. Larvae in a catch basin go in a separate report, under Treatment failures.'
+            : 'If you send this request, Pestec will receive this activity by visit date, without staff notes and technician names.'} Choose what they should treat at each new pin.</p>
         <ActivityTable
           label={`Activity at ${location.address || location.locationId}`}
           rows={[...newestFirst(item.newSpots), ...newestFirst(item.sentSpots)].map(spot => ({
@@ -516,7 +517,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
             <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="space-y-3 border-t p-3">
-            <p className="text-xs text-muted-foreground">Activity at other locations that backs this request. Pestec sees how many there are and the highest level. It stays in Review.</p>
+            <p className="text-xs text-muted-foreground">Activity at other locations that backs this request. If you send this request, Pestec will receive the count and highest level. It stays in Review.</p>
             {nearby.truncated.areas && <p className="text-xs text-muted-foreground">There is more activity than the map can load, so older activity may be missing here.</p>}
             <SupportingActivityPicker areas={nearby.areas.filter(area => area.locationRecordId !== location.id)} center={point} today={nearby.today} value={edits.supportingIds} onChange={supportingIds => onEdit({ supportingIds })} />
           </div>
@@ -531,7 +532,7 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
           <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-4 border-t p-3">
-          <p className="text-xs text-muted-foreground">Pestec sees all of this. Leave out names and contact details.</p>
+          <p className="text-xs text-muted-foreground">If you send this request, Pestec will receive all of this. Leave out names and contact details.</p>
           <Field label="Message to Pestec" htmlFor={id('info')}><Textarea id={id('info')} rows={3} className={fieldTextareaClass} maxLength={5000} value={edits.additionalInformation ?? ''} onChange={event => onEdit({ additionalInformation: event.target.value })} /></Field>
           <Field label="Food or garbage sources" htmlFor={id('food')}><Textarea id={id('food')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.food} onChange={event => onEdit({ foodAndGarbageSources: event.target.value })} /></Field>
           <Field label="Harborage sites" htmlFor={id('harborage')}><Textarea id={id('harborage')} rows={2} className={fieldTextareaClass} maxLength={5000} value={details.harborage} onChange={event => onEdit({ harborageSitesObserved: event.target.value })} /></Field>
