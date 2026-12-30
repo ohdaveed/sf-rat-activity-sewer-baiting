@@ -55,7 +55,7 @@ Both apps share one database. The one in this workspace is **staging**, with dem
 
 ## Email test mode
 
-While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps, the weekday waiting summary and the monthly pesticide report, goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. To go live, delete the `ZITE_MAILTRAP_API_KEY` secret in Zite.
+While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email from both apps, the weekday waiting summary and the monthly pesticide report, goes only to the **Pestec replies** address in Settings, marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The staff app shows a **Test mode** pill in the header and a banner in Settings. Test sends are marked "Test send" and do not start the 14-day clock. Test mode stays on in this staging workspace for good. On go-live day the `ZITE_MAILTRAP_API_KEY` secret is deleted in the live workspace only ([plan](docs/superpowers/plans/2026-12-29-live-database.md)).
 
 ## Repo layout
 

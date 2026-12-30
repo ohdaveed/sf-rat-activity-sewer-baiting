@@ -244,7 +244,7 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 
 ## Before you ship a change
 
-1. Copy a change to `email-layout.ts`, `email-map.ts` or `outgoing-email.server.ts` into the other app too.
+1. Both apps use the same `email-layout.ts`, `email-map.ts` and `outgoing-email.server.ts`, so publish both apps after a change to one.
 2. Add or update the sample in `email-samples.ts` for each new email or version.
 3. Look at it in the **Email samples** tab at phone and computer width. The page must not scroll sideways.
    **Download all (WebP)** there saves every sample as a picture, at the width you picked.

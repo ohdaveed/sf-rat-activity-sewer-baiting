@@ -134,7 +134,7 @@ Rules:
   1. A test pill is always first and never hidden, so nobody acts on a test.
   2. Then the most pressing action, red before yellow: Needs resend (Edited / No link / May be sent),
      Could not treat, Overdue, Needs follow-up, Not finished, Not in PUR
-     yet, Needs updating, Partly treated, Not confirmed, Mosquito larvae. Two fit when there is no test pill,
+     yet, Partly treated, Not confirmed, Mosquito larvae. Two fit when there is no test pill,
      one when there is.
   3. Whatever doesn't fit is plain text on the line below.
   4. Backdated is a pill only when no action pill is shown. Otherwise it is a word after the
