@@ -10015,7 +10015,7 @@
             "template": {
               "tableId": "tf4ePsWeYZr",
               "isInverse": true,
-              "allowMultiple": false,
+              "allowMultiple": true,
               "inverseFieldId": "fdZi9kjmxtV"
             }
           }
@@ -10029,7 +10029,7 @@
             "template": {
               "tableId": "tprzcAVrb1S",
               "isInverse": true,
-              "allowMultiple": false,
+              "allowMultiple": true,
               "inverseFieldId": "faQbxAx5gFU"
             }
           }
@@ -10273,7 +10273,7 @@
             "template": {
               "tableId": "tprzcAVrb1S",
               "isInverse": true,
-              "allowMultiple": false,
+              "allowMultiple": true,
               "inverseFieldId": "f6As9bD78Cd"
             }
           }
@@ -10287,7 +10287,7 @@
             "template": {
               "tableId": "tetqqdUw4zc",
               "isInverse": true,
-              "allowMultiple": false,
+              "allowMultiple": true,
               "inverseFieldId": "f2SGpTQ5nAn"
             }
           }

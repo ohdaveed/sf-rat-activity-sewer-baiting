@@ -215,7 +215,7 @@ describe('reading and saving pesticide records', () => {
     const used = [{ product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' }];
     const input = { submissionKey: 'key', location: '1 Main St' } as SaveActivityInput;
     await savePesticides('a1', used, input, '2026-12-01T18:00:00.000Z', 'u1');
-    await savePesticides('a1', used, { ...input, zipCode: '94103' }, '2026-12-01T18:00:00.000Z', 'u1');
+    await savePesticides('a1', used, { ...input, submissionKey: 'key-explicit-zip', zipCode: '94103' }, '2026-12-01T18:00:00.000Z', 'u1');
     expect(rows.slice(2).map(row => row.zipCode)).toEqual(['94110', '94103']);
   });
 });
