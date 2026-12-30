@@ -448,5 +448,5 @@ David approved building this on 2026-12-23. Merging, copying to Zite and publish
 David approved building this on 2026-12-30. Merging, copying to Zite and publishing each need a new yes. No database change. Findings 1 to 4 were already fixed in #250, #252, #254 and #256.
 
 - [x] 1. Phone lists: Locations filters behind a Filters button, intro lines hidden on phones (Locations, PUR Log). Closes `records-4` in #232.
-- [ ] 2. Treatment failures: 25 rows at a time with Show more, reports that can be sent listed first.
-- [ ] 3. Activity map: a plain Request baiting button instead of the map center one (`field-14` in #232). Send to Pestec says what is missing. "1 activity" on the complaint map. "SF Vector Tracker" in the phone header.
+- [x] 2. (#274) Treatment failures: 25 rows at a time with Show more, reports that can be sent listed first.
+- [x] 3. (#275) Activity map: a plain Request baiting button instead of the map center one (`field-14` in #232). Send to Pestec says what is missing. "1 activity" on the complaint map. "SF Vector Tracker" in the phone header.
