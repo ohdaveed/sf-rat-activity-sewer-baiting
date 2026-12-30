@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-30
+- **Dates with a time read the same on every device** (David asked). Not live until the staff app is published.
+  - They always read "Dec 22, 2026, 10:15 AM". Safari, and Bun on a Mac, wrote "Dec 22, 2026 at 10:15 AM", which also failed 7 unit tests on a Mac.
+  - `.node-version` picks Node 24, the version GitHub's checks use.
 - **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
   - Requests: the row's link covered the status labels, so a tap opened the request instead.
   - PUR Log: a link to Monthly summary arrives with this month's totals already on the page.

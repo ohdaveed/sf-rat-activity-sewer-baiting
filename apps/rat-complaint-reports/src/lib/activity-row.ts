@@ -43,12 +43,13 @@ export function wasBackdated(item: { dateObserved: string; loggedAt: string; rep
   return Boolean(item.dateObserved) && Number.isFinite(time) && item.dateObserved.slice(0, 10) < sfDayOf(new Date(time));
 }
 
-const DATE_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+// The date and time are formatted apart because Safari, and Bun on a Mac, join them with "at" instead of a comma.
+const DATE = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric' });
 
 /** "Dec 22, 2026, 10:15 AM" in San Francisco, or '' when the time wasn't recorded. */
 export function sfDateTime(iso: string | null | undefined): string {
   const time = Date.parse(iso ?? '');
-  return Number.isFinite(time) ? DATE_TIME.format(time).replace(/\u202f/g, ' ') : '';
+  return Number.isFinite(time) ? `${DATE.format(time)}, ${TIME.format(time)}`.replace(/\u202f/g, ' ') : '';
 }
 
 /** "100 Main St, near 2nd St, 94110". */

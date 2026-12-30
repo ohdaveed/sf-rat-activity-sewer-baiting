@@ -19,6 +19,7 @@ import { CopyButton } from '../../components/CopyButton';
 import { FilterSelect } from '../../components/FilterSelect';
 import { monthlySummaryQuery, PurMonthlySummary } from '../../components/PurMonthlySummary';
 import { PurTable } from '../../components/PurTable';
+import { sfDateTime } from '../../lib/activity-row';
 import { APPLIED_LABELS, APPLIED_RANGES, canCopyForPur, purSummaryText, recentMonths, type AppliedRange } from '../../lib/pur-log';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { LevelText } from '../../components/LevelText';
@@ -65,9 +66,8 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
   component: MosquitoReportsPage,
 });
 
-const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 // Says what the time is the time of: each pesticide line below has its own, for when it was applied.
-const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen ${dateTime.format(new Date(value))}` : 'Time not recorded');
+const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen ${sfDateTime(value)}` : 'Time not recorded');
 
 function MosquitoReportsPage() {
   const { months } = Route.useLoaderData();

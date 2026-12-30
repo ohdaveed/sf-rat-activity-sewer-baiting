@@ -1,8 +1,8 @@
+import { sfDateTime } from '../lib/activity-row';
 import type { PesticideCorrection } from '../lib/pesticide';
 import { Disclosure } from '@project/components/ui/disclosure';
 
-const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
-const showTime = (value: string) => (Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Time not recorded');
+const showTime = (value: string) => sfDateTime(value) || 'Time not recorded';
 
 /** What was corrected, by whom, when and, if it was given, why. */
 export function CorrectionHistory({ items }: { items: readonly PesticideCorrection[] }) {
