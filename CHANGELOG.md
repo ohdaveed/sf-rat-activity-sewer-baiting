@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-30
+- **Review, Treatment failures: 25 rows at a time, with Show more** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Failures that can be sent come first, oldest first. The ones a correction took back are last, so "Select first 25" ticks the rows on the screen.
 - **Locations and PUR Log start higher on phones** (from the Dec 29 design critique). Not live until the staff app is published.
   - Locations: the filter buttons are behind a Filters button, as on PUR Log, Complaints and Requests. It says how many are on, such as "Filters (1)".
   - The line under the title of Locations and PUR Log shows only on wider screens.

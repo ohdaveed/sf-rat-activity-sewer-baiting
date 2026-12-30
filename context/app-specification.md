@@ -266,7 +266,7 @@ The stand-alone 8-question survey form is gone. /baiting-requests/new now opens 
 
 4.13 Treatment Failures and Repeat Catch Basins (Review tabs, supervisors)
 - A Treatment Failure is mosquito larvae or pupae in a public catch basin. An egg raft or adults alone are a mosquito report, not a failure.
-- Tab "Treatment failures": rows filtered by To send, Sent and Settled. A supervisor sends Pestec a Treatment Failure Notice (number TF-date-code), one at a time or up to 25 ticked together after a confirmation. In a bulk send, one failure never stops the rest.
+- Tab "Treatment failures": rows filtered by To send, Sent and Settled, 25 at a time with Show more. A supervisor sends Pestec a Treatment Failure Notice (number TF-date-code), one at a time or up to 25 ticked together after a confirmation. In a bulk send, one failure never stops the rest.
 - The notice is a friendly FYI email. It gives Pestec the place, corner, map pin, date, life stage, level, photos and any pesticide applied. It never has names, staff notes or complaint details. It does not ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it as Resolved or Not a failure.
 - Tab "Repeat catch basins": a catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet. When a corner or pin is missing, or the corner isn't clear, it is only a "Possible repeat" for a person to check, and Pestec is not told it is a repeat. The list can be downloaded as a spreadsheet.
 

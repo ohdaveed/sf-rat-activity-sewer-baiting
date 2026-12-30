@@ -59,6 +59,7 @@ export function TreatmentFailures() {
   const basins = useQuery(repeatBasinsQuery);
   const { demoMode } = useDemoMode();
   const [picked, setPicked] = useState<Filter | null>(null);
+  const [shown, setShown] = useState(MAX_BULK_NOTICES);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -165,7 +166,7 @@ export function TreatmentFailures() {
               </tr>
             </thead>
             <tbody className="block divide-y lg:table-row-group">
-              {rows.map(item => (
+              {rows.slice(0, shown).map(item => (
                 <FailureRow
                   key={item.activityId} item={item} mark={marks.get(item.activityId)} busy={busy}
                   tick={canTick ? { checked: selected.includes(item.activityId), disabled: !item.stillFailure || (full && !selected.includes(item.activityId)), onToggle: () => toggle(item.activityId) } : null}
@@ -173,6 +174,11 @@ export function TreatmentFailures() {
               ))}
             </tbody>
           </table>
+          {rows.length > shown && (
+            <div className="border-t p-md">
+              <Button variant="outline" className="min-h-tap w-full font-label text-label-md tabular-nums" onClick={() => setShown(shown + MAX_BULK_NOTICES)}>Show more ({rows.length - shown} left)</Button>
+            </div>
+          )}
         </div>
       )}
 
