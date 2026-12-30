@@ -60,7 +60,7 @@ export function NoteTimeline({ notes }: { notes: NoteView[] }) {
     <div className="space-y-6">
       {buildNoteTimeline(notes).map(({ year, notes: yearNotes }) => (
         <section key={year} aria-label={`Notes, ${year}`}>
-          <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{year}</h3>
+          <h3 className="mb-3 font-label text-label-lg font-semibold">{year}</h3>
           <ol className="ml-1 border-l border-border">
             {yearNotes.map(note => (
               <li key={note.id} className="pb-6 last:pb-0">

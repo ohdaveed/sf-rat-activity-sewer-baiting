@@ -92,7 +92,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   };
 
   const failure = (change: Partial<Parameters<typeof failureNoticeEmail>[0]>, details: NoticeDetails, repeats: string[]) => failureNoticeEmail({
-    ...PLACE, activityId: RECORD_ID, recordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, backdated: false, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: '',
+    ...PLACE, activityId: RECORD_ID, recordId: '', locationRecordId: '', noticeNumber: '', status: 'Waiting', dateObserved: seen, backdated: false, lifeStages: ['Larvae', 'Pupae'], level: 'High', pesticide: '',
     photos: [], photoSkipped: false, technicianName: '', sentDay: '', resolutionNote: '', stillFailure: true, correctedAfterSending: false, ...change,
   }, { ...details, mapImage }, repeats);
 

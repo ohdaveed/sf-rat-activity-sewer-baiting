@@ -80,7 +80,7 @@ export type PurApplied = { product: string; registration: string; amount: number
 
 type PurCopied = PurApplied & { purHistory: readonly PurMark[] };
 /** Leaves out an entry made by mistake, and one PUR won't take yet because it has no EPA registration number. */
-export const canCopyForPur = (item: PurCopied) => !item.mistake && purTask(item).task !== 'blocked';
+export const canCopyForPur = (item: PurCopied) => !item.mistake && purTask(item) !== 'blocked';
 
 export const siteText = (report: PurSite) =>
   [report.location, report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode].filter(Boolean).join(', ');
@@ -91,14 +91,14 @@ export const purCells = (report: PurSite, item: PurApplied) => [
   sfDateTime(item.appliedAt), report.location, report.answers.exactSpot ?? '', report.crossStreet, report.zipCode, report.answers.waterSource ?? '',
   item.product, item.registration, item.amount, item.unit, report.technicianName,
 ];
-const PUR_STANDING: Record<Exclude<PurTask, 'blocked'>, string> = { none: 'Already in PUR', add: 'Not in PUR yet', change: 'PUR needs updating', remove: 'Remove from PUR' };
+const PUR_STANDING: Record<Exclude<PurTask, 'blocked'>, string> = { none: 'Already in PUR', add: 'Not in PUR yet' };
 /**
  * Every application on these reports, with the headings. Leaves out the ones entered by mistake, which don't belong in PUR, and the ones
  * with no EPA registration number, which can't go in yet. The last
  * column says where each stands, so nobody enters one twice.
  */
 export const purRowsText = (reports: ReadonlyArray<PurSite & { pesticides: readonly PurCopied[] }>) =>
-  pasteRows([[...PUR_HEADERS, 'PUR'], ...reports.flatMap(report => report.pesticides.filter(canCopyForPur).map(item => [...purCells(report, item), PUR_STANDING[purTask(item).task as keyof typeof PUR_STANDING]]))]);
+  pasteRows([[...PUR_HEADERS, 'PUR'], ...reports.flatMap(report => report.pesticides.filter(canCopyForPur).map(item => [...purCells(report, item), PUR_STANDING[purTask(item) as keyof typeof PUR_STANDING]]))]);
 
 /** One report in words, a fact on each line. */
 export const purSummaryText = (report: PurSite & { pesticides: readonly PurCopied[] }) => [

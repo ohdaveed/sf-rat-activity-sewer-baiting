@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,7 +8,9 @@ import { Loading } from '@project/components/ui/loading';
 import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
+import { cn } from '@project/components/lib/utils';
 import { type ReviewSpot } from '../lib/activity-groups';
+import { AddressLink, addressLinkClass, TAP_AREA } from './AddressLink';
 import { PinSummary } from './PinSummary';
 import { formatDay } from '../lib/dates';
 import type { LocationSummary, NearbyLocation } from '../lib/locations';
@@ -42,6 +45,15 @@ export function NeedsLocation({ spots, focusId }: { spots: ReviewSpot[]; focusId
   );
 }
 
+/** A pin has no location to open yet, so its address opens the complaint it was logged for, or else what is recorded around it. */
+function PinAddress({ spot }: { spot: ReviewSpot }) {
+  const words = spot.location || 'No address';
+  if (!spot.complaintIds.length && spot.latitude !== null && spot.longitude !== null) {
+    return <Link to="/map/history" search={{ lat: spot.latitude, lng: spot.longitude }} className={cn(addressLinkClass(), TAP_AREA)}>{words}</Link>;
+  }
+  return <AddressLink to="/complaints/$id" recordId={spot.complaintIds[0]}>{words}</AddressLink>;
+}
+
 function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLocation<LocationSummary> | null; startOpen: boolean }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(startOpen);
@@ -61,18 +73,18 @@ function PinRow({ spot, match, startOpen }: { spot: ReviewSpot; match: NearbyLoc
     <li data-choosing={open || undefined} className="flex min-w-0 flex-col rounded-lg bg-surface">
       <div className="flex items-start gap-md p-lg">
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-label text-label-lg font-semibold">{spot.location}</h3>
+          <h3><PinAddress spot={spot} /></h3>
           <p className="mt-0.5 break-words font-body text-body-sm text-muted-foreground">Logged by {spot.technicianName || 'someone not recorded'}</p>
         </div>
         {spot.activityLevel && <Badge tone={levelTone(spot.activityLevel)}>{spot.activityLevel}</Badge>}
       </div>
       <div className="mx-lg mb-lg flex-1 rounded bg-surface-container-low px-md py-sm font-body text-body-sm tabular-nums">
-        <p className="mb-xs font-label text-label-sm font-semibold text-muted-foreground">Visited {formatDay(spot.dateObserved.slice(0, 10)) || 'on an unknown date'}</p>
+        <h4 className="mb-xs font-label text-label-md font-semibold">Visited {formatDay(spot.dateObserved.slice(0, 10)) || 'on an unknown date'}</h4>
         {/* Only supervisors open Review. */}
         <LoggedActivityEdits spot={spot} user={{ id: '', isSupervisor: true }}>
           <PinSummary spot={spot} />
         </LoggedActivityEdits>
-        {match && <p className="mt-xs break-words">Closest location: <span className="font-medium">{place}</span> · {nearbyDetail(match)}</p>}
+        {match && <p className="mt-xs break-words">Closest location: <Link to="/locations/$id" params={{ id: match.id }} className="font-medium text-link underline underline-offset-2">{place}</Link> · {nearbyDetail(match)}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-sm px-lg pb-lg">
         {match && <Button type="button" className="h-auto min-h-tap whitespace-normal font-label text-label-md" disabled={accept.isPending} aria-label={`File under ${place}: ${spot.location}`} onClick={() => accept.mutate()}>{accept.isPending ? 'Saving…' : `File under ${place}`}</Button>}

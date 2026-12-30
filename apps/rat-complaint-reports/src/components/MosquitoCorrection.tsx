@@ -83,7 +83,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (problem) setShowProblem(true); else save.mutate(); }}>
       <DialogHeader>
         <DialogTitle>Edit mosquito report</DialogTitle>
-        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent. To change a pesticide, use the pencil beside it.</DialogDescription>
+        <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent. Only a supervisor can change a pesticide, and only until it is in PUR.</DialogDescription>
       </DialogHeader>
       <Field label="When were they seen?" htmlFor={id('seen')}>
         <Input id={id('seen')} type="datetime-local" className={fieldInputClass} value={toLocal(form.observedAt)} onChange={event => change({ observedAt: fromLocal(event.target.value) })} />

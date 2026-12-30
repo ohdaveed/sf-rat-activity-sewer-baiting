@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@project/components/ui/dropdown-menu';
+import { cn } from '@project/components/lib/utils';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -47,7 +48,6 @@ import {
   hasDirtyQueueControls,
   QUEUE_DATE_RANGE_LABELS,
   QUEUE_DATE_RANGES,
-  QUEUE_DATE_SHORT_LABELS,
   type QueueDateRange,
   type QueueSortDir,
   type QueueSortField,
@@ -55,6 +55,8 @@ import {
 } from '../lib/queue-triage';
 import { complaintStatusLabel, complaintStatusTone } from '../lib/status';
 import { formatFullDay } from '../lib/dates';
+import { addressLinkClass } from './AddressLink';
+import { FilterSelect } from './FilterSelect';
 import { QueuePestecBadges } from './queue-pestec-badges';
 import type { ComplaintSummary, TeamMember } from '../lib/reports.types';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
@@ -67,18 +69,17 @@ export type QueueStatus = (typeof STATUS_OPTIONS)[number];
 export const SORT_DROPDOWN_OPTIONS: Array<{
   value: string;
   label: string;
-  shortLabel: string;
   sortBy: QueueSortField;
   sortDir: QueueSortDir;
 }> = [
-  { value: 'dateReceived:desc', label: 'Received: Newest first', shortLabel: 'Newest', sortBy: 'dateReceived', sortDir: 'desc' },
-  { value: 'dateReceived:asc', label: 'Received: Oldest first', shortLabel: 'Oldest', sortBy: 'dateReceived', sortDir: 'asc' },
-  { value: 'complaintId:asc', label: 'Complaint ID (A to Z)', shortLabel: 'ID (A–Z)', sortBy: 'complaintId', sortDir: 'asc' },
-  { value: 'complaintId:desc', label: 'Complaint ID (Z to A)', shortLabel: 'ID (Z–A)', sortBy: 'complaintId', sortDir: 'desc' },
-  { value: 'address:asc', label: 'Location (A to Z)', shortLabel: 'Location (A–Z)', sortBy: 'address', sortDir: 'asc' },
-  { value: 'address:desc', label: 'Location (Z to A)', shortLabel: 'Location (Z–A)', sortBy: 'address', sortDir: 'desc' },
-  { value: 'status:asc', label: 'Status (A to Z)', shortLabel: 'Status (A–Z)', sortBy: 'status', sortDir: 'asc' },
-  { value: 'status:desc', label: 'Status (Z to A)', shortLabel: 'Status (Z–A)', sortBy: 'status', sortDir: 'desc' },
+  { value: 'dateReceived:desc', label: 'Received: Newest first', sortBy: 'dateReceived', sortDir: 'desc' },
+  { value: 'dateReceived:asc', label: 'Received: Oldest first', sortBy: 'dateReceived', sortDir: 'asc' },
+  { value: 'complaintId:asc', label: 'Complaint ID (A to Z)', sortBy: 'complaintId', sortDir: 'asc' },
+  { value: 'complaintId:desc', label: 'Complaint ID (Z to A)', sortBy: 'complaintId', sortDir: 'desc' },
+  { value: 'address:asc', label: 'Location (A to Z)', sortBy: 'address', sortDir: 'asc' },
+  { value: 'address:desc', label: 'Location (Z to A)', sortBy: 'address', sortDir: 'desc' },
+  { value: 'status:asc', label: 'Status (A to Z)', sortBy: 'status', sortDir: 'asc' },
+  { value: 'status:desc', label: 'Status (Z to A)', sortBy: 'status', sortDir: 'desc' },
 ];
 
 /** A click on a table row opens its complaint, unless it landed on the link, the checkbox or another control, or the person was selecting text. */
@@ -222,13 +223,6 @@ export function ReportsPage({
   const last = Math.min(total, page * pageSize + reports.length);
   const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
   const activeSortValue = `${activeSort.sortBy}:${activeSort.sortDir}`;
-  const activeSortShortLabel = SORT_DROPDOWN_OPTIONS.find(option => option.value === activeSortValue)?.shortLabel ?? 'Newest';
-
-  const inspectorShortLabel = !inspectorId
-    ? 'All'
-    : inspectorId === userId
-      ? 'You'
-      : inspectorNames.get(inspectorId) ?? 'Selected';
 
   const selectedCount = selectedIds.size;
   const allOnPageSelected = selectablePageIds.length > 0 && selectablePageIds.every(id => selectedIds.has(id));
@@ -268,7 +262,7 @@ export function ReportsPage({
 
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <h1 className="shrink-0 font-headline text-headline-md tracking-tight text-foreground sm:text-headline-lg">Complaints</h1>
+          <h1 className="shrink-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Complaints</h1>
           {!loading && !error && (
             <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 font-label text-label-sm text-muted-foreground tabular-nums sm:px-2.5">
               {formatQueueCountPill(total, status)}
@@ -314,7 +308,7 @@ export function ReportsPage({
         </div>
       </div>
 
-      <section aria-label="Filter complaints" className="flex flex-wrap items-center gap-sm rounded-lg border border-border bg-surface p-md">
+      <section aria-label="Filter complaints" className="flex flex-wrap items-end gap-sm rounded-lg border border-border bg-surface p-md">
         <SearchBar
           value={search}
           onValueChange={setSearch}
@@ -335,61 +329,28 @@ export function ReportsPage({
           <ChevronDown className={`ml-1.5 h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
         </Button>
 
-        <div id="queue-filters" className={`${filtersOpen ? 'flex w-full flex-wrap items-center gap-2' : 'hidden'} sm:contents`}>
-          <InlinePrefixSelect
-            prefix="Status"
-            displayValue={complaintStatusLabel(status)}
-            ariaLabel="Filter by status"
-            value={status}
-            onChange={value => setStatus(value as QueueStatus)}
-          >
-            {statusOptions.map(option => (
-              <option key={option} value={option}>{complaintStatusLabel(option)}</option>
-            ))}
-          </InlinePrefixSelect>
-
-          <InlinePrefixSelect
-            prefix="Inspector"
-            displayValue={inspectorShortLabel}
-            ariaLabel="Filter by assigned inspector"
-            value={inspectorId}
-            onChange={setInspectorId}
-          >
-            <option value="">All inspectors</option>
-            {technicians.map(member => (
-              <option key={member.id} value={member.id}>
-                {(member.name || member.email)}{member.id === userId ? ' (You)' : ''}
-              </option>
-            ))}
-          </InlinePrefixSelect>
-
-          <InlinePrefixSelect
-            prefix="Date"
-            displayValue={QUEUE_DATE_SHORT_LABELS[dateRange]}
-            ariaLabel="Filter by date received"
-            value={dateRange}
-            onChange={value => setDateRange(value as QueueDateRange)}
-          >
-            {QUEUE_DATE_RANGES.map(range => (
-              <option key={range} value={range}>{QUEUE_DATE_RANGE_LABELS[range]}</option>
-            ))}
-          </InlinePrefixSelect>
-
-          <InlinePrefixSelect
-            prefix="Sort"
-            displayValue={activeSortShortLabel}
-            ariaLabel="Sort complaints"
-            value={activeSortValue}
+        <div id="queue-filters" className={`${filtersOpen ? 'flex w-full flex-wrap items-end gap-2' : 'hidden'} sm:contents`}>
+          <FilterSelect
+            className="w-full sm:w-40" label="Status" value={status} onChange={value => setStatus(value as QueueStatus)}
+            options={statusOptions.map(option => ({ value: option, label: complaintStatusLabel(option) }))}
+          />
+          <FilterSelect
+            className="w-full sm:w-40" label="Inspector" value={inspectorId} onChange={setInspectorId} all="All inspectors"
+            options={technicians.map(member => ({ value: member.id, label: `${member.name || member.email}${member.id === userId ? ' (You)' : ''}` }))}
+          />
+          <FilterSelect
+            className="w-full sm:w-40" label="Date received" value={dateRange} onChange={value => setDateRange(value as QueueDateRange)}
+            options={QUEUE_DATE_RANGES.map(range => ({ value: range, label: QUEUE_DATE_RANGE_LABELS[range] }))}
+          />
+          <FilterSelect
+            className="w-full sm:w-52" label="Sort by" value={activeSortValue} options={SORT_DROPDOWN_OPTIONS}
             onChange={value => {
               const matched = SORT_DROPDOWN_OPTIONS.find(option => option.value === value);
               if (matched) onSortChange({ sortBy: matched.sortBy, sortDir: matched.sortDir });
             }}
-          >
-            {SORT_DROPDOWN_OPTIONS.map(option => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </InlinePrefixSelect>
+          />
 
+          <span className="inline-flex min-h-tap items-center gap-1">
           <FilterChip on={needsPinOnly} icon={<MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={() => setNeedsPinOnly(!needsPinOnly)} className="shrink-0">
             Needs Pin
           </FilterChip>
@@ -398,6 +359,7 @@ export function ReportsPage({
             description="Complaints missing map coordinates. They stay hidden from the Activity map until someone places a pin."
             label="About Needs Pin"
           />
+          </span>
         </div>
 
         {isDirty && (
@@ -488,7 +450,7 @@ export function ReportsPage({
               <thead>
                 <tr className={tableHeadClass}>
                   {canSelectRows && (
-                    <th scope="col" className="w-tap px-3 py-2.5 font-label text-label-sm leading-tight">
+                    <th scope="col" className="w-tap px-3 py-2.5 font-medium leading-tight">
                       <label className="-m-2 inline-flex min-h-tap w-tap cursor-pointer items-center justify-center">
                         <PlainTooltip
                           label={selectablePageIds.length === 0 ? 'No selectable complaints on this page' : 'Select all on this page'}
@@ -506,21 +468,21 @@ export function ReportsPage({
                   )}
                   <SortableHeader label="Location" column="address" activeSort={activeSort} onSort={onSortColumn} />
                   <SortableHeader label="Received" column="dateReceived" activeSort={activeSort} onSort={onSortColumn} />
-                  <th scope="col" className="px-3 py-2.5 font-label text-label-sm leading-tight">Type</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium leading-tight">Type</th>
                   <SortableHeader label="Status" column="status" activeSort={activeSort} onSort={onSortColumn} />
                   <th
                     scope="col"
-                    className="px-3 py-2.5 font-label text-label-sm leading-tight"
+                    className="px-3 py-2.5 font-medium leading-tight"
                   >
                     <RichTooltip
                       title="Pestec status & review"
                       description="Shows the latest state of baiting requests sent to Pestec and counts reports not yet marked Reviewed."
                       action={{ label: 'Pestec results', to: '/pestec' }}
                     >
-                      <button type="button" className="inline-flex items-center gap-1 font-label text-label-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Pestec</button>
+                      <button type="button" className="inline-flex items-center gap-1 font-label text-label-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Pestec</button>
                     </RichTooltip>
                   </th>
-                  <th scope="col" className="px-3 py-2.5 font-label text-label-sm leading-tight">Inspector</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium leading-tight">Inspector</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -555,9 +517,9 @@ export function ReportsPage({
                           // Two complaints can share an address, so the link's name for screen readers is the address and the number.
                           id={`complaint-address-${report.id}`}
                           aria-labelledby={`complaint-address-${report.id} complaint-number-${report.id}`}
-                          className="inline-block rounded font-label text-label-md text-link underline underline-offset-2 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          className={cn(addressLinkClass('table'), 'inline-block')}
                         >
-                          {report.address || 'Location pending'}
+                          {report.address || 'No address'}
                         </Link>
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-mono-sm text-muted-foreground tabular-nums">
                           <span id={`complaint-number-${report.id}`} className="whitespace-nowrap">{report.complaintId}</span>
@@ -576,14 +538,14 @@ export function ReportsPage({
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 font-body text-body-sm leading-tight tabular-nums">
-                        {formatFullDay(report.dateReceived) || <span className="text-muted-foreground">—</span>}
+                        {formatFullDay(report.dateReceived) || <span className="text-muted-foreground">No date</span>}
                       </td>
                       <td className="px-3 py-2.5 font-body text-body-sm leading-tight">
-                        {report.complaintType.split('/').at(-1)?.trim() || <span className="text-muted-foreground">—</span>}
+                        {report.complaintType.split('/').at(-1)?.trim() || <span className="text-muted-foreground">Not recorded</span>}
                       </td>
                       <td className="px-3 py-2.5 leading-tight"><StatusBadge report={report} /></td>
                       <td className="px-3 py-2.5 leading-tight tabular-nums">
-                        <QueuePestecBadges pestec={report.pestec} empty={<span className="text-muted-foreground">—</span>} />
+                        <QueuePestecBadges pestec={report.pestec} empty={<span className="text-muted-foreground">No request</span>} />
                       </td>
                       <td className="px-3 py-2.5 font-body text-body-sm leading-tight">
                         <InspectorName report={report} names={inspectorNames} userId={userId} />
@@ -614,7 +576,7 @@ export function ReportsPage({
                     )}
                     <Link to="/complaints/$id" params={{ id: report.id }} className="block min-w-0 flex-1 px-3.5 py-3 text-left transition-colors hover:bg-muted/35 active:bg-muted/50">
                       <span className="flex items-start justify-between gap-3">
-                        <span className="min-w-0 break-words font-label text-label-md leading-snug text-link underline underline-offset-2">{report.address || 'Location pending'}</span>
+                        <span className={cn(addressLinkClass(), 'min-w-0')}>{report.address || 'No address'}</span>
                         <StatusBadge report={report} />
                       </span>
                       <span className="mt-1 block font-mono text-mono-sm text-muted-foreground tabular-nums">{report.complaintId}</span>
@@ -660,40 +622,6 @@ export function ReportsPage({
  * Content-sized native select wrapper ("Status: Active ▾") so width fits the active short label
  * rather than stretching to the widest <option>, while keeping native OS/keyboard select menus and 16px mobile text.
  */
-function InlinePrefixSelect({
-  prefix,
-  displayValue,
-  ariaLabel,
-  value,
-  onChange,
-  children,
-}: {
-  prefix: string;
-  displayValue: string;
-  ariaLabel: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="relative inline-flex min-h-tap w-full items-center justify-between gap-1.5 rounded border border-input bg-surface px-md font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 sm:w-auto sm:justify-start">
-      <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
-        <span className="text-muted-foreground">{prefix}:</span>
-        <span className="max-w-[10rem] truncate font-medium text-foreground">{displayValue}</span>
-      </span>
-      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 text-base sm:text-sm"
-      >
-        {children}
-      </select>
-    </label>
-  );
-}
-
 function SortableHeader({
   label,
   column,
@@ -708,11 +636,11 @@ function SortableHeader({
   const sortState = ariaSortForColumn(activeSort, column);
   const isActive = sortState !== 'none';
   return (
-    <th scope="col" aria-sort={sortState} className="px-3 py-2.5 font-label text-label-sm leading-tight">
+    <th scope="col" aria-sort={sortState} className="px-3 py-2.5 font-medium leading-tight">
       <button
         type="button"
         onClick={() => onSort(column)}
-        className={`-my-2 inline-flex min-h-tap cursor-pointer items-center gap-1 rounded font-label text-label-sm transition-colors duration-state-change ease-state-change hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+        className={`-my-2 inline-flex min-h-tap cursor-pointer items-center gap-1 rounded font-label text-label-sm font-medium transition-colors duration-state-change ease-state-change hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
           isActive ? 'text-foreground' : 'text-muted-foreground'
         }`}
       >

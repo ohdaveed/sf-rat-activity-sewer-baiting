@@ -455,6 +455,7 @@ export async function loadBaitingRequestDetail(id: string, user: AuthUser): Prom
       ...activityRow(spot),
       pestDetails: spot.pestDetails,
       id: spot.id,
+      locationRecordId: spot.locationRecordId,
       technicianName: spot.technicianName,
       treat: spot.treatmentPoint,
       waiting: waitsForReview(spot),

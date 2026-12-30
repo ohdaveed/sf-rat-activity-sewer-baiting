@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -9,6 +8,7 @@ import { Card } from '@project/components/ui/card';
 import { offersNewLocation, type LocationSummary } from '../lib/locations';
 import { linkComplaintLocation, suggestComplaintLocations } from '../lib/locations.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
+import { AddressLink } from './AddressLink';
 import { LocationRadios } from './LocationChoice';
 
 const REASONS = { different_address: 'Same Location ID, different address', block_lot: 'Same block/lot', address: 'Same address', nearby: 'Nearby' } as const;
@@ -41,12 +41,12 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
   return (
     <Card asChild className="p-4 sm:p-6">
       <section aria-labelledby="complaint-location">
-        <h2 id="complaint-location" className="font-semibold">Location</h2>
+        <h2 id="complaint-location" className="font-headline text-headline-sm">Location</h2>
       {location ? (
-        <p className="mt-1 text-sm">
-          <Link to="/locations/$id" params={{ id: location.id }} className="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-2 sm:min-h-0">{location.locationId}</Link>
-          <span className="block break-words text-muted-foreground">{location.address}</span>
-        </p>
+        <div className="mt-2">
+          <AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink>
+          <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">{location.locationId}</p>
+        </div>
       ) : <p className="mt-1 text-sm text-muted-foreground">Needs a location. Link it so its history stays together.</p>}
       {location && canEdit && !choosing && offersNewLocation(complaint.address, location) && <p className="mt-2 text-sm">This complaint’s address is {complaint.address}. If that is a different address, change the location.</p>}
       {location && canEdit && !choosing && <Button variant="outline" className="mt-3 h-11" onClick={() => setChoosing(true)}>Change location</Button>}

@@ -16,7 +16,7 @@ export function NeedsSignal() {
   return (
     <Card role="alert" className="mx-auto max-w-xl p-8 text-center">
       <WifiOff className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      <h1 className="mt-3 text-xl font-semibold">This page needs a signal</h1>
+      <h1 className="mt-3 font-headline text-headline-md tracking-tight sm:text-headline-lg">This page needs a signal</h1>
       <p className="mt-1 text-sm text-muted-foreground">You can still log activity. Anything you saved is still on this device.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         <Button asChild className="h-11"><Link to="/log">Log activity</Link></Button>

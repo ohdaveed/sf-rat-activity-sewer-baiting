@@ -134,7 +134,7 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h4 className="text-base font-semibold text-foreground">Check before upload</h4>
+        <h4 className="font-label text-label-md font-semibold">Check before upload</h4>
         <p className="text-sm text-muted-foreground">
           Nothing has uploaded yet. Make sure the complainant’s name, phone, email and address are covered on every page, and anything else that says who they are.
           Drag a box to move it, or drag its corner to resize it.

@@ -13,7 +13,7 @@ let details: Row[] = [];
 mock.module('zitejs/email', () => ({ Email: { send: async (email: (typeof outbox)[number]) => { outbox.push(email); return { success: true }; } } }));
 mock.module('zitejs/db', () => ({ zite: {
   sql: async ({ query, params }: { query: string; params: string[] }) => {
-    if (table) return { rows: table.filter(item => String(item.id) > (params[0] ?? '')).slice(0, Number(/LIMIT (\d+)/.exec(query)![1])) };
+    if (table) return { rows: table.filter(item => String(item.id) > (params[0] ?? '')).slice(0, Number(/LIMIT (\d+)\s*$/.exec(query)![1])) };
     return { rows: query.includes('"registrationNumber"') ? details : rows };
   },
   emailRecipients: { findAll: async ({ filters }: { filters: Row }) => ({ records: filters.recipientType === 'Pestec' ? [{ email: 'crew@pestecipm.com' }] : [] }) },

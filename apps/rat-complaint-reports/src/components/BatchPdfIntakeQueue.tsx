@@ -683,7 +683,7 @@ export function BatchPdfIntakeQueue({
           <div className="max-w-2xl space-y-1.5">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <h2 className="text-lg font-semibold text-foreground">Batch PDF and camera scan intake</h2>
+              <h2 className="font-headline text-headline-sm">Batch PDF and camera scan intake</h2>
             </div>
             <p className="text-sm text-muted-foreground">
               Upload up to {MAX_BATCH_FILES} EH Complaint Form PDFs or phone camera photos (20 MB each). The app
@@ -853,7 +853,7 @@ export function BatchPdfIntakeQueue({
           {/* Queue sidebar */}
           <aside className="flex flex-col rounded-lg border bg-card shadow-sm">
             <div className="border-b p-3 sm:p-4">
-              <h3 className="text-base font-semibold text-foreground">Files in this batch</h3>
+              <h3 className="font-label text-label-lg font-semibold">Files in this batch</h3>
               <div className="mt-md flex flex-wrap gap-sm" role="group" aria-label="Filter files in this batch">
                 {(
                   [
@@ -925,7 +925,7 @@ export function BatchPdfIntakeQueue({
               <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-lg font-semibold text-foreground">{activeItem.fileName}</h3>
+                    <h3 className="truncate font-label text-label-lg font-semibold">{activeItem.fileName}</h3>
                     <Badge tone={statusTone(activeItem.status)}>{batchStatusLabel(activeItem)}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -1075,7 +1075,7 @@ export function BatchPdfIntakeQueue({
                       className="space-y-4"
                     >
                       <div className="space-y-3">
-                        <h4 className="text-sm font-semibold text-foreground">Required fields</h4>
+                        <h4 className="font-label text-label-md font-semibold">Required fields</h4>
 
                         {/* Complaint ID */}
                         <div className="space-y-1.5">
@@ -1367,7 +1367,7 @@ export function BatchPdfIntakeQueue({
                       <div className="space-y-3 rounded-md border bg-background p-3.5">
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <h4 className="text-sm font-semibold text-foreground">
+                            <h4 className="font-label text-label-md font-semibold">
                               Dated Complaint Notes ({activeItem.parsedDatedNotes.length})
                             </h4>
                             <p className="text-xs text-muted-foreground">

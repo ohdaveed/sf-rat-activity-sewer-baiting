@@ -304,11 +304,11 @@ export function BaitingRequestDetailView({
           )}
         </div>
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">
-          {detail.locationOfSewer || 'Location not entered'}
+          {detail.locationOfSewer || 'No address'}
         </h1>
         <p className="font-body text-body-sm tabular-nums text-muted-foreground">
           {[
-            detail.crossStreet ? `Cross street: ${detail.crossStreet}` : '',
+            detail.crossStreet ? `Near ${detail.crossStreet}` : '',
             detail.zipCode ? `ZIP ${detail.zipCode}` : '',
             detail.dateActivityObserved ? `Observed ${formatDay(detail.dateActivityObserved)}` : '',
             `Filed by ${detail.requestedByName}`,
@@ -361,9 +361,6 @@ export function BaitingRequestDetailView({
             <dl className="grid gap-4 sm:grid-cols-2">
               {detail.sourceType && <InfoField label="What to treat" value={detail.sourceType === 'Area' ? `Area within ${detail.areaFeet} feet` : treatmentPointLabel(detail.sourceType)} />}
               {detail.exactSpot && <InfoField label="Where exactly" value={detail.exactSpot} />}
-              <InfoField label="Location" value={detail.locationOfSewer || '-'} />
-              <InfoField label="Cross street & ZIP" value={[detail.crossStreet, detail.zipCode].filter(Boolean).join(' · ') || '-'} />
-              <InfoField label="Date observed" value={formatDay(detail.dateActivityObserved) || '-'} />
               <div>
                 <dt className="font-label text-label-sm font-medium text-muted-foreground">Location ID</dt>
                 <dd className="mt-0.5 font-body text-body-sm">
@@ -371,7 +368,7 @@ export function BaitingRequestDetailView({
                   {detail.batchNumber && <span className="block font-label text-label-sm tabular-nums text-muted-foreground">Sent in {detail.batchNumber}</span>}
                 </dd>
               </div>
-              <div>
+              {(detail.complaintRecordId || detail.complaintIdEntered) && <div>
                 <dt className="font-label text-label-sm font-medium text-muted-foreground">Linked complaint</dt>
                 <dd className="mt-1 text-sm font-medium">
                   {detail.complaintRecordId ? (
@@ -384,39 +381,27 @@ export function BaitingRequestDetailView({
                     </Link>
                   ) : (
                     <span className="font-mono text-mono-sm tabular-nums text-muted-foreground">
-                      {detail.complaintIdEntered ? `${detail.complaintIdEntered} (not linked yet)` : 'None'}
+                      {detail.complaintIdEntered} (not linked yet)
                     </span>
                   )}
                 </dd>
-              </div>
+              </div>}
               <InfoField
                 label="Tree wells with activity"
-                value={detail.treeWellsWithActivity !== null ? String(detail.treeWellsWithActivity) : '-'}
+                value={detail.treeWellsWithActivity !== null ? String(detail.treeWellsWithActivity) : ''}
               />
               <InfoField
                 label="Catch basins with activity"
-                value={detail.catchBasinsWithActivity !== null ? String(detail.catchBasinsWithActivity) : '-'}
+                value={detail.catchBasinsWithActivity !== null ? String(detail.catchBasinsWithActivity) : ''}
               />
             </dl>
 
-            <div className="space-y-3 border-t border-border pt-4">
-              <div>
-                <p className="font-label text-label-sm font-medium text-muted-foreground">Observed rodent activity</p>
-                {detail.observedRodentActivity.length ? (
-                  <p className="mt-1 font-body text-body-sm text-foreground">{signLabels(detail.observedRodentActivity, detail.signLevels).join(', ')}</p>
-                ) : (
-                  <p className="mt-1 font-body text-body-sm text-muted-foreground">None recorded</p>
-                )}
-              </div>
+            {/* Only the answers someone gave, so the line above them goes too when there are none. */}
+            <div className="space-y-3 border-t border-border pt-4 empty:hidden">
+              <LongField label="Observed rodent activity" value={signLabels(detail.observedRodentActivity, detail.signLevels).join(', ')} />
 
-              {detail.pestsObserved.length > 0 && (
-                <div>
-                  <p className="font-label text-label-sm font-medium text-muted-foreground">Pests observed</p>
-                  <p className="mt-1 font-body text-body-sm text-foreground">{detail.pestsObserved.join(', ')}</p>
-                </div>
-              )}
-
-              {detail.otherActivityNote && <LongField label="Other activity details" value={detail.otherActivityNote} />}
+              <LongField label="Pests observed" value={detail.pestsObserved.join(', ')} />
+              <LongField label="Other activity details" value={detail.otherActivityNote} />
               <LongField label="Food and garbage sources" value={detail.foodAndGarbageSources} />
               <LongField label="Harborage sites observed" value={detail.harborageSitesObserved} />
               <LongField label="Additional information" value={detail.additionalInformation} />
@@ -562,7 +547,9 @@ export function BaitingRequestDetailLoading() {
   );
 }
 
+/** One answer, with its label above it. A question nobody answered isn't shown. */
 function InfoField({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
   return (
     <div className="min-w-0">
       <dt className="font-label text-label-sm font-medium text-muted-foreground">{label}</dt>
@@ -571,11 +558,12 @@ function InfoField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LongField({ label, value }: { label: string; value: string }) {
+function LongField({ label, value }: { label: string; value: string | null | undefined }) {
+  if (!value) return null;
   return (
     <div>
       <p className="font-label text-label-sm font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 whitespace-pre-wrap font-body text-body-sm text-foreground">{value || 'None recorded'}</p>
+      <p className="mt-1 whitespace-pre-wrap font-body text-body-sm text-foreground">{value}</p>
     </div>
   );
 }

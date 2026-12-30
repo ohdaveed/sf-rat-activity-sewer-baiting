@@ -19,6 +19,7 @@ import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } f
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
 import { generateSubmissionKey, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
+import { AddressLink } from './AddressLink';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
@@ -266,9 +267,9 @@ export function ComplaintDetail({
               <article key={area.id} className="rounded-lg border bg-surface p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="break-words font-label text-label-lg text-foreground">{area.location || complaint.address}</p>
+                    <h3><AddressLink to="/locations/$id" recordId={area.locationRecordId}>{area.location || complaint.address || 'No address'}</AddressLink></h3>
                     <p className="mt-0.5 font-body text-body-sm text-muted-foreground tabular-nums">
-                      {[area.locationType, area.crossStreet ? `Cross: ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}
+                      {[area.locationType, area.crossStreet ? `Near ${area.crossStreet}` : '', area.zipCode].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   {area.state && area.state !== 'unsent' && <Badge tone="plain">{area.state === 'sent' ? 'Sent to Pestec' : 'On a request'}</Badge>}
@@ -287,14 +288,13 @@ export function ComplaintDetail({
                     <Badge tone={levelTone(area.activityLevel)}>{area.activityLevel}</Badge>
                   )}
                 </div>
-                {area.pests.length > 0 && <p className="mt-2 font-body text-body-sm text-foreground"><span className="font-label text-label-sm text-muted-foreground">Seen: </span>{area.pests.join(', ')}</p>}
-                {area.pestDetails.map(line => <p key={line} className="mt-1 font-body text-body-sm text-foreground">{line}</p>)}
-                {area.signsObserved.length > 0 && (
-                  <p className="mt-2 font-body text-body-sm text-foreground">
-                    <span className="font-label text-label-sm text-muted-foreground">Signs: </span>
-                    {signLabels(area.signsObserved, area.signLevels).join(', ')}
-                  </p>
+                {(area.pests.length > 0 || area.signsObserved.length > 0) && (
+                  <div className="mt-3 grid gap-3 font-body text-body-sm sm:grid-cols-2">
+                    <Detail label="Seen" value={area.pests.join(', ')} />
+                    <Detail label="Signs" value={signLabels(area.signsObserved, area.signLevels).join(', ')} />
+                  </div>
                 )}
+                {area.pestDetails.map(line => <p key={line} className="mt-1 font-body text-body-sm text-foreground">{line}</p>)}
                 {area.details && (
                   <p className="mt-1.5 whitespace-pre-wrap font-body text-body-sm text-muted-foreground">{area.details}</p>
                 )}
@@ -436,7 +436,7 @@ export function ComplaintDetail({
       {hasRecordFields && (
         <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           {recordFields.map(([label, value, wideField]) => <Detail key={label} label={label} value={value} className={wideField ? 'col-span-2 sm:col-span-3' : ''} />)}
-          {complaint.facilityWebsite && <div className="col-span-2 min-w-0 sm:col-span-3"><p className="font-label text-label-sm text-muted-foreground">Business website</p><a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all py-1 font-body text-body-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a></div>}
+          {complaint.facilityWebsite && <div className="col-span-2 min-w-0 sm:col-span-3"><p className="font-label text-label-sm font-medium text-muted-foreground">Business website</p><a href={complaint.facilityWebsite} target="_blank" rel="noreferrer" className="mt-1 block break-all py-1 font-body text-body-sm font-medium text-primary underline-offset-4 hover:underline">{complaint.facilityWebsite}</a></div>}
         </div>
       )}
       {complaint.sourceDocuments.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{complaint.sourceDocuments.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-tap max-w-full items-center gap-2 rounded border px-3 py-2 font-label text-label-md text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || 'Source form'}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>)}</div>}
@@ -481,7 +481,7 @@ export function ComplaintDetail({
             </div>
             <h1 className="mt-1 break-words font-headline text-headline-md tracking-tight sm:text-headline-lg">{complaint.address || 'Complaint report'}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-sm text-muted-foreground tabular-nums">
-              <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{[complaint.crossStreet, complaint.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}</span>
+              <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{[complaint.crossStreet && `Near ${complaint.crossStreet}`, complaint.zipCode].filter(Boolean).join(' · ') || 'San Francisco'}</span>
               {complaint.dateReceived && <span>Received {formatDay(complaint.dateReceived)}</span>}
             </p>
           </div>
@@ -566,7 +566,7 @@ function ReportedDetails({ text }: { text: string }) {
   const long = text.length > 280 || text.split('\n').length > 5;
   return (
     <div className="rounded border border-border bg-muted/55 px-4 py-3">
-      <h2 className="mb-1 font-label text-label-sm text-muted-foreground">What was reported</h2>
+      <h2 className="mb-1 font-headline text-headline-sm">What was reported</h2>
       <p className={`max-w-prose whitespace-pre-wrap font-body text-body-sm leading-6 ${long && !open ? 'line-clamp-5' : ''}`}>{text || 'No details entered.'}</p>
       {long && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-tap items-center font-label text-label-md text-link underline underline-offset-2">{open ? 'Show less' : 'Show all'}</button>}
     </div>
@@ -582,15 +582,16 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
     <article id={requestAnchor(request.id)} className="scroll-mt-24 rounded-lg border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          {request.requestNumber && <p className="font-mono text-mono-sm font-semibold tracking-wide text-primary tabular-nums">{request.requestNumber}</p>}
-          <p className="break-words font-label text-label-lg">{request.locationOfSewer || fallbackAddress}</p>
+          <h3><AddressLink to="/baiting-requests/$id" recordId={request.id} also={request.requestNumber}>{request.locationOfSewer || fallbackAddress || 'No address'}</AddressLink></h3>
+          {request.requestNumber && <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">{request.requestNumber}</p>}
           <p className="mt-1 font-body text-body-sm text-muted-foreground tabular-nums">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
         <Badge tone={activity ? delivery.tone : 'quiet'}>{activity ? delivery.label : 'No activity observed'}</Badge>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 font-body text-body-sm">
         <Detail label="Overall activity level" value={request.activityLevel} />
-        <Detail label="Tree wells / catch basins" value={`${request.treeWellsWithActivity ?? '-'} / ${request.catchBasinsWithActivity ?? '-'}`} />
+        <Detail label="Tree wells with activity" value={countText(request.treeWellsWithActivity)} />
+        <Detail label="Catch basins with activity" value={countText(request.catchBasinsWithActivity)} />
         <Detail label="Food or garbage sources" value={request.foodAndGarbageSources} className="col-span-2 sm:col-span-1" />
         <Detail label="Harborage" value={request.harborageSitesObserved} className="col-span-2 sm:col-span-1" />
       </div>
@@ -601,6 +602,10 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
   );
 }
 
-function Detail({ label, value, className = '' }: { label: string; value: string | number | null | undefined; className?: string }) {
-  return <div className={`min-w-0 ${className}`}><p className="font-label text-label-sm text-muted-foreground">{label}</p><p className="mt-1 break-words font-body text-body-sm font-medium tabular-nums">{value || '-'}</p></div>;
+const countText = (count: number | null) => (count === null ? '' : String(count));
+
+/** One answer, with its label above it. A question nobody answered isn't shown. */
+function Detail({ label, value, className = '' }: { label: string; value: string | null | undefined; className?: string }) {
+  if (!value) return null;
+  return <div className={`min-w-0 ${className}`}><p className="font-label text-label-sm font-medium text-muted-foreground">{label}</p><p className="mt-1 break-words font-body text-body-sm font-medium tabular-nums">{value}</p></div>;
 }

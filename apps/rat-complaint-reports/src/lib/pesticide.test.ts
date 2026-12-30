@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { statusAfterInspection } from './complaint-status.server';
 import { LIFE_STAGES } from './pest-details';
-import { CORRECTION_REASONS, correctionProblem, correctPesticide, isTreatmentFailure, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purStatus, readPesticides, removesApplication } from './pesticide';
+import { CORRECTION_REASONS, correctionProblem, correctPesticide, isPartlyInPur, isTreatmentFailure, mayBeInPur, newPesticide, pesticideAnswer, pesticideProblem, pesticideRecords, purStatus, readPesticides, removesApplication } from './pesticide';
 
 const fourStar = { product: 'FourStar Briquet' as const, amount: '2' };
 const cocoBear = { product: 'CocoBear Oil' as const, amount: '1.5' };
@@ -106,19 +106,30 @@ describe('purStatus, the badge on a PUR Log report', () => {
     // The other product can still go in.
     assert.equal(purStatus([record({ registration: '' }), record()]), 'pending');
     assert.equal(purStatus([record({ registration: '' }), record({ purHistory: [marked(briquet)] })]), 'blocked');
-    // It has to come out of PUR, or never went in, so its number doesn't matter.
-    assert.equal(purStatus([record({ registration: '', mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
+    // It never went in, so its number doesn't matter.
     assert.equal(purStatus([record({ registration: '', mistake: true })]), null);
   });
   it('is pending until someone marks it, and again after that mark is undone', () => {
     assert.equal(purStatus([record()]), 'pending');
     assert.equal(purStatus([record({ purHistory: [marked(briquet, true)] })]), 'pending');
   });
-  it('is added once PUR holds what was applied', () => assert.equal(purStatus([record({ purHistory: [marked(briquet)] })]), 'added'));
-  it('needs updating after a correction, or when one product of two is still to add', () => {
-    assert.equal(purStatus([record({ amount: 2, purHistory: [marked(briquet)] })]), 'needs_updating');
-    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
-    assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'needs_updating');
+  it('is added once it is marked, and stays so for one changed before changes were locked', () => {
+    assert.equal(purStatus([record({ purHistory: [marked(briquet)] })]), 'added');
+    assert.equal(purStatus([record({ amount: 2, purHistory: [marked(briquet)] })]), 'added');
+    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet)] })]), 'added');
+  });
+  it('is pending while one product of two is still to add', () => {
+    assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'pending');
+  });
+  it('says which product is in PUR only while another is still to add', () => {
+    assert.equal(isPartlyInPur([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), true);
+    assert.equal(isPartlyInPur([record({ purHistory: [marked(briquet)] })]), false);
+    assert.equal(isPartlyInPur([record(), record()]), false);
+  });
+  it('knows the state may still have one whose mark was undone', () => {
+    assert.equal(mayBeInPur(record({ purHistory: [marked(briquet, true)] })), true);
+    assert.equal(mayBeInPur(record({ purHistory: [marked(briquet)] })), false);
+    assert.equal(mayBeInPur(record()), false);
   });
   it('has none for a mistake that never reached PUR, or was taken back out', () => {
     assert.equal(purStatus([record({ mistake: true })]), null);

@@ -197,7 +197,7 @@ export function ComplaintEditForm({
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
           Back to complaint {complaint.complaintId}
         </Button>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Edit complaint {complaint.complaintId}</h1>
+        <h1 className="mt-1 font-headline text-headline-md tracking-tight sm:text-headline-lg">Edit complaint {complaint.complaintId}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Update location details, place or adjust the San Francisco map pin, or edit facility information. Complainant identity details are not stored here.
         </p>
@@ -212,7 +212,7 @@ export function ComplaintEditForm({
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card asChild className="space-y-4 p-4 sm:p-6">
         <section>
-          <h2 className="text-base font-semibold">Location &amp; map pin</h2>
+          <h2 className="font-headline text-headline-sm">Location &amp; map pin</h2>
           <div className="grid items-start gap-xl min-[840px]:grid-cols-2">
           <div className="min-w-0 space-y-4">
           <LocationPicker
@@ -284,7 +284,7 @@ export function ComplaintEditForm({
 
         <Card asChild className="space-y-4 p-4 sm:p-6">
         <section>
-          <h2 className="text-base font-semibold">Complaint record</h2>
+          <h2 className="font-headline text-headline-sm">Complaint record</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Complaint ID (read-only)" htmlFor="edit-complaint-id">
               <Input id="edit-complaint-id" className="h-11 bg-muted font-mono" value={complaint.complaintId} readOnly disabled />
@@ -337,7 +337,7 @@ export function ComplaintEditForm({
 
         <Card asChild className="space-y-4 p-4 sm:p-6">
         <section>
-          <h2 className="text-base font-semibold">Facility &amp; owner contact (optional)</h2>
+          <h2 className="font-headline text-headline-sm">Facility &amp; owner contact (optional)</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Facility / business name" htmlFor="edit-facility-name">
               <Input id="edit-facility-name" className="h-11" value={facilityName} onChange={e => setFacilityName(e.target.value)} />

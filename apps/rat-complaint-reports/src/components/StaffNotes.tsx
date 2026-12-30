@@ -19,7 +19,7 @@ export function StaffNotes({ complaintIds }: { complaintIds: string[] }) {
         {notes.isError && <p role="alert" className="text-sm text-destructive">Could not load the complaint notes.</p>}
         {found.map(complaint => (
           <section key={complaint.id} aria-label={`Notes on complaint ${complaint.complaintId}`}>
-            <h3 className="mb-2 text-sm font-semibold">Complaint {complaint.complaintId}</h3>
+            <h3 className="mb-2 font-label text-label-lg font-semibold">Complaint {complaint.complaintId}</h3>
             <NoteTimeline notes={complaint.notes} />
           </section>
         ))}

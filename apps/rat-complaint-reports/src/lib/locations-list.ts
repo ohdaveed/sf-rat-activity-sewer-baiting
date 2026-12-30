@@ -16,7 +16,6 @@ export type LocationFilters = {
   toReview?: boolean;
   /** Only locations with a complaint still marked Open. */
   openComplaints?: boolean;
-  hideDemo?: boolean;
 };
 
 /**
@@ -29,7 +28,7 @@ export function locationIds(location: Pick<LocationListItem, 'locationId'> & { l
   return { appId: isAppLocationId(id) ? id : '', legacyId: legacyIdOf(location) };
 }
 
-/** "Demo" or "Test" for a location made for practice, by the same rule as the Review page's switch. */
+/** "Demo" or "Test" for a location made for practice. */
 export function demoWord(location: Pick<LocationListItem, 'address'>): 'Demo' | 'Test' | null {
   if (!isDemoText(location.address)) return null;
   return /^\s*test\b/i.test(location.address) ? 'Test' : 'Demo';
@@ -37,21 +36,20 @@ export function demoWord(location: Pick<LocationListItem, 'address'>): 'Demo' | 
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** What has happened at a location, in the order the page's first line promises: complaints, visits, baiting requests. */
+/** What has happened at a location: complaints, visits, baiting requests. A count of zero says nothing, so it is left out. */
 export function rowSummary(location: Pick<LocationListItem, 'complaints' | 'inspections' | 'requests'>, lastVisited = ''): string {
   return [
-    plural(location.complaints, 'complaint'), plural(location.inspections, 'visit'), plural(location.requests, 'request'),
+    location.complaints && plural(location.complaints, 'complaint'), location.inspections && plural(location.inspections, 'visit'), location.requests && plural(location.requests, 'request'),
     lastVisited && `last visited ${lastVisited}`,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' · ') || 'No complaints, visits or requests yet';
 }
 
 const searchText = (location: LocationListItem) => [location.locationId, location.legacyId, location.address, location.crossStreet, location.zipCode, location.blockLot].join(' ').toLowerCase();
 
-/** Locations that match the search words and aren't hidden as demo. The filter buttons count these. */
-export function searchLocations<T extends LocationListItem>(locations: readonly T[], filters: Pick<LocationFilters, 'search' | 'hideDemo'>): T[] {
+/** Locations that match the search words. The filter buttons count these. */
+export function searchLocations<T extends LocationListItem>(locations: readonly T[], filters: Pick<LocationFilters, 'search'>): T[] {
   const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean);
   return locations.filter(location => {
-    if (filters.hideDemo && demoWord(location)) return false;
     const text = searchText(location);
     return words.every(word => text.includes(word));
   });

@@ -4,7 +4,7 @@ import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSight
 
 const TODAY = '2026-12-23';
 const seen = (activityId: string, dateObserved: string, extra: Partial<BasinSighting> = {}): BasinSighting => ({
-  activityId, dateObserved, backdated: false, recordId: '', noticeNumber: `TF-${activityId}`, status: 'Waiting', location: '100 Test St', crossStreet: '', zipCode: '94103', exactSpot: 'NW corner',
+  activityId, dateObserved, backdated: false, recordId: '', locationRecordId: '', noticeNumber: `TF-${activityId}`, status: 'Waiting', location: '100 Test St', crossStreet: '', zipCode: '94103', exactSpot: 'NW corner',
   latitude: 37.76, longitude: -122.42, lifeStages: ['Larvae'], level: 'High', pesticide: '', sentDay: '', stillFailure: true, correctedAfterSending: false, ...extra,
 });
 const NEAR = 37.7602; // about 73 feet north

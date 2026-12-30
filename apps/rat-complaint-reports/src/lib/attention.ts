@@ -39,26 +39,6 @@ export function countToReview(spots: ReadonlyArray<Parameters<typeof waitsForRev
   return locations.size + waiting.filter(spot => !spot.locationRecordId).length;
 }
 
-export type ReviewParts = { ready: number; onUnsentRequest: number; needsLocation: number; failures: number };
-
-/**
- * What waits on Review, in the same words as its tabs. `total` is the number beside Review in the menu: locations,
- * pins with no location, and failures still to send. Repeat catch basins are a report, not work, so they aren't in it.
- */
-export function reviewWaiting({ ready, onUnsentRequest, needsLocation, failures }: ReviewParts): { total: number; parts: string } {
-  const parts = [
-    ready > 0 && `${ready} ready to send`,
-    onUnsentRequest > 0 && `${onUnsentRequest} on a request not sent yet`,
-    needsLocation > 0 && `${needsLocation} ${needsLocation === 1 ? 'needs' : 'need'} a location`,
-    failures > 0 && `${failures} treatment failure${failures === 1 ? '' : 's'}`,
-  ].filter(Boolean).join(', ');
-  return { total: ready + onUnsentRequest + needsLocation + failures, parts };
-}
-
-/** A menu count, less the demo and test records while the pages hide them. */
-export const shownCount = (waiting: { count: number; demo: number } | undefined, hideDemo: boolean) =>
-  (waiting ? waiting.count - (hideDemo ? waiting.demo : 0) : 0);
-
 /** The number beside Review. Nothing waiting shows nothing. */
 export const countLabel = (count: number) => (count <= 0 ? '' : count > 99 ? '99+' : String(count));
 

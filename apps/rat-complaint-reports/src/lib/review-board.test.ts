@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { LocationSummary } from './locations';
 import type { RepeatBasin } from './repeat-basins';
-import { bulkFailed, bulkSummary, closestMatchFirst, isDemoText, matchesSeverity, openingTab, quickMatch, repeatMarks } from './review-board';
+import { bulkFailed, bulkSummary, closestMatchFirst, isDemoText, matchesSeverity, openingTab, quickMatch, repeatMarks, REVIEW_SEVERITIES, severityCounts } from './review-board';
 
 describe('openingTab', () => {
   const none = { cameForUnplaced: false, ready: 0, needsLocation: 0 };
@@ -119,5 +119,20 @@ describe('matchesSeverity', () => {
     assert.equal(matchesSeverity(['Low', 'High'], 'High'), true);
     assert.equal(matchesSeverity(['Low', 'High'], 'Moderate'), false);
     assert.equal(matchesSeverity(['Low', 'Moderate'], 'Moderate'), true);
+  });
+});
+
+describe('severityCounts', () => {
+  const locations = [['Low', 'High'], ['High'], ['Moderate', 'Low'], ['Low'], [null], []];
+  it('counts locations by their highest level, so a location is in one level only', () => {
+    // Low and unrated locations have no chip of their own. They are only in All.
+    assert.deepEqual(severityCounts(locations), { all: 6, High: 2, Moderate: 1 });
+  });
+  it('always equals the number of rows each chip lists', () => {
+    const counts = severityCounts(locations);
+    for (const option of REVIEW_SEVERITIES) assert.equal(counts[option], locations.filter(levels => matchesSeverity(levels, option)).length);
+  });
+  it('is zero for every level when nothing is waiting', () => {
+    assert.deepEqual(severityCounts([]), { all: 0, High: 0, Moderate: 0 });
   });
 });

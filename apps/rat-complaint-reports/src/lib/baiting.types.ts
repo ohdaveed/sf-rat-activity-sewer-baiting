@@ -150,7 +150,7 @@ export type BaitingRequestDetail = {
   exactSpot: string;
   supportSummary: string;
   /** Activity nearby that backs this request. */
-  supporting: Array<ActivityRow & { id: string; technicianName: string; treat: string; waiting: boolean; coverable: boolean; coveredBy: SupportRef | null }>;
+  supporting: Array<ActivityRow & { id: string; locationRecordId: string; technicianName: string; treat: string; waiting: boolean; coverable: boolean; coveredBy: SupportRef | null }>;
   /** Supporting activity can be marked as covered while Pestec has this request or has treated it. */
   canCover: boolean;
   /** Set for supervisors when Pestec can be asked again: the places to choose from, and a first draft of the message. */

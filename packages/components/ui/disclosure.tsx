@@ -28,7 +28,7 @@ export function Disclosure({ label, icon, look = 'outlined', className, rowClass
 } & Omit<React.ComponentProps<'details'>, 'ref'>) {
   const { box, row, body } = LOOK[look];
   return (
-    <details className={cn('fold group/fold', box, className)} {...props}>
+    <details className={cn('fold', box, className)} {...props}>
       <summary
         className={cn(
           'flex min-h-12 cursor-pointer list-none items-center gap-sm rounded font-label text-label-md tabular-nums transition-colors duration-state-change ease-state-change hover:bg-primary/[0.08] active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden',
@@ -38,7 +38,8 @@ export function Disclosure({ label, icon, look = 'outlined', className, rowClass
       >
         {icon && <span className="shrink-0 text-muted-foreground [&_svg]:size-4" aria-hidden="true">{icon}</span>}
         <span className={cn('min-w-0', look !== 'plain' && 'flex-1')}>{label}</span>
-        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-state-change ease-state-change group-open/fold:rotate-180" aria-hidden="true" />
+        {/* Only its own section turns the arrow, not an open one around it. */}
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-state-change ease-state-change [details[open]>summary>&]:rotate-180" aria-hidden="true" />
       </summary>
       <div className={cn(body, bodyClassName)}>{children}</div>
     </details>

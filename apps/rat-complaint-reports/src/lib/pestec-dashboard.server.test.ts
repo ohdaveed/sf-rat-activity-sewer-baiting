@@ -57,6 +57,10 @@ describe('the lists of problems', () => {
     expect(shown.filter(row => row.obstructed)).toHaveLength(500);
     expect(truncated).toBe(true);
   });
+  it("keeps the structure's own location apart from the request's address", async () => {
+    findings = [{ locationId: 'far', dateResponded: '2026-12-01', obstructed: true, structureType: 'Catch basin', location: '200 Main Street', locationOfSewer: '100 Main Street' }];
+    expect((await load()).findings[0]).toMatchObject({ location: '200 Main Street', locationOfSewer: '100 Main Street', structure: 'Catch basin' });
+  });
   it('shows a place with both once, newest first', async () => {
     findings = [{ locationId: 'both', dateResponded: '2026-12-01', obstructed: true, mosquitoesSeen: 'Larvae' }, { locationId: 'new', dateResponded: '2026-12-09', mosquitoesSeen: 'Adults' }];
     expect((await load()).findings.map(row => row.locationId)).toEqual(['new', 'both']);

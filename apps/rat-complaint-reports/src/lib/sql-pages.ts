@@ -25,3 +25,7 @@ export async function readAllPages<Row extends Record<string, unknown>>(readPage
 
 /** The record behind MIN(c."complaintId"), so a row with several complaints links to the one it names. */
 export const FIRST_COMPLAINT_SQL = `(array_agg(c.id::text ORDER BY c."complaintId", c.id))[1]`;
+
+/** The location an activity is filed under, or nothing while it still needs one. `a` is "ActivityAreas". */
+export const ACTIVITY_LOCATION_SQL = `(SELECT il."locationsId"::text FROM "ActivityAreasInspections" ai
+  JOIN "InspectionsLocations" il ON il."inspectionsId" = ai."inspectionsId" WHERE ai."activityAreasId" = a.id LIMIT 1)`;

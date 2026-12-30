@@ -109,7 +109,7 @@ else is words. This keeps a list calm, so the few pills on it are the rows to lo
 | What it is | How it shows | Tone | Examples |
 |---|---|---|---|
 | Urgent: act now | White pill, **red** dot | `danger` | Overdue, Needs resend (Edited: resend, No link: resend, May be sent: resend), Needs follow-up, Could not treat, Didn't sync, Missing EPA Reg. No. |
-| Warning: pending or not complete | White pill, **yellow** dot | `caution` | Not in PUR yet, PUR needs updating (an update icon in place of the dot), Not confirmed, Not finished, Partly treated, Not baited, Mosquito larvae |
+| Warning: pending or not complete | White pill, **yellow** dot | `caution` | Not in PUR yet, Not confirmed, Not finished, Partly treated, Not baited, Mosquito larvae |
 | A label that asks for nothing | White pill, **no dot** | `info` | Backdated |
 | Not the real thing | White pill, **no dot** | `test` | Test send, Test mode, Demo |
 | Normal, still moving | Plain text in the usual text color | `plain` | Not sent, Sent to Pestec, Awaiting Pestec, Open |
@@ -133,7 +133,7 @@ Rules:
   for a record should call it:
   1. A test pill is always first and never hidden, so nobody acts on a test.
   2. Then the most pressing action, red before yellow: Needs resend (Edited / No link / May be sent),
-     Could not treat, Overdue, Needs follow-up, Not finished, PUR needs updating, Not in PUR
+     Could not treat, Overdue, Needs follow-up, Not finished, Not in PUR
      yet, Needs updating, Partly treated, Not confirmed, Mosquito larvae. Two fit when there is no test pill,
      one when there is.
   3. Whatever doesn't fit is plain text on the line below.
@@ -207,6 +207,22 @@ yellow. The closest pair, 1–25% beside 26–50%, still measures 13 (8 is the l
 
 A new named size (`text-label-lg` and so on) also goes in `TEXT_SIZES` in `packages/components/lib/utils.ts`.
 Without it, `cn` takes the size for a text color and can drop the real one. A test checks the list.
+
+**Headings** look the same on every page, and each level sits inside the one above it with no level skipped:
+
+| Level | Names | Classes |
+|---|---|---|
+| `h1` | The page. One per page | `font-headline text-headline-md tracking-tight sm:text-headline-lg` |
+| `h2` | A section or a big card | `font-headline text-headline-sm` |
+| `h3` | A record in a list, or a part of a section | `font-label text-label-lg font-semibold` |
+| `h4` | A part of a record, such as one visit | `font-label text-label-md font-semibold` |
+
+**Labels** sit above what they name, never beside it:
+
+- Over a value to read (`dt`): `font-label text-label-sm font-medium text-muted-foreground`.
+- Over a filter or Sort by: the same size, through `FilterSelect`. The first choice says what it leaves in, such as "All dates".
+- Over a question in a form: `font-label text-label-md`.
+- Column headers: `tableHeadClass`.
 
 Line length for reading text: 60–75 characters (`max-w-prose` or `max-w-2xl`).
 
@@ -358,7 +374,15 @@ and the choices written on this page, win where the two differ.
   button's icon. With reduced motion on, it turns slowly instead of stopping.
 - **Links**: `link` color, underlined. SF.gov "link row" for lists of destinations: full-width row,
   blue text, arrow at the right, 44px+ tall.
-- **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above (`.field-label`), help
+- **Address links**: the address is the title of a card or row, and it is the link that opens the record (`AddressLink`,
+  staff app). IDs and numbers near it are plain text, so a record has one link. A second record in the row, such as the
+  complaint a request came from, keeps its own link. On a record's own page the address is the `h1`, so lists there link by number or date.
+  Where two records can share an address, `also` adds the number for screen readers.
+  A pin with no location opens its complaint, or Area history at that spot. In a table of places, `wholeRow` makes the whole row tappable.
+- **What a card or row says**: only what helps someone act. Leave out an empty field, a zero count and anything the page or card
+  already says. Where a table cell has to say something, use words ("No request", "Nothing missing"), never a dash.
+  A cross street is always "Near 14th Street", and a record with no address says "No address".
+- **Inputs**: white, 1px `input` border, 44px tall, 16px text, label above, help
   below (`.field-help`), error text in `destructive` under the field with what to do next.
   The shared `TextField` (`packages/components/ui/text-field.tsx`) puts the label, help, error and character count around
   a control and ties them to it for screen readers.
@@ -423,7 +447,7 @@ and the choices written on this page, win where the two differ.
   Below 1024px it is a bottom bar with four pages and More. From 1024px it is a 96px rail on the left with
   up to seven pages and More, each an icon above its label. Labels wrap and are never cut off.
   The Review count is on its icon in the rail, and a dot on More in the bottom bar.
-- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key.
+- **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key. A searched address is an open navy ring with four ticks (`foundSpotUrl`), never a filled shape, so it can't be taken for a record.
 
 - **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
 

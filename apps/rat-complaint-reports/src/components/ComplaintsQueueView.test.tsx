@@ -133,7 +133,7 @@ describe('Complaints ReportsPage markup', () => {
     for (const part of [table, phone]) expect(part.indexOf('HHVC-20261222-001842</span>')).toBeGreaterThan(part.indexOf('1420 Mission St'));
     expect(html).toContain('id="complaint-address-c-1" aria-labelledby="complaint-address-c-1 complaint-number-c-1"');
     expect(html).toContain('<span id="complaint-number-c-1"');
-    expect(renderQueue({ reports: [{ ...SAMPLE_REPORT, address: '' }] })).toContain('>Location pending</a>');
+    expect(renderQueue({ reports: [{ ...SAMPLE_REPORT, address: '' }] })).toContain('No address</a>');
   });
 
   test('renders a visible explanation in the bulk bar when Mark closed is disabled for touch and keyboard users', () => {

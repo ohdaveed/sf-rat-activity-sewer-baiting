@@ -48,12 +48,18 @@ export type AwaitingRow = {
 
 export type ReviewRow = {
   visitId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
+  zipCode: string; locationOfSewer: string;
   dateResponded: string; visitType: string; technician: string; reviewStatus: string; reviewNote: string; submittedDay: string;
   locations: number; obstructed: number; missingHardware: number; mosquito: number;
 };
 
 export type FindingRow = {
   locationId: string; requestId: string; requestNumber: string; complaintRecordId: string; complaintId: string;
+  zipCode: string; locationOfSewer: string;
+  /** Where Pestec says this structure is. The request's address can be another one. */
+  location: string;
+  /** The request's cross street. */
+  crossStreet: string;
   dateResponded: string; structure: string;
   obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string;
   missingHardware: string[]; hardwareReplaced: boolean;

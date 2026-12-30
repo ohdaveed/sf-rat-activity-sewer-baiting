@@ -26,7 +26,7 @@ export const PESTEC_STATE_TITLE: Record<string, string> = {
  */
 export function QueuePestecBadges({ pestec, empty = null, plain = false }: { pestec: QueuePestecSummary | null | undefined; empty?: ReactNode; plain?: boolean }) {
   if (!pestec || (!pestec.state && !pestec.unreviewed)) return <>{empty}</>;
-  const state = pestec.state && <Badge tone={pestecTone(pestec.state)}>{pestecStatusLabel(pestec.state, pestec.baited)}</Badge>;
+  const state = pestec.state && <Badge tone={pestecTone(pestec.state)}>{plain && pestec.state === 'Closed' ? 'Request closed' : pestecStatusLabel(pestec.state, pestec.baited)}</Badge>;
   const toReview = pestec.unreviewed > 0 && <Badge tone={PESTEC_BADGES.to_review.tone}>{pestec.unreviewed} to review</Badge>;
   if (plain) return <span className="inline-flex flex-wrap items-center gap-1.5">{state}{toReview}</span>;
   return (

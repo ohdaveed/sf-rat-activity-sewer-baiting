@@ -444,7 +444,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />{backLabel}
         </Button>
         <Card className="space-y-md p-lg sm:p-xl">
-          <h1 ref={waitingRef} tabIndex={-1} className="font-headline text-headline-sm outline-none">{waitingFor === 'phone' ? 'Saved on this phone' : 'Not saved on this phone'}</h1>
+          <h1 ref={waitingRef} tabIndex={-1} className="outline-none font-headline text-headline-md tracking-tight sm:text-headline-lg">{waitingFor === 'phone' ? 'Saved on this phone' : 'Not saved on this phone'}</h1>
           <p className="font-body text-body-md">{waitingFor === 'phone' ? 'It will be sent to DPH when you have signal. Nothing goes to Pestec until a supervisor sends it.' : 'Keep this tab open until it’s sent, or it will be lost.'}</p>
           <Button type="button" variant="outline" className="min-h-tap font-label text-label-md" onClick={() => { setWaitingFor(null); setShowProblems(false); if (!pins.length) addComplaintPin(); }}>
             <Plus className="mr-2 h-4 w-4" aria-hidden="true" />Log more activity
@@ -629,7 +629,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
 /** Where the activity goes: the complaint's own location, filled in for the technician. */
 function ComplaintPlace({ complaint }: { complaint: ComplaintSummary }) {
-  const details = [complaint.crossStreet && `Cross street: ${complaint.crossStreet}`, complaint.zipCode && `ZIP ${complaint.zipCode}`, complaint.locationType, complaint.facilityName].filter(Boolean);
+  const details = [complaint.crossStreet && `Near ${complaint.crossStreet}`, complaint.zipCode && `ZIP ${complaint.zipCode}`, complaint.locationType, complaint.facilityName].filter(Boolean);
   return (
     <Card asChild className="p-lg">
       <section aria-labelledby="complaint-place" className="flex items-start gap-md">
@@ -650,7 +650,7 @@ function PestSection({ title, note, children }: { title: string; note?: string; 
   return (
     <section aria-label={title} className="space-y-4 rounded-lg border p-3">
       <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="font-label text-label-lg font-semibold">{title}</h3>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       {children}
@@ -796,6 +796,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
                       </div>
                     );
                   })}
+                  {pin.pesticides.length > 0 && <p className="font-body text-body-sm text-muted-foreground">Check the product and amount. After you send this, only a supervisor can change them.</p>}
                   {isBackdated(pin) && (
                     <Question ask="appliedAt" problem={problem} label="When did you apply it?" htmlFor={id('applied')}>
                       <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={latestLocalNow} value={pin.appliedAt || seenAt(pin)} onChange={event => onChange({ appliedAt: event.target.value })} />

@@ -47,8 +47,11 @@ describe('rowSummary', () => {
   it('counts complaints, visits and baiting requests, in that order', () => {
     assert.equal(rowSummary({ complaints: 1, inspections: 2, requests: 1 }, 'Dec 23, 2026'), '1 complaint · 2 visits · 1 request · last visited Dec 23, 2026');
   });
-  it('shows zero counts and drops the visit date when nobody has visited', () => {
-    assert.equal(rowSummary({ complaints: 0, inspections: 0, requests: 0 }), '0 complaints · 0 visits · 0 requests');
+  it('leaves out what has not happened', () => {
+    assert.equal(rowSummary({ complaints: 0, inspections: 1, requests: 0 }, 'Dec 23, 2026'), '1 visit · last visited Dec 23, 2026');
+  });
+  it('says so when nothing has happened', () => {
+    assert.equal(rowSummary({ complaints: 0, inspections: 0, requests: 0 }), 'No complaints, visits or requests yet');
   });
 });
 
@@ -61,11 +64,6 @@ describe('searchLocations', () => {
     assert.deepEqual(ids(searchLocations(list, { search: 'l-1024' })), ['24']);
     assert.deepEqual(ids(searchLocations(list, { search: 'washington 1870' })), ['02']);
     assert.deepEqual(ids(searchLocations(list, { search: '1689/029' })), ['01']);
-  });
-  it('hides demo and test locations only when asked', () => {
-    assert.equal(searchLocations(list, { search: '' }).length, 5);
-    assert.deepEqual(ids(searchLocations(list, { search: '', hideDemo: true })), ['01', '02', '24']);
-    assert.deepEqual(ids(searchLocations(list, { search: 'haight', hideDemo: true })), []);
   });
 });
 
@@ -82,7 +80,6 @@ describe('filterLocations', () => {
   });
   it('needs every filter that is on to match', () => {
     assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'street', toReview: true })), ['22']);
-    assert.deepEqual(ids(filterLocations(list, { search: '', kind: 'street', toReview: true, hideDemo: true })), []);
     assert.deepEqual(ids(filterLocations(list, { search: 'edna', kind: 'property', toReview: true })), ['24']);
     assert.deepEqual(ids(filterLocations(list, { search: '', toReview: true, openComplaints: true })), []);
   });
@@ -94,7 +91,6 @@ describe('filterLocations', () => {
 describe('filterCounts', () => {
   it('counts what each button would show', () => {
     assert.deepEqual(filterCounts(list), { all: 5, property: 2, city: 1, street: 1, treewell: 1, toReview: 2, openComplaints: 1 });
-    assert.deepEqual(filterCounts(searchLocations(list, { search: '', hideDemo: true })), { all: 3, property: 2, city: 1, street: 0, treewell: 0, toReview: 1, openComplaints: 1 });
     assert.deepEqual(filterCounts([]), { all: 0, property: 0, city: 0, street: 0, treewell: 0, toReview: 0, openComplaints: 0 });
   });
 });

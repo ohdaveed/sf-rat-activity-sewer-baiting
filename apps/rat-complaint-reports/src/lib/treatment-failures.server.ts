@@ -12,7 +12,7 @@ import { emailMapImage } from './email-map-image.server';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { amountText } from './pest-details';
 import { pestecAddresses } from './reports.server';
-import { PAGE_SIZE, readAllPages } from './sql-pages';
+import { ACTIVITY_LOCATION_SQL, PAGE_SIZE, readAllPages } from './sql-pages';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeNumberFor, type TreatmentFailure } from './treatment-failures';
 
 type Supervisor = { id: string; email: string };
@@ -45,7 +45,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
         a.latitude AS latitude, a.longitude AS longitude, a."dateObserved"::text AS "dateObserved", a."mosquitoObservedAt" AS "mosquitoObservedAt", a."mosquitoReportType" AS "reportType", COALESCE(a."loggedAt", a.created_at) AS "loggedAt",
         a."standingWaterSource" AS "standingWaterSource", a."mosquitoLifeStage" AS "mosquitoLifeStage", a."mosquitoLevel" AS "mosquitoLevel",
         ${OLDER_FORM} AS "olderForm", a.photos AS photos, a."photoSkipped" AS "photoSkipped", a."mosquitoCorrections" AS "mosquitoCorrections",
-        ${PESTICIDE_LINE_SQL} AS pesticide, u."name" AS "technicianName",
+        ${PESTICIDE_LINE_SQL} AS pesticide, ${ACTIVITY_LOCATION_SQL} AS "locationRecordId", u."name" AS "technicianName",
         f.id::text AS "recordId", f."noticeNumber" AS "noticeNumber", f.status AS status, f."sentAt" AS "sentAt", f."resolutionNote" AS "resolutionNote"
       FROM "ActivityAreas" a
       LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
@@ -71,6 +71,7 @@ export async function loadTreatmentFailures({ activityId, since }: { activityId?
       return {
         activityId: text(row.id),
         recordId: text(row.recordId),
+        locationRecordId: text(row.locationRecordId),
         noticeNumber: text(row.noticeNumber) || noticeNumberFor(text(row.id), dateObserved),
         status: FAILURE_STATUSES.find(status => status === row.status) ?? 'Waiting',
         location: text(row.location),

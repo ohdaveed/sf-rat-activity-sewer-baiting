@@ -10,7 +10,6 @@ import { EmptyState } from '@project/components/ui/empty-state';
 import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
-import { Label } from '@project/components/ui/label';
 import { cn } from '@project/components/lib/utils';
 import { formatDay } from '../lib/dates';
 import { duplicateLocationIds, type LocationListItem } from '../lib/locations';
@@ -18,7 +17,7 @@ import { listLocations } from '../lib/locations.functions';
 import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searchLocations, showingText, KIND_FILTERS, TYPE_OF_FILTER, type KindFilter, type LocationFilters } from '../lib/locations-list';
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
-import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
+import { AddressLink } from './AddressLink';
 
 const PAGE = 100;
 
@@ -40,15 +39,12 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);
   const [search, setSearch] = useSearchText(query, onQueryChange);
   const [shown, setShown] = useState(PAGE);
-  const [hideDemo, setHideDemo] = useHideDemo();
 
   const all = locations.data ?? [];
-  const demoCount = useMemo(() => all.filter(location => demoWord(location)).length, [all]);
-  const hiding = hideDemo && demoCount > 0;
   // The buttons count what the search found, so a count never promises rows the search has already ruled out.
-  const searched = useMemo(() => searchLocations(all, { search, hideDemo: hiding }), [all, search, hiding]);
+  const searched = useMemo(() => searchLocations(all, { search }), [all, search]);
   const counts = useMemo(() => filterCounts(searched), [searched]);
-  const found = useMemo(() => filterLocations(all, { ...filters, search, hideDemo: hiding }), [all, filters, search, hiding]);
+  const found = useMemo(() => filterLocations(all, { ...filters, search }), [all, filters, search]);
   const filtering = Boolean(search.trim() || filters.kind || filters.toReview || filters.openComplaints);
   const change = (next: Partial<ListFilters>) => { onFiltersChange({ ...filters, ...next }); setShown(PAGE); };
   const kinds: Array<{ id: KindFilter | undefined; label: string; count: number }> = [
@@ -77,9 +73,8 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           </ul>
         </Banner>
       )}
-      <Label htmlFor="location-search" className="mb-1.5 block font-label text-label-md font-semibold">Search</Label>
       <SearchBar
-        id="location-search"
+        aria-label="Search locations"
         containerClassName="max-w-[720px]"
         maxLength={100}
         placeholder="Location ID, address or block/lot"
@@ -106,7 +101,6 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           </div>
         </div>
       )}
-      <HideDemoSwitch className="mt-1" hide={hideDemo} count={demoCount} onChange={next => { setHideDemo(next); setShown(PAGE); }} />
 
       <div className="mt-md">
         {locations.isPending ? <Loading label="Loading locations"><Skeleton className="h-48" /></Loading>
@@ -116,7 +110,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
             <>
               <p role="status" className="mb-sm font-body text-body-sm tabular-nums text-muted-foreground">{showingText(Math.min(shown, found.length), found.length)}</p>
               {found.length === 0 ? (
-                <EmptyState action={filtering && <Button variant="outline" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}>{filtering ? 'No location matches. Try fewer words or filters.' : hiding ? 'Every location here is a demo or test record.' : 'No locations yet.'}</EmptyState>
+                <EmptyState action={filtering && <Button variant="outline" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}>{filtering ? 'No location matches. Try fewer words or filters.' : 'No locations yet.'}</EmptyState>
               ) : (
                 <>
                   <ul className="row-grid">
@@ -136,15 +130,14 @@ function LocationRow({ location }: { location: LocationListItem }) {
   const { appId, legacyId } = locationIds(location);
   const demo = demoWord(location);
   return (
-    <li>
-      <Link to="/locations/$id" params={{ id: location.id }} className="flex min-h-[56px] items-center xl:h-full gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        <span className="min-w-0 flex-1">
+    <li className="relative flex min-h-[56px] items-center gap-md px-lg py-md font-body text-body-sm hover:bg-muted/60">
+        <div className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
-            <span className="min-w-0 break-words font-label text-label-md font-semibold">{location.address || 'No address'}</span>
+            <AddressLink to="/locations/$id" recordId={location.id} also={appId || legacyId} wholeRow className="min-w-0">{location.address || 'No address'}</AddressLink>
             {demo && <Badge tone="test">{demo}</Badge>}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-xs text-muted-foreground">
-            {appId && <span className="font-mono text-mono-sm font-medium tabular-nums text-foreground">{appId}</span>}
+            {appId && <span className="font-mono text-mono-sm font-medium tabular-nums">{appId}</span>}
             {appId && legacyId && <span aria-hidden="true">·</span>}
             {legacyId && <span className="font-mono text-mono-sm tabular-nums">Legacy ID {legacyId}</span>}
             {!appId && !legacyId && <span>No ID</span>}
@@ -155,10 +148,9 @@ function LocationRow({ location }: { location: LocationListItem }) {
             {location.unsent > 0 && <span className={cn(toReviewClass, 'font-label text-label-md tabular-nums sm:hidden')}>{location.unsent} to review</span>}
           </span>
           <span className="mt-0.5 block font-label text-label-sm tabular-nums text-muted-foreground">{rowSummary(location, location.lastInspected ? formatDay(location.lastInspected) : '')}</span>
-        </span>
+        </div>
         {location.unsent > 0 && <span className={cn(toReviewClass, 'hidden shrink-0 font-label text-label-md tabular-nums sm:inline')}>{location.unsent} to review</span>}
         <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </Link>
     </li>
   );
 }

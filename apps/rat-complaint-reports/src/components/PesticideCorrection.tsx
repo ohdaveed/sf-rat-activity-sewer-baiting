@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@project/components/ui/badge';
+import { Banner } from '@project/components/ui/banner';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
-import { appliedAtProblem, CORRECTION_REASONS, correctionProblem, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
+import { appliedAtProblem, CORRECTION_REASONS, correctionProblem, isInPur, mayBeInPur, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
 import { cn } from '@project/components/lib/utils';
 import { CopyNumber } from './CopyNumber';
@@ -24,11 +25,11 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 // Says what the time is the time of. The report above has its own time, for when the mosquitoes were seen.
 export const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
-/** Each product applied, what was corrected, and a way to edit it. */
-export function PesticideList({ items, location, showTime = true, className }: { items: Applied[]; location: string; showTime?: boolean; className?: string }) {
+/** Each product applied, what was corrected, and a way for a supervisor to edit it until it is in PUR. */
+export function PesticideList({ items, location, showTime = true, showPur = false, label = 'Pesticide applied', className }: { items: Applied[]; location: string; showTime?: boolean; /** Says which products are in PUR, when another on the report isn't. */ showPur?: boolean; label?: string; className?: string }) {
   if (!items.length) return null;
   return (
-    <ul aria-label="Pesticide applied" className={cn('grid gap-2 md:grid-cols-2', className)}>
+    <ul aria-label={label} className={cn('grid gap-2 md:grid-cols-2', className)}>
       {items.map(item => (
         // One tile per product: side by side from 768px, stacked on a phone. The pencil sits at the top right of its tile.
         // The details and the history take the full width below, so a narrow phone does not squeeze them beside the button.
@@ -44,6 +45,7 @@ export function PesticideList({ items, location, showTime = true, className }: {
             <span className="inline-flex items-center">{item.registration ? <>EPA Reg. No. {item.registration}<CopyNumber value={item.registration} name="registration number" /></> : 'No registration number'}</span>
             {/* The card's top line gives the time once when every product shares it. */}
             {showTime && <span>{appliedTime(item.appliedAt)}</span>}
+            {showPur && <span>{isInPur(item) ? 'Already in PUR' : 'Still to add to PUR'}</span>}
           </p>
           <div className="col-span-2"><CorrectionHistory items={item.corrections} /></div>
         </li>
@@ -105,6 +107,7 @@ function CorrectForm({ item, startWith = '', onDone }: { item: Applied; startWit
         <DialogTitle>Edit pesticide record</DialogTitle>
         <DialogDescription>The old value stays in the record, with your name and reason.</DialogDescription>
       </DialogHeader>
+      {mayBeInPur(item) && <Banner announce="off" className="p-md">This was marked as added to PUR before. If it is still on the state’s site, change it there too.</Banner>}
       <Field label="What was wrong?">
         <ChoiceChips<CorrectionReason> name="What was wrong?" options={CORRECTION_REASONS} value={code || null} onChange={setCode} />
       </Field>

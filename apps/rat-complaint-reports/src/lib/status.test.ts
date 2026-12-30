@@ -31,7 +31,7 @@ describe('pills and text', () => {
   it('keeps pills for exceptions: wrong, late, or off the normal path', () => {
     expect(pillKeys(DELIVERY_BADGES)).toEqual(['needs_resend', 'test_send']);
     expect(pillKeys(PESTEC_BADGES)).toEqual(['could_not_treat', 'not_confirmed', 'not_finished', 'overdue', 'test_send']);
-    expect(pillKeys(PUR_BADGES)).toEqual(['blocked', 'needs_updating', 'pending']);
+    expect(pillKeys(PUR_BADGES)).toEqual(['blocked', 'pending']);
     expect(pillKeys(ACTIVITY_BADGES)).toEqual([]);
   });
   it('shows a normal status as plain text and a finished one in gray', () => {
@@ -130,7 +130,7 @@ describe('levels and complaints', () => {
 describe('status tiers', () => {
   it('puts each status in the tier from David’s sheet', () => {
     expect([DELIVERY_BADGES.needs_resend, PESTEC_BADGES.overdue, PESTEC_BADGES.could_not_treat, NEEDS_FOLLOW_UP_BADGE].map(spec => spec.tone)).toEqual(['danger', 'danger', 'danger', 'danger']);
-    expect([PUR_BADGES.pending, PUR_BADGES.needs_updating, PESTEC_BADGES.not_confirmed, PESTEC_BADGES.not_finished, pestecBadge('Responded', true)].map(spec => spec.tone)).toEqual(['caution', 'caution', 'caution', 'caution', 'caution']);
+    expect([PUR_BADGES.pending, PESTEC_BADGES.not_confirmed, PESTEC_BADGES.not_finished, pestecBadge('Responded', true)].map(spec => spec.tone)).toEqual(['caution', 'caution', 'caution', 'caution']);
     expect(BACKDATED_BADGE).toEqual({ label: 'Backdated', tone: 'info' });
     expect([DELIVERY_BADGES.test_send.tone, PESTEC_BADGES.test_send.tone]).toEqual(['test', 'test']);
   });
@@ -155,13 +155,13 @@ describe('arrangeBadges: the order on one record, and at most two pills', () => 
     expect(labels([resend, overdue, test])).toEqual([['Test send', 'Edited: resend'], ['Overdue']]);
   });
   it('follows the order: resend, could not treat, overdue, follow-up, then the yellow ones', () => {
-    expect([...ACTION_ORDER]).toEqual(['Needs resend', 'Edited: resend', 'No link: resend', 'May be sent: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed', 'Mosquito larvae']);
-    const all = [PESTEC_BADGES.not_confirmed, partly, PUR_BADGES.pending, PUR_BADGES.needs_updating, PESTEC_BADGES.not_finished, NEEDS_FOLLOW_UP_BADGE, overdue, PESTEC_BADGES.could_not_treat, noLink];
+    expect([...ACTION_ORDER]).toEqual(['Needs resend', 'Edited: resend', 'No link: resend', 'May be sent: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed', 'Mosquito larvae']);
+    const all = [PESTEC_BADGES.not_confirmed, partly, PUR_BADGES.pending, PESTEC_BADGES.not_finished, NEEDS_FOLLOW_UP_BADGE, overdue, PESTEC_BADGES.could_not_treat, noLink];
     const order = (specs: typeof all): string[] => (specs.length ? [arrangeBadges(specs).pills[0].label, ...order(specs.filter(spec => spec !== arrangeBadges(specs).pills[0]))] : []);
-    expect(order(all)).toEqual(['No link: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Partly treated', 'Not confirmed']);
+    expect(order(all)).toEqual(['No link: resend', 'Could not treat', 'Overdue', 'Needs follow-up', 'Not finished', 'Not in PUR yet', 'Partly treated', 'Not confirmed']);
   });
   it('puts any red status ahead of any yellow one, listed or not', () => {
-    expect(labels([PUR_BADGES.needs_updating, pill('Something new and red', 'danger')])[0]).toEqual(['Something new and red', 'PUR needs updating']);
+    expect(labels([PUR_BADGES.pending, pill('Something new and red', 'danger')])[0]).toEqual(['Something new and red', 'Not in PUR yet']);
   });
   it('makes Backdated a pill only when no action is shown', () => {
     expect(labels([backdated, added])).toEqual([['Backdated'], ['Added to PUR']]);

@@ -1,6 +1,36 @@
 # Changelog
 
+## 2026-12-30
+- **Cards, headings and labels follow one set of rules in the staff app** (David asked). Not live until the staff app is published. The rules are in DESIGN.md.
+  - The address is the link that opens a card or row, on every list: Review, Locations, PUR Log, Pestec results, the lists on a complaint's page and a location's page, the Activity map and Area history. IDs and request numbers beside it are plain text.
+  - Review, Needs a location: a pin has no location to open yet, so its address opens the complaint it was logged for, or Area history at that spot.
+  - Page titles, section headings, record titles and visit headings each have one size on every page.
+  - Filters and Sort by have their label above the box on every page.
+  - Repeated and empty details are gone. A baiting request no longer lists its location, cross street and date again under the title. Locations no longer show counts of zero.
+  - Dashes in tables are words, such as "No request" and "Nothing missing". Cross streets always read "Near 14th Street".
+  - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number. Sewer problems and Mosquitoes show where Pestec says the structure is, and name the request's address under it when that is a different one.
+- **A logged pesticide can't be changed by the technician** (David asked). Not live until the staff app is published.
+  - Once a pesticide is logged, only a supervisor can correct it, and only until the report is marked as added to PUR. To fix one after that, undo the PUR mark first. Log activity says so under the product and amount.
+  - If a PUR mark was undone, the edit form says to change it on the state's site too, if it is still there.
+  - When only some of a report's products are in PUR, each one says "Already in PUR" or "Still to add to PUR".
+  - "PUR needs updating", the yellow "What to change in PUR" box and "Mark as updated in PUR" are gone. A report changed after an older mark says "Added to PUR".
+  - Only a supervisor can add a missing EPA registration number.
+  - The rest of a mosquito report can still be edited, as before.
+- **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
+  - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same.
+  - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.
+  - PUR Log: the text at the top is one sentence. The yellow "to do" number beside the title is gone, and so is "remaining". The line above the bar says how many are entered.
+  - PUR Log: the "To do in PUR" button is gone. Each report still says whether it is in PUR, and old links with `pur=todo` open the full list.
+  - The "Hide demo and test records" switch is gone from Review, Locations and the PUR Log. Every record always shows, and the numbers in the menu count them all. No record was deleted, and locations named DEMO or TEST keep their Demo or Test tag.
+  - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
+
 ## 2026-12-29
+- **Five more screens match the Stitch design** (David asked). Not live until the staff app is published.
+  - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.
+  - Review: the level filters say how many locations each one shows, such as "High (3)". The number follows the Hide demo switch. On phones the title is the same size as on other pages.
+  - PUR Log on phones: Technician and Date applied are behind a Filters button, as on Complaints and Requests. The button says how many are on, such as "Filters (1)".
+  - New complaint: on phones the questions use the full width of the screen. On a computer each part is its own card, as on Edit complaint.
+  - Activity map: search for a San Francisco address or corner, and the map goes there. A ring marks the spot until you clear the search. It is only a mark: nothing is logged or saved.
 - **The old survey app is deleted** (David decided, #241). `apps/sf-rat-activity-survey` had no live app and nothing used its code. Nothing to publish.
 - **Connected buttons, filters and loading pages work the same everywhere** (Material 3 audit). Not live until both apps are published.
   - PDF batch: the filters above the list of files are 44px tall with a check on the picked one, like every other filter. Before, they were 36px tall and only the color showed the choice.

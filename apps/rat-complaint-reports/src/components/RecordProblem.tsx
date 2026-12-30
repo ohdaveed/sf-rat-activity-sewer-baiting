@@ -15,7 +15,7 @@ export function RecordProblem({ kind, error, onRetry }: { kind: keyof typeof LIS
   const list = LISTS[kind];
   return (
     <Card role="alert" className="mx-auto max-w-3xl p-8 text-center">
-      <h1 className="text-xl font-semibold">{missing ? `We couldn’t find this ${kind}` : `This ${kind} didn’t load`}</h1>
+      <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">{missing ? `We couldn’t find this ${kind}` : `This ${kind} didn’t load`}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{missing ? 'It may have been archived or deleted, or the link may be wrong.' : 'Check your connection and try again.'}</p>
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         {!missing && <Button className="h-11" onClick={onRetry}>Try again</Button>}

@@ -27,4 +27,4 @@ export const segmentClass = (on: boolean) => cn(
 export const segmentBarClass = (on: boolean) => cn(segmentClass(on), on && "relative after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-primary after:content-[''] forced-colors:after:bg-[Highlight]");
 
 /** The row of headings on a data table. */
-export const tableHeadClass = 'h-14 border-b border-border bg-muted/60 font-label text-label-sm text-muted-foreground';
+export const tableHeadClass = 'h-14 border-b border-border bg-muted/60 font-label text-label-sm font-medium text-muted-foreground [&>th]:font-medium';

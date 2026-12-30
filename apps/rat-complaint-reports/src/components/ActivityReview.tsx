@@ -25,26 +25,25 @@ import type { ActivityMapPayload } from '../lib/activity-map.types';
 import { activityRow } from '../lib/activity-row';
 import { listActivityToReview, sendRequestBatch } from '../lib/activity-review.functions';
 import type { ReviewLocation } from '../lib/activity-review.server';
-import { reviewWaiting } from '../lib/attention';
 import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { isDemoText, matchesSeverity, openingTab, REVIEW_SEVERITIES, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
+import { matchesSeverity, openingTab, REVIEW_SEVERITIES, severityCounts, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
-import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
 import { LoggedActivityEdits } from './LoggedActivityDialog';
 import { NeedsLocation } from './NeedsLocation';
-import { RepeatBasins, repeatBasinsQuery, visibleBasins } from './RepeatBasins';
+import { RepeatBasins, repeatBasinsQuery } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 import { levelTone } from '../lib/status';
+import { AddressLink } from './AddressLink';
 import { LevelText } from './LevelText';
 import { PlainTooltip } from './PlainTooltip';
 import { PinSummary } from './PinSummary';
@@ -113,7 +112,6 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const [severity, setSeverity] = useState<ReviewSeverity>('all');
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
-  const [hideDemo, setHideDemo] = useHideDemo();
 
   // Coming from a pin on the map: go straight to the request for that location.
   useEffect(() => {
@@ -146,29 +144,15 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
   if (batch) return <BatchDraft items={batch} onItems={update => setBatch(current => current && update(current))} onBack={() => { setBatch(null); setSelected([]); }} />;
 
-  // Demo records are named DEMO or TEST. The switch only shows while there are some, so it goes away when they are cleared.
-  const isDemo = {
-    location: (item: ReviewLocation) => isDemoText(item.location.address),
-    spot: (spot: ReviewSpot) => isDemoText(spot.location),
-    request: (request: { requestNumber: string; address: string }) => isDemoText(request.requestNumber, request.address),
-    failure: (item: { location: string }) => isDemoText(item.location),
-  };
-  const demoCount = review.data.locations.filter(isDemo.location).length + review.data.needsLocation.filter(isDemo.spot).length
-    + review.data.saved.filter(isDemo.request).length + (failures.data ?? []).filter(isDemo.failure).length;
-  const hiding = hideDemo && demoCount > 0;
-  const locations = review.data.locations.filter(item => !hiding || !isDemo.location(item));
-  const needsLocation = review.data.needsLocation.filter(spot => !hiding || !isDemo.spot(spot));
-  const saved = review.data.saved.filter(request => !hiding || !isDemo.request(request));
+  const { locations, needsLocation, saved } = review.data;
   // The same count as the number beside Review: failures Pestec hasn't been told about yet.
-  const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
-  const repeats = basins.data && visibleBasins(basins.data, hiding).length;
-  const sentLately = review.data.sentLately.total - (hiding ? review.data.sentLately.demo : 0);
+  const failuresToSend = failures.data?.filter(stillToSend).length;
+  const repeats = basins.data?.length;
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
   const blocked = locations.filter(item => item.unsentRequest);
-  // Without the failures the total would be short, so it waits for them.
-  const waiting = failuresToSend === undefined ? null : reviewWaiting({ ready: sendable.length, onUnsentRequest: blocked.length, needsLocation: needsLocation.length, failures: failuresToSend });
+  const counts = severityCounts(sendable.map(item => item.newSpots.map(spot => spot.activityLevel)));
   const visibleSendable = sendable.filter(item => matchesSeverity(item.newSpots.map(spot => spot.activityLevel), severity));
   const chosen = visibleSendable.filter(item => selected.includes(item.location.id));
   const firstBatch = visibleSendable.slice(0, MAX_BATCH_LOCATIONS).map(item => item.location.id);
@@ -190,19 +174,9 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   return (
     <div className="w-full">
       <header className="mb-md flex flex-wrap items-center justify-between gap-md">
-        <h1 className="min-w-0 font-headline text-headline-lg tracking-tight">Review activity</h1>
+        <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
         <Button asChild variant="outline" className="min-h-tap max-sm:px-md font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
-
-      <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
-
-      {(Boolean(waiting?.total) || sentLately > 0) && (
-        // No progress bar: what waits has no start date, so the two numbers aren't parts of one whole.
-        <div className="mb-md space-y-xs font-label text-label-md tabular-nums">
-          {waiting && waiting.total > 0 && <p><strong className="font-semibold">{waiting.total} waiting:</strong> {waiting.parts}</p>}
-          {sentLately > 0 && <p className="text-muted-foreground">{plural(sentLately, 'pin')} sent to Pestec in the past 30 days</p>}
-        </div>
-      )}
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch bg-transparent sm:grid-cols-4">
@@ -226,7 +200,7 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
               <p className="font-body text-body-sm text-muted-foreground">Tick the locations to send. Pestec gets one email for each.</p>
               <div role="group" aria-label="Filter by severity" className="flex flex-wrap gap-sm">
                 {REVIEW_SEVERITIES.map(option => (
-                  <FilterChip key={option} on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option}</FilterChip>
+                  <FilterChip key={option} className="max-[359px]:px-sm" on={severity === option} onClick={() => changeSeverity(option)}>{option === 'all' ? 'All' : option} ({counts[option]})</FilterChip>
                 ))}
               </div>
             </div>
@@ -249,9 +223,9 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
               <ul className="divide-y">
                 {blocked.map(({ location, newSpots, unsentRequest }) => (
                   <li key={location.id} className="px-lg py-md font-body text-body-sm">
-                    <p className="break-words font-label text-label-md font-medium">{location.address || 'No address'}</p>
+                    <h3><AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink></h3>
                     <p className="tabular-nums text-muted-foreground">
-                      <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+                      <span className="font-mono text-mono-sm">{location.locationId}</span>
                       {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
                     </p>
                     <p className="mt-xs">On <Link to="/baiting-requests/$id" params={{ id: unsentRequest!.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm tabular-nums text-link underline underline-offset-2 sm:inline sm:min-h-0">{unsentRequest!.requestNumber || 'a request'}</Link>. Send or delete that one first.</p>
@@ -273,11 +247,11 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         </TabsContent>
 
         <TabsContent value="failures" forceMount className={panelClass}>
-          <TreatmentFailures hideDemo={hiding} />
+          <TreatmentFailures />
         </TabsContent>
 
         <TabsContent value="repeats" forceMount className={panelClass}>
-          <RepeatBasins hideDemo={hiding} />
+          <RepeatBasins />
         </TabsContent>
       </Tabs>
 
@@ -300,12 +274,13 @@ function LocationCard({ item, checked, full, onToggle }: { item: ReviewLocation;
       <div className="flex items-start gap-md p-lg">
         {/* A 44px target around the box, pulled back so the card keeps its spacing. */}
         <label htmlFor={id} className="-m-2.5 grid min-h-tap w-tap shrink-0 cursor-pointer place-items-center">
+          <span className="sr-only">Select {location.address || location.locationId}</span>
           <Checkbox id={id} checked={checked} disabled={full && !checked} onCheckedChange={onToggle} />
         </label>
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className="block cursor-pointer break-words font-label text-label-lg font-semibold">{location.address || 'No address'}</label>
+          <h3><AddressLink to="/locations/$id" recordId={location.id}>{location.address || 'No address'}</AddressLink></h3>
           <p className="mt-0.5 font-body text-body-sm tabular-nums text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
+            <span className="font-mono text-mono-sm">{location.locationId}</span>
             {` · ${location.type} · ${plural(newSpots.length, 'new pin')}`}
           </p>
           {supports.length > 0 && <p className="mt-xs font-body text-body-sm">Supports {supports.map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>}
@@ -316,7 +291,7 @@ function LocationCard({ item, checked, full, onToggle }: { item: ReviewLocation;
       <div className="mx-lg mb-lg rounded bg-surface-container-low px-md py-sm">
         {groupByDate(newSpots.map(spot => ({ date: spot.dateObserved.slice(0, 10), spot }))).map(({ date, rows }) => (
           <div key={date} className="py-1.5">
-            <h3 className="font-label text-label-sm font-semibold tabular-nums text-muted-foreground">Visited {formatDay(date) || 'on an unknown date'}</h3>
+            <h4 className="font-label text-label-md font-semibold tabular-nums">Visited {formatDay(date) || 'on an unknown date'}</h4>
             {/* The gap keeps the 44px pencils of two pins from overlapping. */}
             <ul className="mt-xs space-y-md">
               {rows.map(({ spot }) => (
@@ -518,10 +493,10 @@ function LocationEditor({ item, nearby, edits, position, problem, onEdit, onPoin
       <div className="flex items-start justify-between gap-md">
         <div className="min-w-0">
           {position && <p className="font-label text-label-sm tabular-nums text-muted-foreground">{position}</p>}
-          <h2 className="break-words font-headline text-headline-sm">{location.address || 'No address'}</h2>
+          <h2 className="font-headline text-headline-sm"><AddressLink to="/locations/$id" recordId={location.id} look="inherit" newTab>{location.address || 'No address'}</AddressLink></h2>
           <p className="font-body text-body-sm tabular-nums text-muted-foreground">
-            <Link to="/locations/$id" params={{ id: location.id }} className="relative font-mono text-mono-sm text-link underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] sm:after:hidden">{location.locationId}</Link>
-            {[location.crossStreet ? `near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
+            <span className="font-mono text-mono-sm">{location.locationId}</span>
+            {[location.crossStreet ? `Near ${location.crossStreet}` : '', location.zipCode].filter(Boolean).map(value => ` · ${value}`).join('')}
           </p>
         </div>
         {level && <LevelText level={level} noun="overall" className="shrink-0" />}

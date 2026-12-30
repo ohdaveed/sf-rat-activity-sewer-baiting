@@ -39,7 +39,7 @@ import {
 import { linkOrphanedBaitingRequests } from './baiting.server';
 import { TREATMENT_POINTS } from './locations';
 import { newLocationSchema } from './locations.schema';
-import { autoLinkComplaint, resolveLocation, toLocationSummary } from './locations.server';
+import { activityLocations, autoLinkComplaint, resolveLocation, toLocationSummary } from './locations.server';
 import { resolveSfLocation } from './sf-location.server';
 import { bulkCloseComplaintsServer, saveInitialNotes } from './complaints-csv.server';
 import { MAX_NOTE_LENGTH } from './note-timeline';
@@ -97,13 +97,14 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
     const capped = { notes: notes.records.length > RELATED_LIMIT, activity: areas.records.length > RELATED_LIMIT, requests: requests.records.length > RELATED_LIMIT };
     for (const list of [notes, areas, requests]) list.records.length = Math.min(list.records.length, RELATED_LIMIT);
     const locationId = [complaint.locationRecord ?? []].flat()[0];
-    const [location, pestecVisits, access, links, pesticides, areaState] = await Promise.all([
+    const [location, pestecVisits, access, links, pesticides, areaState, areaLocations] = await Promise.all([
       locationId ? resolveLocation(locationId) : null,
       loadStaffPestecResponses(requests.records.map(request => request.id)),
       complaintAccess(context.user, complaint),
       loadSupportLinks(areas.records.map(area => area.id)),
       pesticideLines(areas.records.map(area => area.id)),
       loadAreaStates(areas.records, requests.records),
+      activityLocations(areas.records.map(area => area.id)),
     ]);
     const support = supportByActivity(links);
     return {
@@ -112,7 +113,7 @@ export const getComplaintDetails = signedInFn({ method: 'GET', description: 'Loa
       complaint: clientComplaint(complaint),
       location: location ? toLocationSummary(location) : null,
       notes: notes.records.map(toNoteView),
-      activityAreas: areas.records.map(area => ({ ...toActivityView(area, pesticides.get(area.id)), state: areaState(area), coveredBy: support.get(area.id)?.coveredBy ?? null })),
+      activityAreas: areas.records.map(area => ({ ...toActivityView(area, pesticides.get(area.id)), state: areaState(area), locationRecordId: areaLocations.get(area.id) ?? '', coveredBy: support.get(area.id)?.coveredBy ?? null })),
       requests: requests.records.map(request => ({
         ...toRequestView(request),
         pestecVisits: pestecVisits.filter(visit => visit.requestId === request.id),

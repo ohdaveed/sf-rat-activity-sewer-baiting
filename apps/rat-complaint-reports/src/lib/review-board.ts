@@ -12,6 +12,10 @@ export type ReviewSeverity = (typeof REVIEW_SEVERITIES)[number];
 export const matchesSeverity = (levels: readonly (string | null | undefined)[], severity: ReviewSeverity): boolean =>
   severity === 'all' || highestLevel(levels.filter((level): level is string => Boolean(level))) === severity;
 
+/** How many locations each severity chip would list. */
+export const severityCounts = (locations: readonly (readonly (string | null | undefined)[])[]): Record<ReviewSeverity, number> =>
+  Object.fromEntries(REVIEW_SEVERITIES.map(option => [option, locations.filter(levels => matchesSeverity(levels, option)).length])) as Record<ReviewSeverity, number>;
+
 export const REVIEW_TABS = ['ready', 'location', 'failures', 'repeats'] as const;
 export type ReviewTab = (typeof REVIEW_TABS)[number];
 

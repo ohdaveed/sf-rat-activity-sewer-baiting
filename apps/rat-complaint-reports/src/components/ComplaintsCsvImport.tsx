@@ -429,7 +429,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <BackLink record="/complaints/import" fallback={COMPLAINTS} className="mb-2" />
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Import existing complaints</h1>
+          <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Import existing complaints</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
             Upload a CSV or Excel (.xlsx) export to batch-import complaints, split dated notes, link matching baiting requests, and geocode San Francisco locations.
           </p>
@@ -462,7 +462,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary">
               <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-semibold">Select a complaint CSV or Excel (.xlsx) file</h2>
+            <h2 className="font-headline text-headline-sm">Select a complaint CSV or Excel (.xlsx) file</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               DPH complaint export columns are matched automatically, and trailing report-filter footer rows are skipped.
             </p>
@@ -502,7 +502,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
           <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
-                <h2 className="text-lg font-semibold">1. Review column mapping</h2>
+                <h2 className="font-headline text-headline-sm">1. Review column mapping</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   File: <span className="font-mono text-foreground">{fileName}</span> ({headers.length} columns ·{' '}
                   {piiBlockedCount} complainant PII column{piiBlockedCount === 1 ? '' : 's'} blocked)
@@ -600,7 +600,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
           <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">2. Validation summary</h2>
+                <h2 className="font-headline text-headline-sm">2. Validation summary</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground" aria-live="polite">
                   Checked {dataRows.length - validation.footerRowsIgnored} data rows
                   {validation.footerRowsIgnored > 0 ? ` (${validation.footerRowsIgnored} blank or report-footer rows ignored)` : ''}.
@@ -747,7 +747,7 @@ export function ComplaintsCsvImportView({ context }: { context: CsvImportContext
             <Card className="p-4 sm:p-6" aria-live="polite">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 text-lg font-semibold">
+                  <h2 className="flex items-center gap-2 font-headline text-headline-sm">
                     <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
                     3. Background San Francisco geocoding
                   </h2>

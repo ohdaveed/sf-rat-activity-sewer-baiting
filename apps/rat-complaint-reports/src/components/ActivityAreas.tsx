@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { History, MapPin, Target } from 'lucide-react';
 import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Button } from '@project/components/ui/button';
+import { FilterSelect } from './FilterSelect';
 import { MAP_COLORS } from '../lib/map-pins';
 import {
   AREA_MEASURES,
@@ -26,7 +27,6 @@ import {
 import type { MapRange } from '../lib/activity-map.types';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
 import { Checkbox } from '@project/components/ui/checkbox';
-import { NativeSelect } from '@project/components/ui/native-select';
 
 /** Light to dark for more records. One hue, so it reads the same with any color vision. */
 export const AREA_RAMP = ['#FBE3D6', '#F4B79A', '#E3825F', '#C55236', '#7F2A18'] as const;
@@ -66,18 +66,11 @@ export function AreaControls({
 }) {
   return (
     <div className="flex flex-wrap items-end gap-x-lg gap-y-sm">
-      <label htmlFor="map-area-count" className="block min-w-48 flex-1 sm:flex sm:flex-none sm:items-center sm:gap-sm">
-        <span className="mb-1 block font-label text-label-sm text-muted-foreground sm:mb-0">Count</span>
-        <NativeSelect
-          id="map-area-count"
-          value={state.measure}
-          onChange={event => onChange({ ...state, measure: event.target.value as AreaMeasure })}
-        >
-          {AREA_MEASURES.map(measure => (
-            <option key={measure} value={measure}>{areaMeasureLabels(measure, '').option}</option>
-          ))}
-        </NativeSelect>
-      </label>
+      <FilterSelect
+        id="map-area-count" label="Count" value={state.measure} className="min-w-48 flex-1 sm:flex-none"
+        onChange={measure => onChange({ ...state, measure: measure as AreaMeasure })}
+        options={AREA_MEASURES.map(measure => ({ value: measure, label: areaMeasureLabels(measure, '').option }))}
+      />
       <div>
         <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted-foreground">
           <Checkbox
@@ -285,20 +278,20 @@ export function AreaPanel({
 
       <dl className="mt-md grid grid-cols-2 gap-md font-body text-body-sm">
         <div>
-          <dt className="font-label text-label-sm text-muted-foreground">{cap(period.now)}</dt>
+          <dt className="font-label text-label-sm font-medium text-muted-foreground">{cap(period.now)}</dt>
           <dd className="font-headline text-headline-md tabular-nums">{area.now.toLocaleString()}</dd>
           <dd className="font-label text-label-sm text-muted-foreground">{area.now === 1 ? labels.one : labels.plural}</dd>
         </div>
         {compare ? (
           <div>
-            <dt className="font-label text-label-sm text-muted-foreground">{cap(period.before)}</dt>
+            <dt className="font-label text-label-sm font-medium text-muted-foreground">{cap(period.before)}</dt>
             <dd className="font-headline text-headline-md tabular-nums">{area.before.toLocaleString()}</dd>
             <dd className="font-label text-label-sm text-muted-foreground">{changeText(area)}</dd>
           </div>
         ) : view === 'neighborhoods' ? (
           <div>
-            <dt className="font-label text-label-sm text-muted-foreground">Per square mile</dt>
-            <dd className="font-headline text-headline-md tabular-nums">{area.now >= MIN_STABLE_RECORDS ? fmtRate(area.rate ?? 0) : '—'}</dd>
+            <dt className="font-label text-label-sm font-medium text-muted-foreground">Per square mile</dt>
+            <dd className="font-headline text-headline-md tabular-nums">{area.now >= MIN_STABLE_RECORDS ? fmtRate(area.rate ?? 0) : 'No rate'}</dd>
             <dd className="font-label text-label-sm tabular-nums text-muted-foreground">{area.now >= MIN_STABLE_RECORDS ? 'rate' : `Too few to rate (under ${MIN_STABLE_RECORDS})`}</dd>
           </div>
         ) : null}
@@ -306,7 +299,7 @@ export function AreaPanel({
 
       {levelTotal > 0 && (
         <div className="mt-lg">
-          <h3 className="font-label text-label-sm text-muted-foreground">Activity level</h3>
+          <h3 className="font-label text-label-lg font-semibold">Activity level</h3>
           <ul className="mt-1.5 space-y-1.5">
             {(['Low', 'Moderate', 'High'] as const).map(level => (
               <li key={level} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-sm font-body text-body-sm">
@@ -325,7 +318,7 @@ export function AreaPanel({
       )}
 
       <div className="mt-lg">
-        <h3 className="font-label text-label-sm text-muted-foreground">Each week, last 12 weeks</h3>
+        <h3 className="font-label text-label-lg font-semibold">Each week, last 12 weeks</h3>
         <svg viewBox="0 0 120 40" preserveAspectRatio="none" className="mt-1.5 h-12 w-full" role="img" aria-label={`${labels.plural} each week, oldest first: ${weekText}`}>
           {area.weeks.map((count, i) => {
             const height = count ? Math.max(3, (count / max) * 36) : 0;

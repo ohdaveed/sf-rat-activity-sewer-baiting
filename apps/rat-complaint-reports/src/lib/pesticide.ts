@@ -101,7 +101,7 @@ const savedLine = (item: SavedPesticide) => (item.mistake
   ? 'Entered by mistake'
   : `${item.product} (${item.registration || 'no registration number'}), ${amountText(item.amount, item.unit)}`);
 
-/** The form's times have no seconds. A time nobody recorded isn't a difference: marks made before they kept the time have none. */
+/** The form's times have no seconds. A time nobody recorded isn't a difference. */
 const sameTime = (a?: string, b?: string) => !a || !b || Math.floor(Date.parse(a) / 60_000) === Math.floor(Date.parse(b) / 60_000);
 const appliedLine = (item: SavedPesticide) => `${savedLine(item)}, applied ${sfDateTime(item.appliedAt) || 'at a time not recorded'}`;
 
@@ -148,7 +148,7 @@ export function readCorrections(raw: unknown): PesticideCorrection[] {
 /** Marks made before times could be corrected have no `appliedAt`. */
 type InPur = Omit<SavedPesticide, 'mistake'>;
 /**
- * One time someone said PUR was up to date: what it holds for this application since then. Null means not in PUR.
+ * One time someone said this application is in PUR, with what was entered. Null is an older mark for one taken back out.
  * An undone mark stays in the history with who undid it, but no longer counts.
  */
 export type PurMark = { inPur: InPur | null; by: string; at: string; undone?: { by: string; at: string }; /** Older marks that can't be read, kept as saved. */ unread?: string };
@@ -157,52 +157,30 @@ type PurRecord = SavedPesticide & { purHistory: readonly PurMark[] };
 /** The mark that counts now. */
 export const currentPurMark = (history: readonly PurMark[]) => history.filter(mark => !mark.undone).at(-1);
 
-/** What PUR should hold for this application. */
-export const forPur = ({ mistake, product, registration, amount, unit, appliedAt }: SavedPesticide): InPur | null => (mistake ? null : { product, registration, amount, unit, ...(appliedAt && { appliedAt }) });
+/** What a mark records as entered in PUR. */
+export const forPur = ({ product, registration, amount, unit, appliedAt }: SavedPesticide): InPur => ({ product, registration, amount, unit, ...(appliedAt && { appliedAt }) });
 
-/** Adds the time to marks made before marks kept it. Used when the time is corrected, so PUR shows as out of date. */
-export const withMarkTimes = (history: readonly PurMark[], appliedAt: string) =>
-  history.map(mark => (mark.inPur && !mark.inPur.appliedAt ? { ...mark, inPur: { ...mark.inPur, appliedAt } } : mark));
+/** "blocked" waits for a supervisor to add the EPA registration number, which PUR asks for. */
+export type PurTask = 'add' | 'blocked' | 'none';
 
-export type PurTask = 'add' | 'change' | 'remove' | 'blocked' | 'none';
-/** Whether staff can do it in PUR now. "blocked" waits for someone to add the EPA registration number, which PUR asks for. */
-export const isPurDue = (task: PurTask) => task !== 'none' && task !== 'blocked';
+/** Whether one application is in the state's Pesticide Use Report (PUR), where staff enter each one by hand. It can't change while it is. */
+export const isInPur = (item: Pick<PurRecord, 'purHistory'>) => Boolean(currentPurMark(item.purHistory)?.inPur);
 
-/** What staff still have to do in the state's Pesticide Use Report (PUR), where they enter each application by hand. */
-export function purTask(item: PurRecord): { task: PurTask; inPur: string; now: string } {
-  const [had, wanted] = [currentPurMark(item.purHistory)?.inPur ?? null, forPur(item)];
-  // Compares the values, not the wording, so rewording the line never makes an old mark look out of date.
-  const same = had && wanted ? had.product === wanted.product && had.registration === wanted.registration && had.amount === wanted.amount && had.unit === wanted.unit && sameTime(had.appliedAt, wanted.appliedAt) : had === wanted;
-  const describe = had && wanted && !sameTime(had.appliedAt, wanted.appliedAt) ? appliedLine : savedLine;
-  const line = (value: InPur | null) => (value ? describe({ ...value, mistake: false }) : '');
-  return { task: same ? 'none' : !had ? (item.registration.trim() ? 'add' : 'blocked') : wanted ? 'change' : 'remove', inPur: line(had), now: line(wanted) };
-}
+/** Its PUR mark was undone, so the state's site may still have it. The app can't tell. */
+export const mayBeInPur = (item: Pick<PurRecord, 'purHistory'>) => !isInPur(item) && item.purHistory.some(mark => mark.inPur && mark.undone);
 
-/** What to do in PUR for one application, in words. When only the amount changed, the product is named once. */
-export function purTaskText(item: PurRecord): string {
-  const { task, inPur, now } = purTask(item);
-  if (task === 'add') return `Add ${now}`;
-  if (task === 'remove') return `Remove ${inPur}`;
-  if (task === 'blocked') return `Add the EPA registration number for ${item.product || 'this product'} before entering it`;
-  if (task === 'none') return now && `Already in PUR: ${now}`;
-  const had = currentPurMark(item.purHistory)?.inPur;
-  const [was, is] = [had ? amountText(had.amount, had.unit) : '', amountText(item.amount, item.unit)];
-  const moved = !sameTime(had?.appliedAt, item.appliedAt);
-  if (had && moved && purTask({ ...item, appliedAt: had.appliedAt }).task === 'none') {
-    return `Change when ${savedLine(item)} was applied: from ${sfDateTime(had.appliedAt)} to ${sfDateTime(item.appliedAt)}`;
-  }
-  return !moved && had?.product === item.product && had.registration === item.registration && was && is
-    ? `Change ${item.product} (${item.registration || 'no registration number'}) from ${was} to ${is}`
-    : `Change ${inPur} to ${now}`;
-}
+/** Some of a report's products are in PUR and another is still to add, so each has to say which it is. */
+export const isPartlyInPur = (items: readonly PurRecord[]) => purStatus(items) === 'pending' && items.some(isInPur);
+
+/** What staff still have to do in PUR for one application. */
+export const purTask = (item: PurRecord): PurTask => (isInPur(item) || item.mistake ? 'none' : item.registration.trim() ? 'add' : 'blocked');
 
 /** Where a report stands with PUR, for its badge. Null when nothing of it is in PUR and nothing has to go in. */
-export function purStatus(items: readonly PurRecord[]): 'pending' | 'needs_updating' | 'blocked' | 'added' | null {
+export function purStatus(items: readonly PurRecord[]): 'pending' | 'blocked' | 'added' | null {
   const tasks = items.map(purTask);
-  const inPur = tasks.some(item => item.inPur);
-  if (tasks.some(item => isPurDue(item.task))) return inPur ? 'needs_updating' : 'pending';
-  if (tasks.some(item => item.task === 'blocked')) return 'blocked';
-  return inPur ? 'added' : null;
+  if (tasks.includes('add')) return 'pending';
+  if (tasks.includes('blocked')) return 'blocked';
+  return items.some(isInPur) ? 'added' : null;
 }
 
 const latest = <T extends { at: string }>(events: readonly T[]) => events.reduce<T | null>((last, event) => (!last || event.at > last.at ? event : last), null);
