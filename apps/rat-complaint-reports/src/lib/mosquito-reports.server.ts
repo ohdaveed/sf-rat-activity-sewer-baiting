@@ -20,7 +20,7 @@ const number = (value: unknown) => (value == null ? null : Number(value));
  * `technician` is who logged the report. `applied` narrows by the day the pesticide was applied. `missingEpa` keeps only reports
  * that can't go in PUR until someone adds an EPA registration number. `untreated` adds the reports with nothing applied.
  */
-export type MosquitoReportQuery = { page: number; query: string; report?: string; purToDo: boolean; technician?: string; applied?: AppliedRange; missingEpa?: boolean; untreated?: boolean };
+export type MosquitoReportQuery = { page: number; query: string; report?: string; technician?: string; applied?: AppliedRange; missingEpa?: boolean; untreated?: boolean };
 
 const VISIBLE_MOSQUITO_SQL = `a."mosquitoReportType" IS NOT NULL
   AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
@@ -62,16 +62,15 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
     OR (COALESCE(a."pesticideProduct", '') <> '' AND ${within(`(a."loggedAt" AT TIME ZONE 'America/Los_Angeles')::date`)}
       AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)))` : '';
   const isIn = (param: number) => `a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($${param}::jsonb)::uuid))`;
-  const purToDo = data.purToDo ? `AND ${isIn(params.push(toDoIds))}` : '';
   const missingEpa = data.missingEpa ? `AND ${isIn(params.push(blockedIds))}` : '';
-  // The count always needs the reports to do. The page query gets them only with the filter on: a value it doesn't use is an error.
+  // Only the count needs all three lists. A value a query doesn't use is an error, so the page query doesn't get them.
   const countParams = [...params];
   const toDoParam = countParams.push(toDoIds);
   const blockedParam = countParams.push(blockedIds);
   const enteredParam = countParams.push(enteredIds);
   // Everything this person can see.
   const visible = VISIBLE_MOSQUITO_SQL;
-  const filters = `true ${only} ${purToDo} ${missingEpa} ${technician} ${applied}
+  const filters = `true ${only} ${missingEpa} ${technician} ${applied}
     AND ($1 = '' OR ${['a.location', 'a."standingWaterSource"', PESTICIDE_LINE_SQL, 'a.details'].map(has).join(' OR ')}
       OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" WHERE ap."activityAreasId" = a.id AND ${has('p."registrationNumber"')})
       OR EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND (${seesArchivedId} OR NOT COALESCE(c."archived", false)) AND ${has('c."complaintId"')}))`;

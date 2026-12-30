@@ -34,29 +34,29 @@ import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
 import { getMyAccess, listTechnicians } from '../../lib/reports.functions';
 
-/** `report` is one report's id, from the button in its email. `pur` and `q` keep the PUR filter and the search after a reload. */
-const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.enum(['todo', 'missing-epa']).optional().catch(undefined), q: z.string().max(100).optional().catch(undefined),
+/** `report` is one report's id, from the button in its email. An old link with `pur=todo` opens the full list. `pur` and `q` keep the EPA number filter and the search after a reload. */
+const searchSchema = z.object({ report: z.string().uuid().optional().catch(undefined), pur: z.literal('missing-epa').optional().catch(undefined), q: z.string().max(100).optional().catch(undefined),
   tech: z.string().max(100).optional().catch(undefined), applied: z.enum(APPLIED_RANGES).optional().catch(undefined),
   /** Adds the reports with nothing applied. */
   untreated: z.literal('show').optional().catch(undefined),
   /** The monthly summary, and the cards in place of the table. */
   view: z.literal('monthly').optional().catch(undefined), layout: z.literal('cards').optional().catch(undefined) });
 
-type ReportsInput = { page: number; query: string; report?: string; purToDo: boolean; technician?: string; applied?: AppliedRange; missingEpa: boolean; untreated: boolean };
+type ReportsInput = { page: number; query: string; report?: string; technician?: string; applied?: AppliedRange; missingEpa: boolean; untreated: boolean };
 /** The loader and the page share this, so the loader's answer is the one the page uses. */
-const reportsQuery = ({ page, query, report, purToDo, technician, applied, missingEpa, untreated }: ReportsInput) => queryOptions({
-  queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, technician ?? '', applied ?? '', missingEpa, untreated],
-  queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, technician, applied, missingEpa, untreated } }),
+const reportsQuery = ({ page, query, report, technician, applied, missingEpa, untreated }: ReportsInput) => queryOptions({
+  queryKey: ['mosquitoReports', page, query, report ?? '', technician ?? '', applied ?? '', missingEpa, untreated],
+  queryFn: () => listMosquitoReports({ data: { page, query, report, technician, applied, missingEpa, untreated } }),
   staleTime: 30_000,
 });
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
   head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
-  loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report }),
+  loaderDeps: ({ search }) => ({ report: search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report }),
   loader: async ({ context, deps }) => {
     await Promise.all([
-      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
+      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
   },
@@ -70,7 +70,6 @@ const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen 
 function MosquitoReportsPage() {
   const { report, pur, q, tech, applied: appliedSearch, untreated: untreatedSearch, view, layout } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const purToDo = pur === 'todo' && !report;
   const missingEpa = pur === 'missing-epa' && !report;
   const untreated = untreatedSearch === 'show';
   const [technician, applied] = report ? [undefined, undefined] : [tech, appliedSearch];
@@ -81,16 +80,16 @@ function MosquitoReportsPage() {
   const [search, setSearch] = useSearchText(query, next => void navigate({ search: prev => ({ ...prev, q: next }), replace: true, resetScroll: false }));
   const [page, setPage] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // On a phone the button counts what it hides. Search and To do in PUR stay in view.
+  // On a phone the button counts what it hides.
   const foldedCount = [technician, applied].filter(Boolean).length;
   const reports = useQuery({
-    ...reportsQuery({ page, query, report, purToDo, technician, applied, missingEpa, untreated }),
+    ...reportsQuery({ page, query, report, technician, applied, missingEpa, untreated }),
     enabled: !monthly,
     // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
-    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === (technician ?? '') && previousQuery.queryKey[6] === (applied ?? '') && previousQuery.queryKey[7] === missingEpa && previousQuery.queryKey[8] === untreated ? previous : undefined),
+    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === (technician ?? '') && previousQuery.queryKey[5] === (applied ?? '') && previousQuery.queryKey[6] === missingEpa && previousQuery.queryKey[7] === untreated ? previous : undefined),
   });
   const data = reports.data;
-  // Marking the last report on the last page empties it.
+  // Fixing the last report on the last page can empty it, with a filter on.
   if (page > 0 && data && !data.records.length) setPage(page - 1);
   const staff = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000, enabled: !monthly && !report });
   const filtered = Boolean(query || technician || applied);
@@ -107,7 +106,6 @@ function MosquitoReportsPage() {
   if (technician && !technicianOptions.some(option => option.value === technician)) technicianOptions.push({ value: technician, label: staff.isPending ? 'Loading…' : 'Someone not on the staff list' });
   const [untreatedCount, blockedCount] = [data?.untreatedTotal ?? 0, data?.blockedTotal ?? 0];
   const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
-    : purToDo ? (filtered ? 'Nothing to do in PUR matches your search and filters.' : 'Nothing to do in PUR.')
     : missingEpa ? 'No reports are missing an EPA registration number.'
     : untreatedCount && !untreated ? `Nothing on the list. ${untreatedCount === 1 ? 'One report with nothing applied matches' : `${untreatedCount} reports with nothing applied match`}.`
     : filtered ? 'No reports match your search and filters.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
@@ -165,11 +163,12 @@ function MosquitoReportsPage() {
             Filters{foldedCount > 0 && ` (${foldedCount})`}
             <ChevronDown className={filtersOpen ? 'rotate-180' : ''} aria-hidden="true" />
           </Button>
-          {/* On a phone the chips get their own line, so the search box keeps its width. */}
-          <div className="flex w-full flex-wrap gap-3 sm:contents">
-            <FilterChip on={purToDo} onClick={() => filter({ pur: purToDo ? undefined : 'todo', q: search.trim() || undefined })}>To do in PUR</FilterChip>
-            {(blockedCount > 0 || missingEpa) && <FilterChip on={missingEpa} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}>Missing EPA Reg. No. ({blockedCount})</FilterChip>}
-          </div>
+          {/* On a phone the chip gets its own line, so the search box keeps its width. */}
+          {(blockedCount > 0 || missingEpa) && (
+            <div className="flex w-full sm:contents">
+              <FilterChip on={missingEpa} onClick={() => filter({ pur: missingEpa ? undefined : 'missing-epa', q: search.trim() || undefined })}>Missing EPA Reg. No. ({blockedCount})</FilterChip>
+            </div>
+          )}
           <div id="pur-filters" className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto`}>
             <FilterSelect className="lg:w-48" label="Technician" value={technician ?? ''} onChange={next => filter({ tech: next || undefined })} all="All technicians" options={technicianOptions} />
             <FilterSelect className="lg:w-48" label="Date applied" value={applied ?? ''} onChange={next => filter({ applied: (next || undefined) as AppliedRange | undefined })} all="All dates" options={APPLIED_RANGES.map(value => ({ value, label: APPLIED_LABELS[value] }))} />
@@ -202,7 +201,7 @@ function MosquitoReportsPage() {
           <>
             <h2 className="sr-only">Mosquito reports</h2>
             {asTable && <div className="hidden lg:block"><PurTable reports={data.records} /></div>}
-            <ul className={`card-grid ${asTable ? 'lg:hidden' : ''}`} aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} toDoOnly={purToDo} />)}</ul>
+            <ul className={`card-grid ${asTable ? 'lg:hidden' : ''}`} aria-label="Mosquito reports">{data.records.map(report => <ReportCard key={report.id} report={report} />)}</ul>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
               <p className="font-label text-label-sm tabular-nums text-muted-foreground">{page * data.pageSize + 1}–{page * data.pageSize + data.records.length} of {data.total}{!report && !untreated && untreatedCount > 0 && ` · ${data.total + untreatedCount} including reports with nothing applied`}</p>
               {data.total > data.pageSize && (
@@ -214,7 +213,7 @@ function MosquitoReportsPage() {
             </div>
           </>
         ) : (
-          <EmptyState action={!report && (purToDo || missingEpa || filtered) && <Button type="button" variant="outline" onClick={showAll}>Show all reports</Button>}>{emptyText}</EmptyState>
+          <EmptyState action={!report && (missingEpa || filtered) && <Button type="button" variant="outline" onClick={showAll}>Show all reports</Button>}>{emptyText}</EmptyState>
         )}
       </div>
       </>
@@ -222,16 +221,14 @@ function MosquitoReportsPage() {
   }
 }
 
-function ReportCard({ report, toDoOnly }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]; toDoOnly: boolean }) {
+function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquitoReports>>['records'][number] }) {
   const status = purStatus(report.pesticides);
   const pur = usePur(report.pesticides, report.location);
   const linkClass = 'inline-flex min-h-tap items-center gap-1.5 font-label text-label-md text-link underline underline-offset-2';
   const treated = report.pesticides.length > 0;
   // At most two pills on a card. Backdated is a pill only when the PUR status isn't one. Otherwise it follows the date as a word.
-  // With "To do in PUR" on, nearly every card is Not in PUR yet, so there it is gray text and the cards
-  // that need updating are the only ones with a pill. In the full list it stays a pill, to stand out from Added to PUR.
   // Once it is in PUR, the line with the check mark says so, and who and when.
-  const purBadge = status && !(status === 'added' && pur.last) && (toDoOnly && status === 'pending' ? { ...PUR_BADGES.pending, tone: 'quiet' as const } : PUR_BADGES[status]);
+  const purBadge = status && !(status === 'added' && pur.last) && PUR_BADGES[status];
   const shown = arrangeBadges([purBadge, report.reportType === 'Backdated report' && BACKDATED_BADGE]);
   const backdatedWord = shown.text.some(spec => spec.label === BACKDATED_BADGE.label) && BACKDATED_BADGE.label;
   const badges = [...shown.pills, ...shown.text.filter(spec => spec.label !== BACKDATED_BADGE.label)];

@@ -13,6 +13,7 @@
   - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same.
   - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.
   - PUR Log: the text at the top is one sentence. The yellow "to do" number beside the title is gone, and so is "remaining". The line above the bar says how many are entered.
+  - PUR Log: the "To do in PUR" button is gone. Each report still says whether it is in PUR, and old links with `pur=todo` open the full list.
   - The "Hide demo and test records" switch is gone from Review, Locations and the PUR Log. Every record always shows, and the numbers in the menu count them all. No record was deleted, and locations named DEMO or TEST keep their Demo or Test tag.
   - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
 
