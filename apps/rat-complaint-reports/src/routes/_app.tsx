@@ -52,6 +52,7 @@ const NAV_ICONS: Record<NavSection, LucideIcon> = {
   review: ListChecks,
   locations: MapPin,
   sites: MapPinned,
+  followups: ListChecks,
   baiting: Send,
   pestec: BarChart3,
   mosquito: Bug,
@@ -69,6 +70,8 @@ function AppLayout() {
           ? 'log'
           : pathname === '/review'
             ? 'review'
+          : pathname.startsWith('/follow-ups')
+            ? 'followups'
           : pathname.startsWith('/treatment-sites')
             ? 'sites'
           : pathname.startsWith('/locations')

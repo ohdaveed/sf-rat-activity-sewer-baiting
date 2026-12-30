@@ -12,6 +12,7 @@ describe('hidesBottomNav', () => {
       '/review',
       '/locations',
       '/treatment-sites',
+      '/follow-ups',
       '/pestec',
       '/mosquito-reports',
       '/email-samples',
@@ -54,6 +55,7 @@ describe('splitNav', () => {
       assert.equal(sections.includes('sites'), false, layout);
       assert.equal(sections.length, NAV_ITEMS.length - 2, layout);
       assert.ok(splitNav(layout, true).more.some(item => item.section === 'sites'));
+      assert.ok(more.some(item => item.section === 'followups'));
     }
   });
 

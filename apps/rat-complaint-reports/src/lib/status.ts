@@ -195,6 +195,13 @@ export function treatmentSiteStatusBadge(status: string): BadgeSpec {
   return badge('Identity not recorded', 'caution');
 }
 export const treatmentSiteFollowUpBadge = badge('Needs attention', 'caution');
+export function followUpAssignmentBadge(status:string,overdue:boolean,ready:boolean):BadgeSpec {
+  if(status==='Completed'||status==='Cancelled')return badge(status,'quiet');
+  if(overdue)return badge('Overdue','danger');
+  if(ready)return badge('Ready for review','caution');
+  if(status==='Open'||status==='In progress')return badge(status,'plain');
+  return badge('Status not recorded','caution');
+}
 
 // ── Complaints ───────────────────────────────────────────────────────────────────────────────────────
 

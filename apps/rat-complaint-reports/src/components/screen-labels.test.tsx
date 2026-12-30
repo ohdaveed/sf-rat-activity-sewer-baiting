@@ -122,3 +122,15 @@ describe('treatment site screens',()=>{
     expect(html.match(/<button[^>]*disabled[^>]*>Verify site<\/button>/)?.[0]).toContain('Verify site');
   });
 });
+
+const {SiteFollowUps}=await import('./SiteFollowUps');
+const assignments={supervisor:true,today:'2026-12-30',rows:[],sites:[{id:'site',name:'Site',type:'Catch basin',structureId:'',status:'Verified'}],staff:[{id:'tech',name:'Technician'}]};
+describe('follow-up screens',()=>{
+  test('supervisors can assign but a technician cannot see the assignment form',()=>{
+    const supervisor=render(<SiteFollowUps initialSite="site"/>,[[['site-follow-ups'],assignments]]);
+    expect(supervisor).toContain('New follow-up');expect(supervisor).toContain('Choose priority');
+    expect(supervisor.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0]).not.toContain('checked');
+    const tech=render(<SiteFollowUps initialSite="site"/>,[[['site-follow-ups'],{...assignments,supervisor:false,sites:[],staff:[]}]]);
+    expect(tech).toContain('My follow-ups');expect(tech).not.toContain('New follow-up');expect(tech).not.toContain('Assign a follow-up');
+  });
+});
