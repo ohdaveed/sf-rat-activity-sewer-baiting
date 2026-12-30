@@ -150,7 +150,7 @@ export function ComplaintMiniMap({
         </h2>
         <span className="text-xs text-muted-foreground">
           {hasComplaintPin ? '1 complaint' : 'No complaint pin'}
-          {pinnedAreas.length > 0 ? ` · ${pinnedAreas.length} area${pinnedAreas.length === 1 ? '' : 's'}` : ''}
+          {pinnedAreas.length > 0 ? ` · ${pinnedAreas.length} ${pinnedAreas.length === 1 ? 'activity' : 'activities'}` : ''}
         </span>
       </div>
 

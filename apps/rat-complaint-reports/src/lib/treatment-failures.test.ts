@@ -42,4 +42,9 @@ describe('treatment failures', () => {
     const sorted = sortFailures([make('a', {}), make('b', { dateObserved: '2026-12-01' }), make('c', { status: 'Sent', sentDay: '2026-12-30' }), make('d', { status: 'Sent', sentDay: '2026-12-25' }), make('e', { status: 'Not a failure' })]);
     assert.deepEqual([sorted.waiting, sorted.sent, sorted.settled].map(list => list.map(item => item.activityId)), [['b', 'a'], ['d', 'c'], ['e']]);
   });
+  it('puts waiting ones that can be sent before ones a correction took back', () => {
+    const make = (activityId: string, extra: Partial<TreatmentFailure>) => ({ ...failure, activityId, ...extra });
+    const { waiting } = sortFailures([make('taken back', { dateObserved: '2026-12-01', stillFailure: false }), make('new', {}), make('old', { dateObserved: '2026-12-02' })]);
+    assert.deepEqual(waiting.map(item => item.activityId), ['old', 'new', 'taken back']);
+  });
 });
