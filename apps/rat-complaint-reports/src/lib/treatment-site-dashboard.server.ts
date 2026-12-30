@@ -108,7 +108,7 @@ export async function confirmSiteLink(input:{kind:ReviewKind;sourceId:string;sit
     if(row){candidate=candidateFor('request',row as RequestEvidence);links=linkIds(row.targetSites);}
   }
   if(!candidate||JSON.stringify(candidate)!==input.candidateFingerprint||links.length)throw new ZiteError('CONFLICT','This report changed or already has a site. Refresh and check it again.');
-  if(!canReviewLink(candidate,site))throw new ZiteError('BAD_REQUEST','These points cannot be linked here. Check the structure ID and location first.');
+  if(!canReviewLink(candidate,site))throw new ZiteError('BAD_REQUEST','These points cannot be linked here. Check the node ID and location first.');
   if(input.kind==='activity')await zite.activityAreas.update({id:input.sourceId,record:{treatmentSite:[site.id]}});
   else if(input.kind==='contractor')await zite.pestecTreatmentLocations.update({id:input.sourceId,record:{treatmentSite:[site.id]}});
   else await zite.sewerBaitingRequests.update({id:input.sourceId,record:{targetSites:[site.id]}});

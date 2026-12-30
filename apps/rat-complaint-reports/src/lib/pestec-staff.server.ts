@@ -11,6 +11,7 @@ export function toPestecLocationView(row: PestecTreatmentLocationsRecordType) {
     location: row.location ?? '',
     structureType: row.structureType ?? '',
     structureId: row.structureId ?? '',
+    pucId: row.pucId ?? '',
     latitude: row.latitude ?? null,
     longitude: row.longitude ?? null,
     treated: row.treated ?? '',

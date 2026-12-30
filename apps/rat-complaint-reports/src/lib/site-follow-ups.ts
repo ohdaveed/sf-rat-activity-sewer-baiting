@@ -1,3 +1,4 @@
+import { idText } from './structure-ids';
 import { siteLabel } from './treatment-site-dashboard';
 
 export const FOLLOW_UP_PRIORITIES = ['Low', 'Normal', 'High'] as const;
@@ -51,7 +52,7 @@ export const joinFindings = (saved: string | null | undefined, notes: string) =>
 type SiteChoice = {id:string;name:string;type:string;structureId:string;latitude:number|null;longitude:number|null};
 /** The words for each site in a list. Sites that would read the same also get their GPS pin. */
 export function siteOptionLabels(sites: SiteChoice[]) {
-  const plain = (s: SiteChoice) => [s.name.trim(), siteLabel(s.type), s.structureId].filter(Boolean).join(' · ');
+  const plain = (s: SiteChoice) => [s.name.trim(), siteLabel(s.type), idText(s)].filter(Boolean).join(' · ');
   const same = (s: SiteChoice) => flat(plain(s)).toLowerCase();
   const counts = new Map<string, number>();
   for (const s of sites) counts.set(same(s), (counts.get(same(s)) ?? 0) + 1);

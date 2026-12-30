@@ -10,6 +10,7 @@ export const PESTEC_IMPORT_FIELD_KEYS = [
   'location',
   'structureType',
   'structureId',
+  'pucId',
   'treated',
   'baitProduct',
   'baitPlaced',
@@ -40,7 +41,8 @@ export const PESTEC_IMPORT_FIELD_LABELS: Record<PestecImportFieldKey, string> = 
   pestecTechnician: 'Pestec Technician',
   location: 'Location (required)',
   structureType: 'Structure Type',
-  structureId: 'Structure ID',
+  structureId: 'Node ID',
+  pucId: 'PUC ID',
   treated: 'Treated',
   baitProduct: 'Bait Product',
   baitPlaced: 'Bait Placed',
@@ -147,6 +149,7 @@ export type NormalizedPestecLocationImport = {
   location: string;
   structureType: PestecStructureType;
   structureId: string;
+  pucId: string;
   treated: PestecTreatedValue;
   baitProduct: string;
   baitPlaced: number | null;
@@ -269,10 +272,18 @@ const HEADER_ALIASES: Record<string, PestecImportFieldKey> = {
   'structure type': 'structureType',
   'structure': 'structureType',
 
+  'node id': 'structureId',
+  'node': 'structureId',
+  'dpw node id': 'structureId',
   'structure id': 'structureId',
   'manhole id': 'structureId',
   'basin id': 'structureId',
-  'asset id': 'structureId',
+
+  'puc id': 'pucId',
+  'mh puc id': 'pucId',
+  'puc maximo asset id': 'pucId',
+  'maximo asset id': 'pucId',
+  'asset id': 'pucId',
 
   'treated': 'treated',
   'baited': 'treated',
@@ -617,7 +628,7 @@ export function rowCode(row: SavedAnswers): RowCode {
   const text = (value: unknown) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
   const number = (value: unknown) => (value === null || value === undefined || value === '' ? '' : String(Number(Number(value).toFixed(6))));
   const list = (value: unknown) => (Array.isArray(value) ? value.map(String).sort().join(',') : '');
-  const place = [text(row.location), text(row.structureType), text(row.structureId)];
+  const place = [text(row.location), text(row.structureType), text(row.structureId) || text(row.pucId)];
   return {
     place: fnv1aHex(place.join('|')),
     all: fnv1aHex([
@@ -625,6 +636,8 @@ export function rowCode(row: SavedAnswers): RowCode {
       list(row.evidenceOfActivity), String(Boolean(row.obstructed)), list(row.obstructionTypes), text(row.obstructionNotes), list(row.missingHardware),
       String(Boolean(row.hardwareReplaced)), text(row.standingWater), text(row.mosquitoesSeen), text(row.mosquitoLevel), text(row.notes),
       number(row.latitude), number(row.longitude),
+      // Only when there is one, so rows saved before this column keep their code.
+      ...(text(row.pucId) ? [text(row.pucId)] : []),
     ].join('|')),
   };
 }
@@ -647,7 +660,7 @@ export function compareWithSaved(rows: NormalizedPestecLocationImport[], saved: 
 }
 
 export const changedRowMessage = (row: Pick<NormalizedPestecLocationImport, 'location'>) =>
-  `${row.location} is already saved for this visit with other answers. If this is a second structure there, give it a Structure ID. A correction can't be imported.`;
+  `${row.location} is already saved for this visit with other answers. If this is a second structure there, give it a Node ID or PUC ID. A correction can't be imported.`;
 
 /** Only recent sightings send a mosquito alert, so loading old records doesn't send a pile of late emails. */
 export const MOSQUITO_ALERT_DAYS = 30;
@@ -750,6 +763,7 @@ export function validatePestecImportRows(params: {
     }
 
     const structureId = cellOf(rawRow, 'structureId').slice(0, 100);
+    const pucId = cellOf(rawRow, 'pucId').slice(0, 100);
 
     const rawObstructed = cellOf(rawRow, 'obstructed');
     const obstructed = normalizeBooleanFlag(rawObstructed);
@@ -875,6 +889,7 @@ export function validatePestecImportRows(params: {
       location: location.slice(0, 300),
       structureType: validStructureType,
       structureId,
+      pucId,
       treated: validTreated,
       baitProduct: validTreated === 'Baited' ? baitProduct : '',
       baitPlaced: validTreated === 'Baited' ? baitPlaced : null,

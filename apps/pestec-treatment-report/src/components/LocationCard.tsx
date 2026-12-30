@@ -97,9 +97,12 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
         <Field label="Where is it?" htmlFor={id('location')} hint="Street address or intersection, for example 24th St & Folsom." error={err('location')}>
           <Input id={id('location')} className="h-11 text-base sm:text-sm" value={value.location} maxLength={300} onChange={event => onChange({ location: event.target.value })} />
         </Field>
-        {!burrow && <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-          <Field label="Structure ID (optional)" htmlFor={id('structureId')} hint="SFPUC number on the lid, if you have it.">
-            <Input id={id('structureId')} className="h-11 text-base sm:text-sm" value={value.structureId ?? ''} maxLength={100} onChange={event => onChange({ structureId: event.target.value })} />
+        {!burrow && <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Node ID (optional)" htmlFor={id('structureId')} hint="Numbers only, for example 100865.">
+            <Input id={id('structureId')} inputMode="numeric" className="h-11 text-base sm:text-sm" value={value.structureId ?? ''} maxLength={100} onChange={event => onChange({ structureId: event.target.value })} />
+          </Field>
+          <Field label="PUC ID (optional)" htmlFor={id('pucId')} hint="Starts with N-, for example N-11106.">
+            <Input id={id('pucId')} className="h-11 text-base sm:text-sm" value={value.pucId ?? ''} maxLength={100} onChange={event => onChange({ pucId: event.target.value })} />
           </Field>
         </div>}
         <Field label="GPS (optional)" hint="Prefilled from DPH's pin. Tap the button while standing there to use your phone's location." error={err('latitude') ?? err('longitude')}>

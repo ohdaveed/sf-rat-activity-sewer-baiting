@@ -73,6 +73,11 @@ describe('importing a Pestec CSV', () => {
     expect(tables.complaintNotes).toHaveLength(1);
   });
 
+  it('saves the node ID and the PUC ID', async () => {
+    await importPestecVisitsBatchServer(supervisor, [{ ...visit, locations: [{ ...location, structureId: '100001', pucId: 'N-10001' }] } as unknown as NormalizedPestecVisitImport]);
+    expect(tables.pestecTreatmentLocations![0]).toMatchObject({ structureId: '100001', pucId: 'N-10001' });
+  });
+
   it('finishes a visit when the same file is imported again after a failure', async () => {
     failNoteOnce = true;
     const first = await importPestecVisitsBatchServer(supervisor, [visit]);

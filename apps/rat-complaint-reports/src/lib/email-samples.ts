@@ -73,13 +73,13 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
 
   const request = { id: RECORD_ID, locationOfSewer: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode, ...pin };
   const visitPlace = {
-    structureId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
+    structureId: '', pucId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
   };
   const submission: Parameters<typeof treatmentReportEmail>[2] = {
     visit: { visitType: 'Pulse baiting', dateResponded: today, pestecTechnician: 'Sample Pestec Technician', overallNotes: 'Will return in two weeks.', photos: [] },
     locations: [
       {
-        ...visitPlace, structureType: 'Sewer manhole', location: `${PLACE.location}, SW corner`, treated: 'Baited', baitProduct: 'Sample bait', baitPlaced: 8, baitConsumed: 3, baitUnit: 'oz',
+        ...visitPlace, structureType: 'Sewer manhole', location: `${PLACE.location}, SW corner`, structureId: '100001', pucId: 'N-10001', treated: 'Baited', baitProduct: 'Sample bait', baitPlaced: 8, baitConsumed: 3, baitUnit: 'oz',
         baitEaten: '26-50%', evidence: ['Droppings'], standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'Moderate',
       },
       {

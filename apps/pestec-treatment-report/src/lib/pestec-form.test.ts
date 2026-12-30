@@ -34,6 +34,11 @@ describe('a treated burrow', () => {
     const sent = dropHiddenAnswers(emptyLocation({ structureType: 'Burrow', baitProduct: 'Contrac', baitEaten: 'All gone - station empty', obstructed: true, obstructionTypes: ['Lid stuck or rusted', 'Debris or trash'] }));
     assert.deepEqual([sent.baitEaten, sent.obstructionTypes], [null, ['Debris or trash']]);
   });
+  it('has no manhole numbers', () => {
+    const ids = { structureId: '100001', pucId: 'N-10001' };
+    const kept = (structureType: 'Burrow' | 'Sewer manhole') => { const sent = dropHiddenAnswers(emptyLocation({ structureType, ...ids })); return [sent.structureId, sent.pucId]; };
+    assert.deepEqual([kept('Burrow'), kept('Sewer manhole')], [['', ''], ['100001', 'N-10001']]);
+  });
   it('can say the burrow does not connect to the sewer, or was not found', () => {
     assert.deepEqual(whyNotChoices('Burrow').slice(0, 2), ["Doesn't connect to the sewer", 'Burrow not found']);
     assert.equal(whyNotChoices('Catch basin').some(reason => /sewer|Burrow/.test(reason)), false);

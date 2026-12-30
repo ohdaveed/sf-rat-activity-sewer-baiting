@@ -223,6 +223,8 @@ const locationFields = (place: Submission['locations'][number]) => ({
   location: place.location,
   structureType: place.structureType,
   structureId: place.structureId || null,
+  // The Archive tables don't have this field.
+  ...(archiveTablesOn() ? {} : { pucId: place.pucId || null }),
   latitude: place.latitude,
   longitude: place.longitude,
   treated: place.treated,

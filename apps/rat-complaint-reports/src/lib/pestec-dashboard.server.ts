@@ -1,9 +1,10 @@
-import { zite } from './db.server';
+import { pucIdSql, zite } from './db.server';
 import { text } from './row-values';
 import { daysBetween, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek, type SentRequest } from './pestec-response';
 import { loadStillMissed } from './missed-places.server';
 import { FIRST_COMPLAINT_SQL } from './sql-pages';
 import { treatmentPointLabel } from './locations';
+import { idText } from './structure-ids';
 import { addDays, firstSentAt, pestecTiming, sfDayOf } from './pestec-timing';
 import { shownReviewNote } from './visit-review';
 import { HEAVY_TAKE, MOSQUITO_SEEN, UNRATED } from './pestec-dashboard.types';
@@ -45,7 +46,7 @@ const REQUEST_CROSS_STREET_SQL = `(array_agg(r."crossStreet" ORDER BY r."request
 const loadFindings = (condition: string, from: string, toExclusive: string) => zite.sql({
   query: `
     SELECT loc.id::text AS "locationId", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
-      loc."structureType" AS "structureType", loc."structureId" AS "structureId", loc.location AS location,
+      loc."structureType" AS "structureType", loc."structureId" AS "structureId", ${pucIdSql()} AS "pucId", loc.location AS location,
       ${OBSTRUCTED_SQL} AS obstructed, loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes",
       loc."missingHardware" AS "missingHardware", COALESCE(loc."hardwareReplaced", false) AS "hardwareReplaced",
       loc."mosquitoesSeen" AS "mosquitoesSeen", loc."mosquitoLevel" AS "mosquitoLevel", loc."standingWater" AS "standingWater",
@@ -243,7 +244,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     locationId: text(raw.locationId), requestId: text(raw.requestId), requestNumber: text(raw.requestNumber),
     complaintRecordId: text(raw.complaintRecordId), complaintId: text(raw.complaintId), dateResponded: text(raw.dateResponded),
     zipCode: text(raw.zipCode), locationOfSewer: text(raw.locationOfSewer),
-    structure: [treatmentPointLabel(text(raw.structureType)), text(raw.structureId)].filter(Boolean).join(' '),
+    structure: [treatmentPointLabel(text(raw.structureType)), idText({ structureId: text(raw.structureId), pucId: text(raw.pucId) })].filter(Boolean).join(' · '),
     location: text(raw.location).trim(), crossStreet: text(raw.crossStreet),
     obstructed: Boolean(raw.obstructed), obstructionTypes: list(raw.obstructionTypes), obstructionNotes: text(raw.obstructionNotes),
     missingHardware: list(raw.missingHardware).filter(item => item !== 'None'), hardwareReplaced: Boolean(raw.hardwareReplaced),

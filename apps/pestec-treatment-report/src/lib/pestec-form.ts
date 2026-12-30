@@ -73,7 +73,9 @@ export const reasonOf = (notes: string) => [...BURROW_REASONS, ...WHY_NOT].find(
 const locationAnswers = z.object({
   structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick what you treated or checked.' }),
   location: text(300).min(1, { message: 'Enter where this structure is.' }),
+  /** The node ID. */
   structureId: optionalText(100),
+  pucId: optionalText(100),
   latitude: z.number({ message: 'Enter the latitude as a number.' }).finite().nullable(),
   longitude: z.number({ message: 'Enter the longitude as a number.' }).finite().nullable(),
   treated: z.enum(TREATED, { message: 'Say whether you baited it.' }),
@@ -197,6 +199,7 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   structureType: 'Sewer manhole',
   location: '',
   structureId: '',
+  pucId: '',
   latitude: null,
   longitude: null,
   treated: 'Baited',
@@ -220,7 +223,7 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   ...seed,
 });
 
-type HideableAnswers = Pick<LocationInput, 'structureId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
+type HideableAnswers = Pick<LocationInput, 'structureId' | 'pucId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
   // Null on the page until Pestec answers.
   & { structureType: LocationInput['structureType'] | null; treated: LocationInput['treated'] | null; obstructed: boolean | null };
 
@@ -236,7 +239,7 @@ export function dropHiddenAnswers<T extends HideableAnswers>(row: T, visitType?:
   if (isBurrow(next.structureType)) next.obstructionTypes = next.obstructionTypes.filter(type => type !== LID_STUCK);
   if (next.baitProduct !== OTHER_PRODUCT) next.baitProductOther = '';
   if (!next.obstructed) Object.assign(next, { obstructionTypes: [], obstructionNotes: '' });
-  if (isBurrow(next.structureType)) Object.assign(next, { structureId: '', missingHardware: [], standingWater: null, mosquitoesSeen: null });
+  if (isBurrow(next.structureType)) Object.assign(next, { structureId: '', pucId: '', missingHardware: [], standingWater: null, mosquitoesSeen: null });
   if (!next.missingHardware.some(item => item !== 'None')) next.hardwareReplaced = false;
   if (!mosquitoFound(next)) next.mosquitoLevel = null;
   return next;

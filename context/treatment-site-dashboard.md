@@ -4,7 +4,7 @@ From the staff app, open More → Treatment sites. Supervisors only; each server
 
 ## Inventory and map
 
-Search address, structure ID, or registry ID. Filter by identity, site type or advisory follow-up. The map displays the same filtered sites as the list; it has a list alternative and uses the existing Maps integration. Select a site for its linked history. Baiting requests associated indirectly through activity or a Pestec report are explicitly labelled related, not confirmed targets. The history includes recorded staff pesticide applications, contractor treatments, activity, requests, and mosquito activity notices. Applications marked entered by mistake stay visible as history.
+Search address, node ID, or registry ID. Filter by identity, site type or advisory follow-up. The map displays the same filtered sites as the list; it has a list alternative and uses the existing Maps integration. Select a site for its linked history. Baiting requests associated indirectly through activity or a Pestec report are explicitly labelled related, not confirmed targets. The history includes recorded staff pesticide applications, contractor treatments, activity, requests, and mosquito activity notices. Applications marked entered by mistake stay visible as history.
 
 ## What needs attention
 

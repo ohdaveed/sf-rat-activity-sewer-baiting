@@ -394,6 +394,28 @@ describe('hardware, evidence and obstruction notes', () => {
   });
 });
 
+describe('the two manhole numbers', () => {
+  const headers = ['Request Number', 'Date Responded', 'NODE ID #', 'MH/PUC ID#', 'Location', 'Treated'];
+  const mapping = autoMapPestecHeaders(headers);
+  const check = (rows: string[][]) => validatePestecImportRows({ rows, mapping, knownRequestNumbers: ['SBR-1'], savedVisits: [], todayIso: '2026-12-22' });
+  it('reads the headings on Pestec’s log sheet, and other names for the same numbers', () => {
+    assert.deepEqual(mapping.slice(2, 4), ['structureId', 'pucId']);
+    assert.deepEqual(['DPW_Node_ID', 'PUC_Maximo_Asset_ID'].flatMap(name => autoMapPestecHeaders([name])), ['structureId', 'pucId']);
+    assert.deepEqual(['Structure ID', 'Asset ID'].flatMap(name => autoMapPestecHeaders([name])), ['structureId', 'pucId']);
+  });
+  it('keeps both, and tells two manholes at one address apart by either', () => {
+    const { readyVisits } = check([['SBR-1', '2026-12-20', '100001', 'N-10001', '1 Main St', 'No'], ['SBR-1', '2026-12-20', '', 'N-10002', '1 Main St', 'No'], ['SBR-1', '2026-12-20', '', 'N-10003', '1 Main St', 'No']]);
+    const { locations } = readyVisits[0]!;
+    assert.deepEqual(locations.map(row => [row.structureId, row.pucId]), [['100001', 'N-10001'], ['', 'N-10002'], ['', 'N-10003']]);
+    assert.equal(new Set(locations.map(row => rowCode(row).place)).size, 3);
+  });
+  it('gives a row without a PUC ID the same code as before the column was added', () => {
+    const row = { location: '1 Main St', structureType: 'Sewer manhole', structureId: '100001' };
+    assert.deepEqual(rowCode({ ...row, pucId: '' }), rowCode(row));
+    assert.notEqual(rowCode({ ...row, pucId: 'N-10001' }).all, rowCode(row).all);
+  });
+});
+
 describe('a visit that is partly saved', () => {
   const headers = ['Request Number', 'Date Responded', 'Location', 'Notes', 'Treated'];
   const check = (rows: string[][], savedVisits: Parameters<typeof validatePestecImportRows>[0]['savedVisits']) => validatePestecImportRows({
@@ -416,6 +438,6 @@ describe('a visit that is partly saved', () => {
     assert.equal(check([row('2 Main St')], saved).skippedDuplicateVisits.length, 1);
     const changed = check([row('2 Main St', 'Other note')], saved);
     assert.equal(changed.readyVisits.length + changed.skippedDuplicateVisits.length, 0);
-    assert.match(changed.problems[0].reasons[0], /2 Main St is already saved .* Structure ID/);
+    assert.match(changed.problems[0].reasons[0], /2 Main St is already saved .* Node ID or PUC ID/);
   });
 });

@@ -95,7 +95,7 @@ export function summarizeRegistry(data: RegistryData, today: string): SiteDashbo
     const a=physicalSite(active[i]!); if(!a)continue;
     for (const b of active.slice(i+1)) if(possibleSiteDuplicate(a,b)) {
       const distance=siteDistance(a,b);
-      pairs.push({a:active[i]!.id,b:b.id,distanceM:Number.isFinite(distance)?Math.round(distance):null,reason:distance<=REVIEW_DISTANCE_M?'Same type, nearby pins':'Repeated structure ID'});
+      pairs.push({a:active[i]!.id,b:b.id,distanceM:Number.isFinite(distance)?Math.round(distance):null,reason:distance<=REVIEW_DISTANCE_M?'Same type, nearby pins':'Repeated node ID'});
     }
   }
   return { sites, review, pairs, asOf: today };

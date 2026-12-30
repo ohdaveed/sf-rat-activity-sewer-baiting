@@ -128,6 +128,7 @@ export type MapPestecLocationItem = {
   longitude: number | null;
   structureType: string;
   structureId: string;
+  pucId: string;
   treated: string;
   baitProduct: string;
   baitEaten: string;

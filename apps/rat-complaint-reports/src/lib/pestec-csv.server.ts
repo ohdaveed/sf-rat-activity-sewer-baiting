@@ -1,4 +1,4 @@
-import { zite, type SewerBaitingRequestsRecordType } from './db.server';
+import { archiveTablesOn, pucIdSql, zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { requireSupervisor } from './access.server';
 import { loadProductCatalog } from './pesticide-catalog.server';
 import { contractorProductLink } from './pesticide-catalog';
@@ -66,7 +66,7 @@ async function loadRequestNumbers(): Promise<string[]> {
 }
 
 /** Every location row an import saved, newest visit first, with what is needed to tell whether its visit is finished. */
-export const SAVED_IMPORT_ROWS = `
+export const savedImportRows = () => `
   SELECT TRIM(v."submissionKey") AS "submissionKey", to_char(v."dateResponded", 'YYYY-MM-DD') AS "dateResponded",
     v."mosquitoAlertSentAt" IS NOT NULL AS "alertSent",
     (
@@ -77,7 +77,7 @@ export const SAVED_IMPORT_ROWS = `
       )
       OR EXISTS (SELECT 1 FROM "ComplaintNotes" n WHERE n."submissionKey" = 'pestec-' || TRIM(v."submissionKey"))
     ) AS "noteSaved",
-    loc.location AS location, loc."structureType" AS "structureType", loc."structureId" AS "structureId", loc.treated AS treated,
+    loc.location AS location, loc."structureType" AS "structureType", loc."structureId" AS "structureId", ${pucIdSql()} AS "pucId", loc.treated AS treated,
     loc."baitProduct" AS "baitProduct", loc."baitPlaced" AS "baitPlaced", loc."baitConsumed" AS "baitConsumed", loc."baitUnit" AS "baitUnit",
     loc."baitEaten" AS "baitEaten", loc."evidenceOfActivity" AS "evidenceOfActivity", loc.obstructed AS obstructed,
     loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes", loc."missingHardware" AS "missingHardware",
@@ -111,7 +111,7 @@ const isRecent = (day: string) => day >= addDays(sfDayOf(new Date()), -MOSQUITO_
 async function loadSavedVisits(): Promise<SavedPestecVisit[]> {
   const visits = new Map<string, SavedPestecVisit>();
   for (let offset = 0; offset < 15_000; offset += SAVED_ROWS_PAGE) {
-    const { rows } = await zite.sql({ query: SAVED_IMPORT_ROWS, params: [offset] });
+    const { rows } = await zite.sql({ query: savedImportRows(), params: [offset] });
     for (const row of rows) {
       const submissionKey = String(row.submissionKey ?? '');
       const visit = visits.get(submissionKey) ?? { submissionKey, finished: Boolean(row.noteSaved), rows: [] };
@@ -158,7 +158,7 @@ async function findRequestByNumber(
   return (await zite.sewerBaitingRequests.findOne({ id: matchId })) ?? null;
 }
 
-type AlertPlace = Pick<NormalizedPestecLocationImport, 'location' | 'structureType' | 'structureId' | 'latitude' | 'longitude' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>;
+type AlertPlace = Pick<NormalizedPestecLocationImport, 'location' | 'structureType' | 'structureId' | 'pucId' | 'latitude' | 'longitude' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>;
 
 /** The email Pestec's own form sends. The time is stamped only once it went out, so importing the file again retries it. */
 async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, requestNumber: string, visitId: string, visit: NormalizedPestecVisitImport, places: AlertPlace[]) {
@@ -182,7 +182,7 @@ async function sendMosquitoAlert(request: SewerBaitingRequestsRecordType, reques
 
 /** The email prints only where the mosquitoes were and how many, so the bait answers stay blank. */
 const alertRow = (place: AlertPlace) => ({
-  ...emptyLocation({ location: place.location, structureType: place.structureType, structureId: place.structureId ?? '' }),
+  ...emptyLocation({ location: place.location, structureType: place.structureType, structureId: place.structureId ?? '', pucId: place.pucId ?? '' }),
   latitude: place.latitude ?? null, longitude: place.longitude ?? null,
   standingWater: place.standingWater ?? null, mosquitoesSeen: place.mosquitoesSeen, mosquitoLevel: place.mosquitoLevel ?? null,
 }) as Submission['locations'][number];
@@ -288,6 +288,7 @@ export async function importPestecVisitsBatchServer(
           baitingRequest: [request.id],
           structureType: loc.structureType,
           structureId: loc.structureId || null,
+          ...(archiveTablesOn() ? {} : { pucId: loc.pucId || null }),
           latitude: loc.latitude,
           longitude: loc.longitude,
           treated: loc.treated,

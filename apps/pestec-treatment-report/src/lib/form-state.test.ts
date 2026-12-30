@@ -77,15 +77,15 @@ it('opening a saved visit keeps a "None" for mosquitoes', () => {
 
 it('a saved visit opens with the answers it was sent with', () => {
   const place = {
-    id: 'l1', location: '100 Main St', structureType: 'Catch basin', structureId: 'CB1', latitude: 37.76, longitude: -122.42, treated: 'Baited', baitProduct: 'Other: Block X',
+    id: 'l1', location: '100 Main St', structureType: 'Catch basin', structureId: '100001', pucId: 'N-10001', latitude: 37.76, longitude: -122.42, treated: 'Baited', baitProduct: 'Other: Block X',
     baitPlaced: 4, baitConsumed: 0, baitUnit: 'Blocks', baitEaten: 'None eaten', evidence: ['Droppings'], obstructed: false, obstructionTypes: [], obstructionNotes: '',
     missingHardware: ['Wire'], hardwareReplaced: true, standingWater: 'No', mosquitoesSeen: 'Adults', mosquitoLevel: 'Low', photos: [{ url: 'https://uploads.zite.com/a.jpg', filename: 'a.jpg' }],
     notes: 'Spot from DPH: NW corner\nok', sortOrder: 1,
   };
   const visit = { id: 'v1', visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: 'n', photos: [], locations: [place] } as unknown as SavedVisit;
   const sent = submissionSchema.parse(toSubmission(stateFromVisit(visit))).locations[0]!;
-  assert.deepEqual([sent.baitProduct, sent.baitProductOther, sent.baitPlaced, sent.baitConsumed, sent.hardwareReplaced, sent.mosquitoesSeen, sent.mosquitoLevel, sent.notes, sent.photos.length],
-    ['Other', 'Block X', 4, 0, true, 'Adults', 'Low', place.notes, 1]);
+  assert.deepEqual([sent.baitProduct, sent.baitProductOther, sent.baitPlaced, sent.baitConsumed, sent.hardwareReplaced, sent.mosquitoesSeen, sent.mosquitoLevel, sent.notes, sent.photos.length, sent.structureId, sent.pucId],
+    ['Other', 'Block X', 4, 0, true, 'Adults', 'Low', place.notes, 1, '100001', 'N-10001']);
 });
 
 const fakeStorage = () => {

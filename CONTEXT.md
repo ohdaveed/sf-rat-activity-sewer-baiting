@@ -103,6 +103,10 @@ _Avoid_: Awaiting Pestec beside a resend pill
 The sewer manhole, tree well burrow or area a baiting request asks Pestec to treat. Pestec does not bait catch basins: it treats those for mosquitoes. Requests and reports from before December 30, 2026 can still name one.
 _Avoid_: Target, sewer entrance
 
+**Node ID and PUC ID**:
+The city's two numbers for one manhole. The node ID is digits. The PUC ID is SFPUC's Maximo asset ID and starts with "N-". Pestec's log sheet lists both, and either can be missing. The database field for the node ID is still named Structure ID.
+_Avoid_: Structure ID, manhole number, asset ID
+
 **Supporting Activity**:
 Activity near a source that shows why it needs treatment. The request does not treat it.
 _Avoid_: Evidence, linked activity

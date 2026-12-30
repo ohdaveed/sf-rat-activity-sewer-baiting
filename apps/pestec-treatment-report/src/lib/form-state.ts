@@ -65,7 +65,7 @@ export function stateFromVisit(visit: SavedVisit): FormState {
     locations: visit.locations.map(loc => {
       const other = loc.baitProduct.startsWith('Other: ');
       return newFormLocation({
-        structureType: loc.structureType as FormLocation['structureType'], location: loc.location, structureId: loc.structureId,
+        structureType: loc.structureType as FormLocation['structureType'], location: loc.location, structureId: loc.structureId, pucId: loc.pucId,
         latitude: loc.latitude === null ? '' : String(loc.latitude), longitude: loc.longitude === null ? '' : String(loc.longitude),
         treated: loc.treated as FormLocation['treated'],
         baitProduct: other ? OTHER_PRODUCT : loc.baitProduct, baitProductOther: other ? loc.baitProduct.slice('Other: '.length) : '',

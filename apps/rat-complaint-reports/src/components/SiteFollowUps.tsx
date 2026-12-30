@@ -9,6 +9,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { createSiteFollowUp, getSiteFollowUps, updateSiteFollowUp } from '../lib/site-follow-ups.functions';
 import { activeFollowUp, FOLLOW_UP_PRIORITIES, siteOptionLabels, type FollowUpAction, type FollowUpDashboard, type FollowUpPriority, type FollowUpView } from '../lib/site-follow-ups';
 import { followUpAssignmentBadge } from '../lib/status';
+import { idText } from '../lib/structure-ids';
 import { siteLabel } from '../lib/treatment-site-dashboard';
 import { formatFullDay } from '../lib/dates';
 import { sfDayOf } from '../lib/pestec-timing';
@@ -83,7 +84,7 @@ function CreateAssignment({data,initialSite,onDone}:{data:FollowUpDashboard;init
   return <form className={panel} onSubmit={e=>{e.preventDefault();if(siteId&&technicianId&&priority&&dueDate&&reason.trim()&&confirmed&&!mutation.isPending)mutation.mutate();}}>
     <h2 className="text-lg font-semibold">New follow-up</h2>
     <fieldset disabled={mutation.isPending} className="grid min-w-0 gap-3 sm:grid-cols-2">
-      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Search treatment sites<input type="search" className={control} value={siteSearch} onChange={e=>setSiteSearch(e.target.value)} placeholder="Address or structure ID"/></label>
+      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Search treatment sites<input type="search" className={control} value={siteSearch} onChange={e=>setSiteSearch(e.target.value)} placeholder="Address or node ID"/></label>
       <label className="space-y-1 text-sm font-semibold sm:col-span-2">Treatment site<select required className={control} value={siteId} onChange={e=>{setSite(e.target.value);reset();}}><option value="">Choose a site</option>{found.map(s=><option key={s.id} value={s.id}>{labels.get(s.id)}</option>)}</select></label>
       {chosen&&<div className="min-w-0 text-sm sm:col-span-2"><p className="break-words text-muted-foreground">{labels.get(chosen.id)}</p><SiteMapLink site={chosen} name={labels.get(chosen.id)??chosen.name}/></div>}
       <label className="space-y-1 text-sm font-semibold sm:col-span-2">Assigned technician<select required className={control} value={technicianId} onChange={e=>{setTechnician(e.target.value);reset();}}><option value="">Choose a staff member</option>{data.staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -105,7 +106,7 @@ function AssignmentCard({row,onDone}:{row:FollowUpView;onDone:(s:string)=>void})
   const actionButton=(a:FollowUpAction,label:string)=><Button key={a} variant={a==='cancel'?'outline':'default'} className="min-h-11 w-full sm:w-auto" disabled={mutation.isPending} onClick={()=>{setAction(a);mutation.reset();}}>{label}</Button>;
   const confirmText=action==='start'?'Start this visit?':action==='findings'?'Submit these findings for supervisor review?':action==='complete'?'I reviewed the findings. Close this follow-up?':'Cancel this assignment? The record and any findings will be kept.';
   return <article className={panel}>
-    <header className="space-y-1"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{row.reference}</span><Badge tone={badge.tone}>{badge.label}</Badge></div><h3 className="break-words text-lg font-semibold">{row.siteName}</h3><p className="text-sm text-muted-foreground break-words">{siteLabel(row.siteType)}{row.structureId?' · '+row.structureId:''}</p><SiteMapLink site={row} name={row.siteName}/></header>
+    <header className="space-y-1"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{row.reference}</span><Badge tone={badge.tone}>{badge.label}</Badge></div><h3 className="break-words text-lg font-semibold">{row.siteName}</h3><p className="text-sm text-muted-foreground break-words">{siteLabel(row.siteType)}{row.structureId?' · '+idText(row):''}</p><SiteMapLink site={row} name={row.siteName}/></header>
     <dl className="grid grid-cols-2 gap-3 text-sm"><div><dt className="text-muted-foreground">Assigned to</dt><dd className="break-words font-semibold">{row.assigneeName}</dd></div><div><dt className="text-muted-foreground">Due</dt><dd className="font-semibold">{formatFullDay(row.dueDate)||'Not set'}</dd></div><div><dt className="text-muted-foreground">Priority</dt><dd className="font-semibold">{row.priority||'Not set'}</dd></div><div><dt className="text-muted-foreground">Status</dt><dd>{row.status||'Not set'}</dd></div></dl>
     <div><h4 className="text-sm font-semibold">Reason</h4><p className="whitespace-pre-wrap break-words text-sm">{row.reason||'Not recorded'}</p></div>
     {row.notes&&<div className="rounded-md border bg-background p-3"><h4 className="text-sm font-semibold">Technician findings</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm">{row.notes}</p></div>}
