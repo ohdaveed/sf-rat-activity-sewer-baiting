@@ -306,7 +306,7 @@ export function PestecCsvImportDialog() {
               </div>
               <p className="text-sm font-semibold text-foreground">Choose a Pestec CSV or Excel (.xlsx) file</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Evidence of Activity, Obstructed, Obstruction Types, Obstruction Notes, Missing Hardware, Hardware Replaced, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
+                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Node ID, PUC ID, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Evidence of Activity, Obstructed, Obstruction Types, Obstruction Notes, Missing Hardware, Hardware Replaced, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
               </p>
               <input
                 ref={fileInputRef}

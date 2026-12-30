@@ -17,7 +17,7 @@ import { technicianEmails, uniqueEmails } from './staff-recipients.server';
 import { baitingRequestEmail, requestRows, treatBy, type RequestSpot } from './baiting-request-email';
 import { emailMapImage } from './email-map-image.server';
 import { cleanAttachments } from './attachments';
-import { groupByDate, needsTreatment, treatmentPointLabel, treatmentPointText } from './locations';
+import { groupByDate, isOldPoint, needsTreatment, OLD_POINT_PROBLEM, treatmentPointLabel, treatmentPointText } from './locations';
 import { loadSupport } from './request-support.server';
 import { areaInstruction, supportSummary } from './source-request';
 import { staffPestDetails } from './baiting-logic';
@@ -302,7 +302,7 @@ export async function loadRequestLocation(request: Pick<SewerBaitingRequestsReco
   return { id: location.id, locationId: location.locationId ?? '', nearbyAddresses: [...new Set(nearbyAddresses.filter((value): value is string => Boolean(value)))] };
 }
 
-/** How many of each thing there is to treat, such as "1 burrow, 2 catch basins". */
+/** How many of each thing there is to treat, such as "1 tree well burrow, 2 sewer manholes". */
 const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin', 'Sewer manhole'] as const)
   .flatMap(point => {
     const count = points.filter(value => value === point).length;
@@ -340,7 +340,12 @@ async function prepareRequest(request: SewerBaitingRequestsRecordType, isTestSen
     loadSupport(request.id),
     emailMapImage(request.latitude, request.longitude),
   ]);
-  const treat = treatmentSummary([request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')]);
+  const points = [request.sourceType ?? '', ...activity.filter(area => !earlier.has(area.id)).map(area => area.treatmentPoint ?? '')];
+  // Saved before the app knew Pestec doesn't bait catch basins. One Pestec already has, or is asked about again, still goes out.
+  if (points.some(isOldPoint) && !request.previousRequestId && !pestecMayHave(request)) {
+    throw new ZiteError('BAD_REQUEST', `${requestNumber}: ${OLD_POINT_PROBLEM} Delete this request, ${isOldPoint(request.sourceType ?? '') ? 'then make a new one' : 'change what to treat in Review, then send it from there'}.`);
+  }
+  const treat = treatmentSummary(points);
   const address = placeAddress(request.locationOfSewer, request.crossStreet, request.zipCode);
   const spots: RequestSpot[] = activity.map(area => ({
     ...toPestecSpot(area), ...pestsAndSigns(area.pestsObserved, area.signsObserved, area.signLevels), treat: earlier.has(area.id) ? 'Sent before' : area.treatmentPoint ?? '',

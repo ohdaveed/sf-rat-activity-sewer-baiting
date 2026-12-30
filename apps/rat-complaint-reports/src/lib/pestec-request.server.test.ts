@@ -51,7 +51,7 @@ const spot = (extra: Partial<ReviewSpot>) => ({
   catchBasinsWithActivity: null, dateObserved: '2026-12-23', complaintIds: [], complaintNumbers: [], photos: [], ...extra,
 }) as unknown as ReviewSpot;
 const place = { latitude: 37.76, longitude: -122.42, address: '1 Test St', crossStreet: '', zipCode: '94110' };
-const save = (newSpots: ReviewSpot[], supporting: ReviewSpot[], placed: { type: 'Catch basin'; exactSpot: string; areaFeet: null } | null) => saveRequest({
+const save = (newSpots: ReviewSpot[], supporting: ReviewSpot[], placed: { type: 'Sewer manhole'; exactSpot: string; areaFeet: null } | null) => saveRequest({
   submissionKey: 'k', item: { photoUrls: [] }, location: { id: 'l1' }, newSpots, sentSpots: [], complaintIds: [], supporting, placed, place,
 } as unknown as Parameters<typeof saveRequest>[0], null, 'u1');
 
@@ -70,20 +70,20 @@ beforeEach(() => {
 
 describe('a baiting request to Pestec', () => {
   it('lists the pests behind a source placed on the map', async () => {
-    const { request } = await save([], [spot({ pests: ['Rats'], signs: ['Droppings'] })], { type: 'Catch basin', exactSpot: 'NW corner', areaFeet: null });
+    const { request } = await save([], [spot({ pests: ['Rats'], signs: ['Droppings'] })], { type: 'Sewer manhole', exactSpot: 'NW corner', areaFeet: null });
     expect(request.pestsObserved).toEqual(['Rats']);
     expect(await sendRequestToPestec(request.id, 'u1')).toEqual({ sent: true, reason: 'sent' });
     expect(sent[0]!.html).toContain('We found rodent activity nearby.');
     expect(sent[0]!.html).toContain('Rats: droppings');
     expect(sent[0]!.html).not.toContain('Not specified');
     // The placed source is the place to treat, so it is on the list.
-    for (const part of ['Where to treat (1)', '1. Catch basin', 'Northwest corner']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['Where to treat (1)', '1. Sewer manhole', 'Northwest corner']) expect(sent[0]!.html).toContain(part);
     for (const part of ['Baiting request</h1>', 'For questions, reply to this email or call ', 'This email does not include complaint details.']) expect(sent[0]!.html).toContain(part);
   });
 
-  it('asks for rats only when the same basin has larvae', async () => {
+  it('asks for rats only when the same pin has larvae', async () => {
     const tag = 'Catch basin: mosquito larvae observed';
-    tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats', 'Mosquitoes'], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', otherActivity: tag }];
+    tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats', 'Mosquitoes'], signsObserved: [], treatmentPoint: 'Sewer manhole', groupKey: 'g', otherActivity: tag }];
     const { request } = await save([spot({ pests: ['Rats', 'Mosquitoes'], otherActivity: tag })], [], null);
     await sendRequestToPestec(request.id, 'u1');
     expect(sent[0]!.html).toContain('listed under “Where to treat”');
@@ -108,6 +108,28 @@ describe('a baiting request to Pestec', () => {
     expect(sent[0]!.html).not.toMatch(/Larvae St|catch basin<|\d catch basin/);
     await expect(sendRequestToPestec('r2', 'u1')).rejects.toThrow('SBR-2: Baiting requests are for rats');
     expect(sent).toHaveLength(1);
+  });
+
+  it('stops a first send that asks for a catch basin, and says how to fix it', async () => {
+    const basin = { id: 'a1', pestsObserved: ['Rats'], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', location: '1 Test St' };
+    const start = (extra: Row, area: Row = {}) => {
+      tables.activityAreas = [{ ...basin, ...area }];
+      tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Not sent', pestsObserved: ['Rats'], activityArea: ['a1'], createdAt: '2026-12-20T18:00:00Z', ...extra }, { id: 'r0', sentToPestecAt: '2026-12-01T18:00:00Z' }];
+    };
+    start({});
+    await expect(sendRequestToPestec('r1', 'u1')).rejects.toThrow('SBR-1: Pestec baits sewer manholes and tree well burrows, not catch basins. Delete this request, change what to treat in Review, then send it from there.');
+    start({ sourceType: 'Catch basin' }, { treatmentPoint: 'Burrow' });
+    await expect(sendRequestToPestec('r1', 'u1')).rejects.toThrow('Delete this request, then make a new one.');
+    expect([...sent, ...staff]).toHaveLength(0);
+    // Pestec already has it, may have it, or is asked again about it. A basin sent on an earlier request isn't asked for here.
+    const allowed: [Row, Row?][] = [
+      [{ status: 'Sent to Pestec', needsResend: true, sentToPestecAt: '2026-12-20T18:00:00Z' }], [{ needsResend: true }], [{ previousRequestId: 'r0' }], [{}, { sewerBaitingRequests: ['r0', 'r1'] }],
+    ];
+    for (const [request, area] of allowed) {
+      start(request, area);
+      expect(await sendRequestToPestec('r1', 'u1')).toEqual({ sent: true, reason: 'sent' });
+    }
+    expect(sent).toHaveLength(allowed.length);
   });
 
   it('refuses a closed request, even one edited since it was sent', async () => {
@@ -305,7 +327,7 @@ describe('a second request for the same place', () => {
   it('says what is different this time, only on a repeat', async () => {
     repeat({ previousRequestId: 'r1', whatSDifferent: 'Other: Tree removed' });
     await sendRequestToPestec('r2', 'u1');
-    repeat({ previousRequestId: null, sourceType: 'Catch basin' });
+    repeat({ previousRequestId: null, sourceType: 'Sewer manhole' });
     await sendRequestToPestec('r2', 'u1');
     for (const part of ['What’s different this time', 'Other: Tree removed']) {
       expect(sent[0]!.html).toContain(part);
@@ -319,7 +341,7 @@ describe('the staff notice when a request goes to Pestec', () => {
   beforeEach(() => {
     users = [{ id: 'u1', name: 'Sam Boss', email: 'Boss@sfdph.org' }];
     tables.emailRecipients!.push({ recipientType: 'Technician emails', email: 'tech@sfdph.org' }, { recipientType: 'Always copied', email: 'copy@sfdph.org' });
-    tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats'], signsObserved: [], treatmentPoint: 'Catch basin', groupKey: 'g', location: '1 Test St' }];
+    tables.activityAreas = [{ id: 'a1', pestsObserved: ['Rats'], signsObserved: [], treatmentPoint: 'Sewer manhole', groupKey: 'g', location: '1 Test St' }];
     tables.sewerBaitingRequests = [{ id: 'r1', requestNumber: 'SBR-1', status: 'Not sent', locationOfSewer: '1 Test St', zipCode: '94110', pestsObserved: ['Rats'], activityArea: ['a1'] }];
   });
   it('goes to the supervisor and the technician list, without Pestec’s buttons', async () => {
@@ -328,7 +350,7 @@ describe('the staff notice when a request goes to Pestec', () => {
     expect(staff).toHaveLength(1);
     expect(staff[0]!.to).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
     expect(staff[0]!.subject).toBe('Baiting request sent to Pestec - 1 Test St, 94110');
-    for (const part of ['1 catch basin', 'SBR-1', 'Sam Boss', '/baiting-requests/r1', 'For staff only.']) expect(staff[0]!.html).toContain(part);
+    for (const part of ['1 sewer manhole', 'SBR-1', 'Sam Boss', '/baiting-requests/r1', 'For staff only.']) expect(staff[0]!.html).toContain(part);
     expect(staff[0]!.html).not.toMatch(/Confirm receipt|Report treatment results|confirm=1/);
   });
   it('says when it was an update', async () => {

@@ -18,6 +18,7 @@ import { activityRow, sfTime, sfTimeOn } from '../lib/activity-row';
 import { formatDay } from '../lib/dates';
 import { kindOfType, locationPestecState, SAVED_LOCATION_TYPES, treatmentPointLabel, type LocationSummary, type TreatmentPoint } from '../lib/locations';
 import { archiveLocation, getLocation, mergeLocation, setInspectionNumber, setTreatmentPoint, updateLocation } from '../lib/locations.functions';
+import { idText } from '../lib/structure-ids';
 import { locationIds } from '../lib/locations-list';
 import { isMissingRecord } from '../lib/missing-record';
 import { directionsFromHere } from '../lib/directions-from-here';
@@ -197,7 +198,7 @@ export function LocationDetail({ id }: { id: string }) {
                       <div key={visit.id} className="mt-sm rounded bg-muted/50 p-md">
                         <p className="font-label text-label-md font-semibold tabular-nums">Treatment visit {formatDay(visit.dateResponded)}</p>
                         <ul className="mt-1 text-muted-foreground">
-                          {visit.locations.map(item => <li key={item.id}>{[[treatmentPointLabel(item.structureType), item.structureId].filter(Boolean).join(' '), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
+                          {visit.locations.map(item => <li key={item.id}>{[treatmentPointLabel(item.structureType), idText(item), item.treated, item.baitProduct].filter(Boolean).join(' · ')}</li>)}
                         </ul>
                       </div>
                     ))}

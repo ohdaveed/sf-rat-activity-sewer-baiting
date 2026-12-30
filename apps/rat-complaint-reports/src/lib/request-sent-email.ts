@@ -5,7 +5,7 @@ import { banner, emailButton, emailPage, html, infoGrid, placeCells, strong, typ
 /** Tells staff a baiting request went to Pestec. It has none of Pestec's buttons, so nobody on staff can confirm receipt by mistake. */
 export function requestSentEmail({ requestId, requestNumber, address, where, treat, instruction, sentBy, due, isUpdate, different }: {
   requestId: string; requestNumber: string; address: string; where: EmailPlace;
-  /** Such as "1 burrow, 2 catch basins", or '' for an area request, which has an instruction. */
+  /** Such as "1 tree well burrow, 2 sewer manholes", or '' for an area request, which has an instruction. */
   treat: string; instruction: string; sentBy: string;
   /** The day Pestec should finish by, or '' when the request has no link. */
   due: string; isUpdate: boolean;

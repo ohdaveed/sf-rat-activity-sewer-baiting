@@ -41,11 +41,11 @@ describe('site names in the assignment list',()=>{
     assert.deepEqual(label([
       {...basin,id:'a',latitude:37.77,longitude:-122.42},
       {...basin,id:'b',name:'main st and 1st st, NW corner ',latitude:37.7703,longitude:-122.42},
-      {...basin,id:'c',structureId:'CB-1',latitude:37.77,longitude:-122.42},
+      {...basin,id:'c',structureId:'100001',latitude:37.77,longitude:-122.42},
     ]),[
       'Main St and 1st St, NW corner · Catch basin · GPS pin 37.770000, -122.420000',
       'main st and 1st st, NW corner · Catch basin · GPS pin 37.770300, -122.420000',
-      'Main St and 1st St, NW corner · Catch basin · CB-1',
+      'Main St and 1st St, NW corner · Catch basin · Node ID 100001',
     ]);
   });
   it('says so when a look-alike has no pin',()=>{

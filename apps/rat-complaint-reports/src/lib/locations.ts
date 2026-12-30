@@ -55,14 +55,18 @@ export function storedType(type: LocationType, inUse: { kind?: unknown; count?: 
 /** Where Pestec should treat. "None" means the pin has nothing to treat; '' means nobody has said yet. */
 export const TREATMENT_POINTS = ['Burrow', 'Catch basin', 'Sewer manhole', 'None'] as const;
 export type TreatmentPoint = (typeof TREATMENT_POINTS)[number];
-/**
- * What people see. Pestec only treats burrows in tree wells, and crews call these manholes PG&E vaults.
- * The stored values stay "Burrow" and "Sewer manhole", so use this only when showing one.
- */
-export const TREATMENT_LABELS = { Burrow: 'Tree well burrow', 'Sewer manhole': 'PG&E vault', None: 'Nothing' };
-export const treatmentPointLabel = (point: string) => (point === 'Burrow' || point === 'Sewer manhole' ? TREATMENT_LABELS[point] : point);
+/** Pestec baits sewer manholes and tree well burrows, never catch basins. Older records can still say "Catch basin", so it stays readable above. */
+export const BAIT_POINTS = ['Sewer manhole', 'Burrow', 'None'] as const satisfies readonly TreatmentPoint[];
+/** The choices to offer, with the saved answer kept in view when it is an older one. */
+export const baitChoices = (saved: string): readonly TreatmentPoint[] => (isOldPoint(saved) ? ['Catch basin', ...BAIT_POINTS] : BAIT_POINTS);
+/** An older answer that Pestec doesn't bait. Someone has to change it before a request goes out. */
+export const isOldPoint = (point: string) => point === 'Catch basin';
+export const OLD_POINT_PROBLEM = 'Pestec baits sewer manholes and tree well burrows, not catch basins.';
+/** What people see. Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing one. */
+export const TREATMENT_LABELS = { Burrow: 'Tree well burrow', None: 'Nothing' };
+export const treatmentPointLabel = (point: string) => (point === 'Burrow' ? TREATMENT_LABELS[point] : point);
 /** The same, inside a sentence. */
-export const treatmentPointText = (point: string) => (point === 'Sewer manhole' ? treatmentPointLabel(point) : treatmentPointLabel(point).toLowerCase());
+export const treatmentPointText = (point: string) => treatmentPointLabel(point).toLowerCase();
 
 export type LocationSummary = {
   id: string;
@@ -331,7 +335,8 @@ export const MAX_REQUEST_PHOTOS = 3;
 export function batchProblem(location: Point & { address: string }, newSpots: readonly { treatmentPoint: string }[], hasUnsentRequest: boolean): string {
   if (hasUnsentRequest) return 'A request for this location is saved but not sent. Send or delete that one first.';
   if (!newSpots.length) return 'There is no new activity at this location.';
-  if (!newSpots.some(spot => needsTreatment(spot.treatmentPoint))) return 'Mark at least one burrow, catch basin or PG&E vault for Pestec to treat.';
+  if (newSpots.some(spot => isOldPoint(spot.treatmentPoint))) return `${OLD_POINT_PROBLEM} Change what to treat for each catch basin.`;
+  if (!newSpots.some(spot => needsTreatment(spot.treatmentPoint))) return 'Mark at least one sewer manhole or tree well burrow for Pestec to treat.';
   if (location.latitude === null || location.longitude === null) return 'This location has no pin. Add one on its page first.';
   if (!location.address.trim()) return 'This location has no address. Add one on its page first.';
   return '';

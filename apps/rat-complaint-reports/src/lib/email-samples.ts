@@ -32,16 +32,16 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   const pin = { latitude: PLACE.latitude, longitude: PLACE.longitude };
 
   const atAddress: { place: string; treat: string; location: { locationId: string; nearbyAddresses: string[] }; spots: RequestSpot[] } = {
-    place: `${PLACE.location}, ${PLACE.zipCode}`, treat: '1 catch basin', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] },
+    place: `${PLACE.location}, ${PLACE.zipCode}`, treat: '1 sewer manhole', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['102 Sample St', '104 Sample St'] },
     spots: [
-      { ...pin, date: seen, time: '10:20 AM', pests: ['Rats'], signs: ['Droppings', 'Burrows'], severity: 'High', treat: 'Catch basin', address: '', exactSpot: 'SW corner' },
+      { ...pin, date: seen, time: '10:20 AM', pests: ['Rats'], signs: ['Droppings', 'Burrows'], severity: 'High', treat: 'Sewer manhole', address: '', exactSpot: 'SW corner' },
       { ...pin, date: seen, time: '10:35 AM', pests: ['Rats'], signs: ['Rub Marks'], severity: 'Low', treat: 'None', address: '', exactSpot: 'NE corner' },
     ],
   };
   const corner = (time: string, exactSpot: string, signs: string[], severity: string, latitude: number, longitude: number): RequestSpot =>
-    ({ date: seen, time, pests: ['Rats'], signs, severity, treat: 'Catch basin', address: '', exactSpot, latitude, longitude });
+    ({ date: seen, time, pests: ['Rats'], signs, severity, treat: 'Sewer manhole', address: '', exactSpot, latitude, longitude });
   const atIntersection: typeof atAddress = {
-    place: `${INTERSECTION}, ${PLACE.zipCode}`, treat: '3 catch basins', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['98 Sample St', '100 Sample St'] },
+    place: `${INTERSECTION}, ${PLACE.zipCode}`, treat: '3 sewer manholes', location: { locationId: 'L-SAMPLE', nearbyAddresses: ['98 Sample St', '100 Sample St'] },
     spots: [
       corner('10:20 AM', 'NW corner', ['Droppings'], 'High', 37.7529, -122.4092),
       corner('10:24 AM', 'NE corner', ['Rub Marks'], 'Moderate', 37.7529, -122.409),
@@ -73,18 +73,18 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
 
   const request = { id: RECORD_ID, locationOfSewer: PLACE.location, crossStreet: PLACE.crossStreet, zipCode: PLACE.zipCode, ...pin };
   const visitPlace = {
-    structureId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
+    structureId: '', pucId: '', baitProductOther: '', obstructed: false, obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, photos: [], notes: '', ...pin,
   };
   const submission: Parameters<typeof treatmentReportEmail>[2] = {
     visit: { visitType: 'Pulse baiting', dateResponded: today, pestecTechnician: 'Sample Pestec Technician', overallNotes: 'Will return in two weeks.', photos: [] },
     locations: [
       {
-        ...visitPlace, structureType: 'Catch basin', location: `${PLACE.location}, SW corner`, treated: 'Baited', baitProduct: 'Sample bait', baitPlaced: 8, baitConsumed: 3, baitUnit: 'oz',
+        ...visitPlace, structureType: 'Sewer manhole', location: `${PLACE.location}, SW corner`, structureId: '100001', pucId: 'N-10001', treated: 'Baited', baitProduct: 'Sample bait', baitPlaced: 8, baitConsumed: 3, baitUnit: 'oz',
         baitEaten: '26-50%', evidence: ['Droppings'], standingWater: 'Yes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'Moderate',
       },
       {
-        ...visitPlace, structureType: 'Catch basin', location: `${PLACE.location}, NE corner`, treated: 'Not baited', baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: null,
-        baitEaten: null, evidence: ['None seen'], standingWater: 'No', mosquitoesSeen: 'None', mosquitoLevel: null, obstructed: true, obstructionTypes: ['Parked vehicle'], notes: 'A parked car blocked the grate.',
+        ...visitPlace, structureType: 'Sewer manhole', location: `${PLACE.location}, NE corner`, treated: 'Not baited', baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: null,
+        baitEaten: null, evidence: ['None seen'], standingWater: 'No', mosquitoesSeen: 'None', mosquitoLevel: null, obstructed: true, obstructionTypes: ['Parked vehicle'], notes: 'A parked car blocked the lid.',
       },
     ],
   };
@@ -98,7 +98,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
   return [
     { id: 'baiting-request', name: 'Baiting request', to: 'Pestec', when: 'A supervisor sends a baiting request.', ...baiting(false) },
     {
-      id: 'baiting-intersection', name: 'Baiting request at an intersection', to: 'Pestec', when: 'The same, for an intersection with several catch basins.',
+      id: 'baiting-intersection', name: 'Baiting request at an intersection', to: 'Pestec', when: 'The same, for an intersection with several sewer manholes.',
       ...baiting(false, { locationOfSewer: INTERSECTION, crossStreet: '', exactSpot: '', observedRodentActivity: ['Droppings', 'Rub Marks'], foodAndGarbageSources: '' }, atIntersection),
     },
     { id: 'baiting-update', name: 'Updated baiting request', to: 'Pestec', when: 'A supervisor changes a request and sends it again.', ...baiting(true) },
@@ -106,7 +106,7 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
       id: 'baiting-repeat', name: 'Second baiting request', to: 'Pestec', when: 'A supervisor asks again about locations Pestec did not bait.',
       ...baiting(false, {
         whatSDifferent: 'The problem was fixed',
-        additionalInformation: `This is a second request for SBR-SAMPLE-1. On ${formatFullDay(addDays(today, -14))}, Pestec reported: Catch basin, ${SPOT_ADDRESS}: Parked vehicle, a car blocked the grate.`,
+        additionalInformation: `This is a second request for SBR-SAMPLE-1. On ${formatFullDay(addDays(today, -14))}, Pestec reported: Sewer manhole, ${SPOT_ADDRESS}: Parked vehicle, a car blocked the lid.`,
       }),
     },
     {

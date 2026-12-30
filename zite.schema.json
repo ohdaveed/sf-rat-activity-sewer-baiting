@@ -3357,6 +3357,15 @@
               "inverseFieldId": "f4d4gdRSeWS"
             }
           }
+        },
+        {
+          "id": "f47rRgBd1ad",
+          "sdkName": "pucId",
+          "definition": {
+            "name": "PUC ID",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },

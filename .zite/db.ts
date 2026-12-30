@@ -699,6 +699,7 @@ export type PestecTreatmentLocationsRecordType = {
   gpsAccuracyM?: number;
   /** Links to pesticideApplications ("Pesticide Applications"). Single record only. "Pesticide Applications" */
   pesticideApplications?: string | string[];
+  pucId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Locations" table. */
@@ -735,6 +736,7 @@ export type PestecTreatmentLocationsRecordInput = {
   treatedAt: string | Date | null;
   gpsAccuracyM: string | number | null;
   pesticideApplications: string | string[] | null;
+  pucId: string | null;
 };
 
 /** A record in the "Locations" table, as it is read back. */

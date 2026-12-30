@@ -35,7 +35,7 @@ import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 
-const PLACED_TYPES = ['Catch basin', 'Sewer manhole', 'Burrow'] as const;
+const PLACED_TYPES = ['Sewer manhole', 'Burrow'] as const;
 const MAX_PHOTOS = 3;
 const STALE_QUERIES = ['review', 'locations', 'activityMap', 'baiting', 'complaints', 'pestecTreatmentVisits'];
 
@@ -292,8 +292,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                   {finding && <SourcePicker areas={data.areas} center={pin} chosenId={source?.id} truncated={data.truncated.areas} onPick={pick} />}
                 </div>
               </div>
-              {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
-              {option('area', pin ? 'Area around this pin' : 'An area', 'When you don’t know which catch basin or PG&E vault is the source.')}
+              {option('else', 'Somewhere else', 'A sewer manhole or tree well burrow nobody has logged.')}
+              {option('area', pin ? 'Area around this pin' : 'An area', 'When you don’t know which sewer manhole is the source.')}
             </div>
           </fieldset>
 

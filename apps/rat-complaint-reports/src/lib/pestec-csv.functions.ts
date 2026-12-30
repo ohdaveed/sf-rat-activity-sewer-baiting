@@ -26,6 +26,7 @@ const pestecLocationImportSchema = z.object({
   location: z.string().trim().min(1).max(300),
   structureType: z.enum(PESTEC_STRUCTURE_TYPES),
   structureId: z.string().max(100).default(''),
+  pucId: z.string().max(100).default(''),
   treated: z.enum(PESTEC_TREATED_VALUES),
   baitProduct: z.string().max(120).default(''),
   baitPlaced: z.number().finite().min(0).max(MAX_BAIT_AMOUNT).nullable(),

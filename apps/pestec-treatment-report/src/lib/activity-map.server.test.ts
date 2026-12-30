@@ -173,7 +173,7 @@ describe('what Pestec is sent', () => {
     places = [];
     requests = [request({ sourceType: 'Sewer manhole', exactSpot: 'By the hydrant' }), request({ sourceType: 'Area', areaFeet: 200, crossStreet: 'Oak and Fell' })];
     const { baiting } = await loadMapSites();
-    expect(baiting[0]!.places).toMatchObject([{ treat: 'PG&E vault', exactSpot: 'By the hydrant' }]);
+    expect(baiting[0]!.places).toMatchObject([{ treat: 'Sewer manhole', exactSpot: 'By the hydrant' }]);
     expect(baiting[1]).toMatchObject({ places: [], instruction: expect.stringContaining('within 200 feet of Oak and Fell') });
   });
 });

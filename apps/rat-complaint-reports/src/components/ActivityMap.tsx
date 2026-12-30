@@ -30,6 +30,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { FieldError } from '@project/components/ui/text-field';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { treatmentPointLabel } from '../lib/locations';
+import { idText } from '../lib/structure-ids';
 import { formatDay } from '../lib/dates';
 import { AddressLink, addressLinkClass } from './AddressLink';
 import { FilterSelect } from './FilterSelect';
@@ -1485,7 +1486,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <>
             <MetaRow label="Request #" value={record.requestNumber} mono />
             <MetaRow label="Date baited" value={formatDay(record.dateDay)} />
-            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), record.structureId].filter(Boolean).join(' ')} />
+            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), idText(record)].filter(Boolean).join(' · ')} />
             <MetaRow label="Visit type" value={record.visitType} />
             <MetaRow label="Bait product" value={record.baitProduct} />
             <MetaRow label="Bait eaten" value={record.baitEaten} />

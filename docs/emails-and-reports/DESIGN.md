@@ -149,7 +149,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Fact:** a label over a bold value. Leave out a fact with no value. Write "None" only when none is itself the news,
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
-- **Location cards:** one outlined card for each location, with four parts side by side: the location, what we found, observed and map. Each part has its small label inside the card, so the card reads the same when the parts stack on a phone. The title is the number, what to treat and the corner, such as "1. Catch basin, Southwest corner" or "1. Tree well burrow". The time ends in "PT". Keep locations to treat apart from the rest.
+- **Location cards:** one outlined card for each location, with four parts side by side: the location, what we found, observed and map. Each part has its small label inside the card, so the card reads the same when the parts stack on a phone. The title is the number, what to treat and the corner, such as "1. Sewer manhole, Southwest corner" or "1. Tree well burrow". The time ends in "PT". Keep locations to treat apart from the rest.
 - **Seal:** the City and County seal, light grey on clear, 76px beside the header text and 48px above it on a phone. The Pestec app serves it at `/email-seal.png` from its `public` folder (152px, for sharp screens).
 - **Wide map:** the same signed map address with `&size=wide`, drawn 592 by 296. It sits above the address and links to Google Maps.
 - **Photos:** up to six small pictures, three across (two across for two photos), each linked to the full photo, named "Photo 1", "Photo 2" because nobody writes captions. Only files kept on Zite's upload hosts, in a format mail apps draw (JPEG, PNG, GIF, WebP). A line under them says how many files there are and that they are attached. With none to show, the fact reads "Photos: 2 attached" or "Photos: None".
@@ -180,7 +180,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - Say a fact once. A level is the bold value. Add the pill only when the level is High.
 - In staff emails, bait is "eaten", not "consumed".
 - Never put notice codes in an email. A baiting request number goes in the body, not the subject.
-- Send one baiting request email per location, listing every catch basin there.
+- Send one baiting request email per location, listing every sewer manhole and tree well burrow there.
 - A treatment failure notice only informs. It never asks for treatment or a reply and has no due date.
 - A second request for the same location is a "Repeat baiting request" in the subject and title. An edited one is an "Updated repeat baiting request".
 - A staff mosquito alert ends its subject with "action needed" when a supervisor has to act and no pesticide was applied. When it waits in Review, **Open Review** is the main button and **View this report** is the quiet one, because technicians get the email too and can't open Review.

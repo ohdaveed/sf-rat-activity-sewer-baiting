@@ -73,13 +73,20 @@ describe('saving the location with a pin', () => {
     assert.equal(later.locationRecordId ?? later.newLocation, undefined);
   });
   it('survives closing the tab', () => {
-    const one = pin('pin-one-1', { treatmentPoint: 'Catch basin', place: 'new:pin-one-1' });
+    const one = pin('pin-one-1', { treatmentPoint: 'Sewer manhole', place: 'new:pin-one-1' });
     const places = { 'pin-zero-0': { ...placePayload('new:pin-one-1', [one]).newLocation!, key: 'pin-zero-0' } };
     const back = readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places }));
-    assert.equal(back?.pins[0]?.treatmentPoint, 'Catch basin');
+    assert.equal(back?.pins[0]?.treatmentPoint, 'Sewer manhole');
     assert.equal(back?.pins[0]?.place, 'new:pin-one-1');
     assert.equal(back?.places?.['pin-zero-0']?.address, '100 Main St');
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places: { bad: { address: 4 } } }))?.places, undefined);
+  });
+  it('asks again what to treat when a kept draft says catch basin, which Pestec does not bait', () => {
+    const back = readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [pin('pin-one-1', { treatmentPoint: 'Catch basin' })] }));
+    assert.equal(back?.pins[0]?.treatmentPoint, '');
+    // An older draft with no pests saved still counts as rats.
+    const { waterSources: _, ...older } = pin('pin-one-1', { treatmentPoint: 'Catch basin' });
+    assert.deepEqual(readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [older] }))?.pins[0]?.pests, ['Rats']);
   });
   it('makes the new location where a corrected pin is now, not where a failed send left it', () => {
     const before = pin('pin-one-1');

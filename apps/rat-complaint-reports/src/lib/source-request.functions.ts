@@ -56,7 +56,7 @@ export const setActivityCovered = signedInFn({ method: 'POST', description: 'Mar
   });
 
 const placedSource = z.object({
-  type: z.enum(SOURCE_TYPES),
+  type: z.enum(SOURCE_TYPES, 'Say whether this is a sewer manhole, tree well burrow or area.'),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   address: z.string().trim().min(1, 'Enter the nearest address.').max(300),

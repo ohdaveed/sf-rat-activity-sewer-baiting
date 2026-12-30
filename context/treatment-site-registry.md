@@ -4,7 +4,7 @@ The shared Treatment Sites table is the canonical list of physical points, separ
 
 ## Matching rules
 
-- Create or reuse a provisional physical site only for a typed structure, a usable pin, and either an explicit single labelled point (for example, NW corner or point 1) or a recorded structure ID. A supplied GPS accuracy over 20 m prevents automatic matching.
+- Create or reuse a provisional physical site only for a typed structure, a usable pin, and either an explicit single labelled point (for example, NW corner or point 1) or a recorded node ID (External Structure ID). A PUC ID alone does not make or match a site. A supplied GPS accuracy over 20 m prevents automatic matching.
 - Normalize whitespace and case in the key, retain the recorded description, and round coordinates to six decimal places for exact matching. Never infer an external structure ID from an address or monthly DOT reference.
 - Only one exact, active match is accepted. Nearby points of the same type within 20 m (without distinct explicit IDs) are possible duplicates, not matches. Retired identities and conflicting or multi-point answers require staff review. Do not assign area requests to a fabricated physical point.
 - Original activity, visit and pesticide facts are not changed. A correction to the identity-bearing fields clears a stale relationship if it cannot be safely resolved; the original site stays in the registry. An unavailable registry must not prevent submitting a report.

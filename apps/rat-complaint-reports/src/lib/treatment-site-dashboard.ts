@@ -27,7 +27,7 @@ const dayAt = (x?: string | null) => x && Number.isFinite(Date.parse(x)) ? sfDay
 export const activityDay = (row: ActivityEvidence) => calendarDay(row.dateObserved) || dayAt(row.loggedAt);
 export const visitDay = (row: ContractorEvidence, visit?: VisitEvidence) => dayAt(row.treatedAt) || calendarDay(visit?.dateResponded) || dayAt(visit?.submittedAt);
 export const requestDay = (row: RequestEvidence) => dayAt(row.sentToPestecAt) || calendarDay(row.dateActivityObserved) || dayAt(row.createdAt);
-export const siteLabel = (type: string) => type === 'Sewer manhole' ? 'PG&E vault' : type === 'Burrow' ? 'Tree well burrow' : type || 'Type not recorded';
+export const siteLabel = (type: string) => type === 'Burrow' ? 'Tree well burrow' : type || 'Type not recorded';
 export const siteFingerprint = (site: RegistrySite) => JSON.stringify([site.id, site.siteReference ?? '', site.siteType ?? '', site.addressOrDescription ?? '', site.externalStructureId ?? '', site.latitude ?? null, site.longitude ?? null, site.gpsAccuracyM ?? null, site.identityStatus ?? '']);
 export const physicalSite = (site: SiteRow): SiteCandidate | undefined => {
   if (!site.siteType || !['Catch basin','Sewer manhole','Burrow','PG&E vault','Tire','Container','Other standing water'].includes(site.siteType) || !site.siteReference || typeof site.latitude !== 'number' || typeof site.longitude !== 'number' || !Number.isFinite(siteDistance(site, site))) return undefined;
@@ -95,7 +95,7 @@ export function summarizeRegistry(data: RegistryData, today: string): SiteDashbo
     const a=physicalSite(active[i]!); if(!a)continue;
     for (const b of active.slice(i+1)) if(possibleSiteDuplicate(a,b)) {
       const distance=siteDistance(a,b);
-      pairs.push({a:active[i]!.id,b:b.id,distanceM:Number.isFinite(distance)?Math.round(distance):null,reason:distance<=REVIEW_DISTANCE_M?'Same type, nearby pins':'Repeated structure ID'});
+      pairs.push({a:active[i]!.id,b:b.id,distanceM:Number.isFinite(distance)?Math.round(distance):null,reason:distance<=REVIEW_DISTANCE_M?'Same type, nearby pins':'Repeated node ID'});
     }
   }
   return { sites, review, pairs, asOf: today };

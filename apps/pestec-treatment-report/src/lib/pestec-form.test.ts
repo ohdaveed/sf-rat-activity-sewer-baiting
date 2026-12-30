@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, quickDays, reasonOf, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
+import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, nextStructure, obstructionChoices, placedSource, quickDays, reasonOf, structureChoices, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
 
 const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   const result = locationSchema.safeParse(emptyLocation({ location: '100 Main St', baitProduct: 'Contrac', ...row }));
@@ -33,6 +33,17 @@ describe('a treated burrow', () => {
     assert.equal(obstructionChoices('Sewer manhole').includes('Lid stuck or rusted'), true);
     const sent = dropHiddenAnswers(emptyLocation({ structureType: 'Burrow', baitProduct: 'Contrac', baitEaten: 'All gone - station empty', obstructed: true, obstructionTypes: ['Lid stuck or rusted', 'Debris or trash'] }));
     assert.deepEqual([sent.baitEaten, sent.obstructionTypes], [null, ['Debris or trash']]);
+  });
+  it('has no manhole numbers', () => {
+    const ids = { structureId: '100001', pucId: 'N-10001' };
+    const kept = (structureType: 'Burrow' | 'Sewer manhole') => { const sent = dropHiddenAnswers(emptyLocation({ structureType, ...ids })); return [sent.structureId, sent.pucId]; };
+    assert.deepEqual([kept('Burrow'), kept('Sewer manhole')], [['', ''], ['100001', 'N-10001']]);
+  });
+  it('asks to move a PUC ID out of the node ID box, on the page only', () => {
+    const manhole = (structureId: string, pucId = '') => emptyLocation({ structureType: 'Sewer manhole', location: '1 Main St', treated: 'Not baited', notes: 'Access was blocked', standingWater: 'No', structureId, pucId });
+    const asked = (row: ReturnType<typeof manhole>) => locationIssues(row, 'Initial baiting').map(([field]) => field);
+    assert.deepEqual([asked(manhole('N-11106')), asked(manhole('n-11106')), asked(manhole('100865', 'N-11106')), asked(manhole('', '50018'))], [['structureId'], ['structureId'], [], []]);
+    assert.equal(locationSchema.safeParse(manhole('N-11106')).success, true);
   });
   it('can say the burrow does not connect to the sewer, or was not found', () => {
     assert.deepEqual(whyNotChoices('Burrow').slice(0, 2), ["Doesn't connect to the sewer", 'Burrow not found']);
@@ -75,6 +86,16 @@ describe('bait eaten since the last visit', () => {
   });
 });
 
+describe('structureChoices', () => {
+  it('offers manholes and tree well burrows, and a catch basin only on a card that has one', () => {
+    for (const saved of [null, '', 'Burrow', 'Sewer manhole', 'Other']) assert.deepEqual(structureChoices(saved), ['Sewer manhole', 'Burrow', 'Other']);
+    assert.deepEqual(structureChoices('Catch basin'), ['Catch basin', 'Sewer manhole', 'Burrow', 'Other']);
+  });
+  it('starts a new card with the last answer, unless that was a catch basin', () => {
+    assert.deepEqual(['Sewer manhole', 'Burrow', 'Other', 'Catch basin', '', null].map(nextStructure), ['Sewer manhole', 'Burrow', 'Other', null, null, null]);
+  });
+});
+
 describe('structuresToTreat', () => {
   const spot = (treat: string, sentBefore = false) => ({ treat, sentBefore, address: '100 Main St', latitude: 37.79, longitude: -122.39 });
   it('makes a card for each new treatment point only', () => {
@@ -104,7 +125,7 @@ describe('a source placed on the map', () => {
     assert.equal(placedSource({ ...request, sourceType: null }), null);
   });
   it('tells crews to search an area', () => {
-    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check catch basins and PG&E vaults within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check sewer manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
     assert.equal(areaInstruction(request), '');
   });
 });

@@ -11,6 +11,7 @@ import { AlertTriangle, Bug, ChevronDown, CircleSlash, FileText, Flag, FlaskConi
 import { closeBaitingRequest, revokePestecLink } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
 import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
+import { idText } from '../lib/structure-ids';
 import { PESTEC_ACK_BUSINESS_DAYS, PESTEC_RESPONSE_TARGET_DAYS, pestecLateWord, pestecTiming, sfDayOf } from '../lib/pestec-timing';
 import { isDemoOnly } from './complaint-attention';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
@@ -225,7 +226,7 @@ function LocationRow({ row }: { row: PestecLocationView }) {
   return (
     <li className="p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 break-words text-sm font-medium">{treatmentPointLabel(row.structureType)}: {row.location}{row.structureId && <span className="text-muted-foreground"> · {row.structureId}</span>}</p>
+        <p className="min-w-0 break-words text-sm font-medium">{treatmentPointLabel(row.structureType)}: {row.location}{idText(row) && <span className="text-muted-foreground"> · {idText(row)}</span>}</p>
         {mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" aria-label={`Map: ${row.location || treatmentPointLabel(row.structureType)}`} className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-muted"><MapPin className="h-3.5 w-3.5" />Map</a>}
       </div>
       <dl className="mt-2 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">

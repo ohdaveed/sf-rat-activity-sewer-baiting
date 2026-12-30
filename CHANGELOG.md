@@ -1,6 +1,20 @@
 # Changelog
 
 ## 2026-12-30
+- **Pestec can record both manhole numbers** (David chose this). Not live until both apps are published.
+  - The manhole card asks for **Node ID** (numbers only) and **PUC ID** (starts with N-). Both are optional. The Structure ID box is now Node ID, and PUC ID is a new field in the treatment locations table.
+  - Staff see both on the request, the location page, Pestec results, the map, and the emails about a Pestec report.
+  - The spreadsheet import reads the "Node ID #" and "MH/PUC ID#" columns from Pestec's log sheet. A column named "Asset ID" now fills the PUC ID.
+  - A PUC ID typed in the Node ID box or column is caught, with a message to move it.
+  - Importing a saved manhole again with its other number filled in shows a warning. It isn't saved twice.
+  - Treatment sites are still matched by node ID only.
+- **Pestec baits sewer manholes, not catch basins** (David asked). Not live until both apps are published.
+  - What people see says "Sewer manhole" where it said "PG&E vault". The saved value was already "Sewer manhole", so no records change.
+  - Log activity, Review, Request baiting and Pestec's form offer a sewer manhole or a tree well burrow. Catch basin is no longer a choice.
+  - Older activity that says catch basin still opens. A supervisor changes what to treat in Review before it can go on a baiting request.
+  - A request saved earlier that asks for a catch basin can't be sent for the first time. The message says to delete it and what to do next. Requests Pestec already has, and Request again, still send.
+  - An area request asks Pestec to check sewer manholes.
+  - Mosquito work is the same: treatment failures, repeat catch basins, and "PG&E vault" as a place with standing water or cockroaches.
 - **Settings has one "Who gets which email" card** (David asked). Not live until the staff app is published.
   - It has a row for each list: Pestec recipients, Pestec replies, Mosquito alerts and Technician emails. Each row says what the list is for and who is on it.
   - The email box shows only after a tap on **Add** or **Change**. Supervisors work the same way. On a phone the page is about a third shorter.
