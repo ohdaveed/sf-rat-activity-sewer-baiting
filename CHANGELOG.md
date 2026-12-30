@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-30
+- **Activity map: Request baiting, without "at map center"** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Nothing showed where the center was. The button now opens the request page with no spot chosen, and the supervisor picks one there, or an area. **Request baiting here** on a pin or grid cell still starts at that spot.
+  - Request baiting: until everything is filled in, **Send to Pestec** is outlined and the page says what is missing, as Log activity does.
+  - A complaint's map says "1 activity", not "1 area". On phones the top bar says "SF Vector Tracker", so the name fits.
 - **Review, Treatment failures: 25 rows at a time, with Show more** (from the Dec 29 design critique). Not live until the staff app is published.
   - Failures that can be sent come first, oldest first. The ones a correction took back are last, so "Select first 25" ticks the rows on the screen.
 - **Locations and PUR Log start higher on phones** (from the Dec 29 design critique). Not live until the staff app is published.

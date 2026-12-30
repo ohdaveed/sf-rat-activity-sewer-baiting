@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
@@ -241,12 +241,6 @@ export function ActivityMapView({
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-
-  const navigate = useNavigate();
-  const requestAtCenter = () => {
-    const center = mapRef.current?.getCenter();
-    void navigate({ to: '/map/request', search: center ? { lat: center.lat(), lng: center.lng() } : {} });
-  };
 
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
 
@@ -696,7 +690,9 @@ export function ActivityMapView({
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const requestButton = isSupervisor && (
-    <Button type="button" className="pointer-events-auto min-h-tap font-label text-label-md sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
+    <Button asChild className="pointer-events-auto min-h-tap font-label text-label-md sm:shadow-md">
+      <Link to="/map/request"><Target className="h-4 w-4" aria-hidden="true" />Request baiting</Link>
+    </Button>
   );
   const historyButton = isSupervisor && (
     <Button asChild variant="outline" className="min-h-tap bg-surface font-label text-label-md">

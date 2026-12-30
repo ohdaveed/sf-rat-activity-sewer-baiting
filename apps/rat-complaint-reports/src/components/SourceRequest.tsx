@@ -293,7 +293,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                 </div>
               </div>
               {option('else', 'Somewhere else', 'A catch basin, PG&E vault or tree well burrow nobody has logged.')}
-              {pin && option('area', 'Area around this pin', 'When you don’t know which catch basin or PG&E vault is the source.')}
+              {option('area', pin ? 'Area around this pin' : 'An area', 'When you don’t know which catch basin or PG&E vault is the source.')}
             </div>
           </fieldset>
 
@@ -306,7 +306,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
               )}
               <LocationPicker
                 value={{ latitude: placed.latitude, longitude: placed.longitude }}
-                hint={area ? 'Tap the map to move the center of the area.' : 'Tap the map where the source is.'}
+                hint={area ? `Tap the map to ${placed.latitude === null ? 'set' : 'move'} the center of the area.` : 'Tap the map where the source is.'}
                 onChange={found => {
                   place({ latitude: found.latitude, longitude: found.longitude, address: found.address ?? '', crossStreet: '', zipCode: found.zipCode ?? '' });
                   setNeedsConfirm(false);
@@ -396,8 +396,11 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
       <div ref={bar} className="fixed left-[var(--nav-rail-w,0px)] right-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t bg-card px-4 py-3">
         <div className="mx-auto max-w-3xl space-y-2">
           {(error || (showProblem && problem)) && <p role="alert" className="text-sm font-medium text-destructive">{showProblem && problem ? problem : error}</p>}
+          {problem && !showProblem && !sending && (
+            <p id="request-needs" className="font-label text-label-sm text-muted-foreground"><span className="font-semibold text-foreground">Not ready to send.</span> {problem}</p>
+          )}
           {needsConfirm && <ToggleRow id="confirm-open" label="Send another request here" checked={confirmOpen} onChange={setConfirmOpen} />}
-          <Button className="h-12 w-full text-base" onClick={() => void send()} disabled={sending || (needsConfirm && !confirmOpen)}>
+          <Button variant={problem ? 'outline' : 'default'} className={`h-12 w-full text-base ${problem ? 'border-primary text-primary' : ''}`} aria-describedby={problem && !showProblem && !sending ? 'request-needs' : undefined} onClick={() => void send()} disabled={sending || (needsConfirm && !confirmOpen)}>
             {sending ? <Spinner /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
             {sending ? 'Sending…' : 'Send to Pestec'}
           </Button>
