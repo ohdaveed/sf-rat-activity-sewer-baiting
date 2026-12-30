@@ -1,6 +1,8 @@
 import { ZiteError } from 'zitejs/start';
 import { APP_ID } from '../../../rat-complaint-reports/src/lib/app-id';
-import { zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from '../../../rat-complaint-reports/src/lib/db.server';
+import { archiveTablesOn, zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from '../../../rat-complaint-reports/src/lib/db.server';
+import { loadProductCatalog } from '../../../rat-complaint-reports/src/lib/pesticide-catalog.server';
+import { contractorProductLink } from '../../../rat-complaint-reports/src/lib/pesticide-catalog';
 import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
 import { loadPestecResponses } from '../../../rat-complaint-reports/src/lib/pestec-staff.server';
 import { countsAsSent } from '../../../rat-complaint-reports/src/lib/test-sends.server';
@@ -363,7 +365,21 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   }
   if (!visitId) throw new ZiteError('CONFLICT', 'The visit could not be saved. Try again.');
 
-  await zite.pestecTreatmentLocations.bulkCreate({ records: rows.map(fresh => ({ ...fresh, visit: [visitId], baitingRequest: [request.id] })), matchOn: ['rowKey'] });
+  const catalog = await loadProductCatalog();
+  await zite.pestecTreatmentLocations.bulkCreate({
+    records: rows.map(fresh => {
+      const saved = savedByKey.get(fresh.rowKey);
+      const productId = fresh.treated === 'Baited' ? contractorProductLink(catalog, fresh.baitProduct, fresh.baitUnit) : undefined;
+      const changedIdentity = saved && (asText(saved.baitProduct) !== asText(fresh.baitProduct) || asText(saved.baitUnit) !== asText(fresh.baitUnit) || asText(saved.treated) !== asText(fresh.treated));
+      const hasLink = [saved?.baitProductRecord ?? []].flat().length > 0;
+      // Keep a reviewed association on unchanged retries. Do not create staff PUR records or invent a registration number.
+      const productLink = !archiveTablesOn() && (changedIdentity || !hasLink)
+        ? (productId ? { baitProductRecord: [productId] } : (changedIdentity && hasLink ? { baitProductRecord: [] } : {}))
+        : {};
+      return { ...fresh, ...productLink, visit: [visitId], baitingRequest: [request.id] };
+    }),
+    matchOn: ['rowKey'],
+  });
   const kept = new Set(rows.map(fresh => fresh.rowKey));
   for (const saved of savedRows) if (!kept.has(saved.rowKey ?? '')) await zite.pestecTreatmentLocations.delete({ id: saved.id });
   // Last, so a correction that stopped halfway can be sent again without looking like someone else's change.

@@ -1,5 +1,7 @@
 import { zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { requireSupervisor } from './access.server';
+import { loadProductCatalog } from './pesticide-catalog.server';
+import { contractorProductLink } from './pesticide-catalog';
 import { loadPestecStatus } from './pestec-status.server';
 import { emptyLocation, mosquitoFound, type Submission } from '../../../pestec-treatment-report/src/lib/pestec-form';
 import { panelPin, pestecMosquitoEmail, pestecMosquitoSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
@@ -188,6 +190,7 @@ export async function importPestecVisitsBatchServer(
   visits: NormalizedPestecVisitImport[],
 ): Promise<PestecImportBatchResult> {
   await requireSupervisor(user, 'import Pestec treatment data');
+  const catalog = await loadProductCatalog();
 
   const now = new Date().toISOString();
   const today = sfDayOf(now);
@@ -273,6 +276,7 @@ export async function importPestecVisitsBatchServer(
         const code = rowCode(loc).all;
         const copy = seen.get(code) ?? 0;
         seen.set(code, copy + 1);
+        const productId = loc.treated === 'Baited' ? contractorProductLink(catalog, loc.baitProduct, loc.baitUnit) : undefined;
         return {
           location: loc.location,
           visit: [savedVisit.id],
@@ -283,6 +287,7 @@ export async function importPestecVisitsBatchServer(
           longitude: loc.longitude,
           treated: loc.treated,
           baitProduct: loc.treated === 'Baited' ? loc.baitProduct || null : null,
+          ...(productId ? { baitProductRecord: [productId] } : {}),
           baitPlaced: loc.treated === 'Baited' ? loc.baitPlaced : null,
           baitConsumed: loc.treated === 'Baited' ? loc.baitConsumed : null,
           baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,

@@ -6,6 +6,7 @@ import { lastPurMark, lastPurUndo, purTask, readCorrections, readPurHistory } fr
 // Runs the real save against a pretend database.
 type Row = Record<string, any>;
 let rows: Row[];
+let catalog: Row[];
 let failOn = '';
 /** Runs once, between a save's check and its write: what someone else does at the same moment. */
 let meanwhile: (() => void) | null = null;
@@ -14,10 +15,10 @@ mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/db', () => ({ zite: { sql: async ({ query, params = [] }: { query: string; params?: any[] }) => ({
   rows: query.includes('"Supervisors"') ? (params[0] === 'lead@sfdph.org' ? [{ ok: 1 }] : [])
     : rows.map(row => ({ activityId: row.activityId, product: row.product, registration: row.registrationNumber, amount: row.amount, unit: row.unit, mistake: row.enteredByMistake, purHistory: row.purHistory, appliedAt: row.appliedAt })).slice(params[0], params[0] + 1_500),
-}), activityAreas: { findOne: async () => ({ id: 'a1', zipCode: '94110' }) }, pesticideApplications: {
+}), activityAreas: { findOne: async () => ({ id: 'a1', zipCode: '94110' }) }, pesticideProducts: { findAll: async () => ({ records: structuredClone(catalog), hasMore: false }) }, pesticideApplications: {
   findOne: async ({ id }: { id: string }) => structuredClone(rows.find(row => row.id === id)),
   bulkCreate: async ({ records }: { records: Row[] }) => { rows.push(...records); return { records }; },
-  findAll: async ({ filters }: { filters: { id?: { in: string[] } } }) => ({ records: structuredClone(rows.filter(row => filters.id?.in.includes(row.id))) }),
+  findAll: async ({ filters }: { filters: { id?: { in: string[] }; applicationKey?: { in: string[] } } }) => ({ records: structuredClone(rows.filter(row => filters.id?.in.includes(row.id) || filters.applicationKey?.in.includes(row.applicationKey))) }),
   update: async ({ id, record }: { id: string; record: Row }) => { if (id === failOn) throw new Error('down'); const other = meanwhile; meanwhile = null; other?.(); Object.assign(rows.find(row => row.id === id)!, record); },
 } } }));
 const { activitiesByPur, correctApplication, savePesticides, savePurMark } = await import('./pesticide.server');
@@ -33,6 +34,7 @@ const correct = (index: number, change: Row) => { const row = rows[index]!; Obje
 beforeEach(() => {
   failOn = '';
   meanwhile = null;
+  catalog = [];
   rows = ['p1', 'p2'].map(id => ({ id, activityId: `activity ${id}`, product: `Product ${id}`, registrationNumber: '1-2-AA', amount: 1, unit: 'oz', enteredByMistake: false, corrections: null, purHistory: null }));
 });
 
@@ -185,6 +187,15 @@ describe('correcting a pesticide after it is logged', () => {
 });
 
 describe('reading and saving pesticide records', () => {
+  it('links an exact catalog match and leaves an already saved application alone on retry', async () => {
+    catalog = [{ id: 'catalog1', productName: 'FourStar Briquet', recordedRegistrationNumber: '83362-3-AA', recordedUnit: 'Briquets', productCategory: 'Larvicide', catalogStatus: 'Needs verification' }];
+    const used = [{ product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' }];
+    const input = { submissionKey: 'catalog-test', location: '1 Main St' } as SaveActivityInput;
+    expect(await savePesticides('a1', used, input, '2026-12-01T18:00:00.000Z', 'u1')).toBe(1);
+    expect(rows[2]).toMatchObject({ product: 'FourStar Briquet', registrationNumber: '83362-3-AA', amount: 1, productRecord: ['catalog1'] });
+    expect(await savePesticides('a1', used, input, '2026-12-01T18:00:00.000Z', 'u1')).toBe(0);
+    expect(rows).toHaveLength(3);
+  });
   it('opens a record whose history can no longer be read, and never writes over what it said', async () => {
     Object.assign(rows[0]!, { corrections: '[{"was":"1 oz', purHistory: '[{"inPur":', appliedBy: ['u1'], appliedAt: '2026-12-01T18:00:00.000Z' });
     expect(readCorrections(rows[0]!.corrections)).toHaveLength(1);
