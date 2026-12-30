@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-30
+- **Review, Treatment failures: 25 rows at a time, with Show more** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Failures that can be sent come first, oldest first. The ones a correction took back are last, so "Select first 25" ticks the rows on the screen.
 - **The staff app was published with everything up to #266.** This was checked in Zite at 6:36 PM on Dec 29. Lines below that say "not live until the staff app is published" were written before that. The Pestec app has small shared changes that are not published yet.
 - **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
   - Requests: the row's link covered the status labels, so a tap opened the request instead.
