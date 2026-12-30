@@ -47,6 +47,11 @@
   - Review, Ready to send: **All**, **High** and **Moderate** show the locations whose highest level matches.
   - The number of reports still to enter in PUR shows beside **PUR Log** in the **More** menu, for all staff. The dot on **More** on phones and tablets now covers it too.
 - **Docs match what was merged on Dec 28 and 29.** The staff and Pestec overviews, README, design guides and user stories cover the new questions, Settings links, locked pesticide records and the staging workspace. No app change.
+- **Shared pesticide catalog, phase one** (David asked). Not published.
+  - Staff applications link to a unique catalog product only when its recorded name, registration number and unit agree. The recorded values and correction history remain unchanged.
+  - Pestec form and CSV reports link only to a unique verified rodenticide with matching name and unit. No missing registration number is invented, and no contractor application is added to staff PUR.
+  - The monthly staff summary includes staff activity applications, not contractor treatment rows.
+  - Staging: 91 exact application matches were updated; all 92 application-to-product associations were checked. Catalog verification status did not change. Treatment-site identity and report-batch workflows remain for a later phase.
 - **Five more screens match the Stitch design** (David asked). Not live until the staff app is published.
   - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.
   - Review: the level filters say how many locations each one shows, such as "High (3)". The number follows the Hide demo switch. On phones the title is the same size as on other pages.

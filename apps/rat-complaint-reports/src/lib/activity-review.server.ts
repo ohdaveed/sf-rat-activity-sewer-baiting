@@ -1,5 +1,5 @@
 import { ZiteError } from 'zitejs/start';
-import { recordSerial, zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
+import { archiveTablesOn, recordSerial, zite, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { mergeSpots, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
@@ -12,6 +12,8 @@ import { addSupport, deleteRequestWithSupport } from './request-support.server';
 import type { SignLevel } from './sign-levels';
 import { mainPoint, supportProblem, type SourceType } from './source-request';
 import { isOtherPestsOnly } from './pest-details';
+import { activitySiteCandidate } from './treatment-site';
+import { resolveTreatmentSite } from './treatment-site.server';
 
 // Supervisor review: locations with activity that hasn't gone to Pestec, chosen together as one batch.
 
@@ -129,10 +131,26 @@ export type RequestPlan = {
 export async function saveRequest({ submissionKey, item, location, newSpots, sentSpots, complaintIds, supporting, placed, place, repeat }: RequestPlan, batchId: string | null, userId: string) {
   const merged = mergeSpots(newSpots);
   const seen = requestFindings(newSpots, supporting);
+  const targetIds = new Set<string>();
+  if (placed) {
+    const id = await resolveTreatmentSite(activitySiteCandidate({ location: place.address, treatmentPoint: placed.type, exactSpot: placed.exactSpot, latitude: place.latitude, longitude: place.longitude, locationRecordId: location.id }));
+    if (id) targetIds.add(id);
+  }
+  // Read the saved association, not an incomplete projection of the activity. Only new physical targets go to this request.
+  if (!archiveTablesOn()) {
+    const targets = newSpots.filter(spot => !spot.noActivity && ['Catch basin', 'Sewer manhole', 'Burrow'].includes(spot.treatmentPoint));
+    if (targets.length) {
+      try {
+        const rows = await zite.activityAreas.findAll({ filters: { id: { in: targets.map(spot => spot.id) } }, fields: ['treatmentSite'], limit: 500 });
+        if (!rows.hasMore) for (const row of rows.records) for (const id of [row.treatmentSite ?? []].flat()) targetIds.add(id);
+      } catch (error) { console.warn('Could not read request target sites; request retained.', error); }
+    }
+  }
   const { records } = await zite.sewerBaitingRequests.bulkCreate({
     records: [{
       locationRecord: [location.id],
       requestBatch: batchId ? [batchId] : null,
+      ...(targetIds.size ? { targetSites: [...targetIds] } : {}),
       locationOfSewer: place.address,
       crossStreet: place.crossStreet || null,
       zipCode: place.zipCode || null,

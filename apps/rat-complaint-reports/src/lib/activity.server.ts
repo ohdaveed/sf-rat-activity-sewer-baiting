@@ -16,6 +16,8 @@ import { appliedPesticides, savePesticides } from './pesticide.server';
 import { stringList } from './row-values';
 import type { SignLevelMap, SignLevel } from './sign-levels';
 import { signLevelFields } from './sign-levels.server';
+import { activitySiteCandidate } from './treatment-site';
+import { resolveTreatmentSite } from './treatment-site.server';
 
 type AuthUser = { id: string; email: string; name?: string | null };
 
@@ -201,6 +203,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   const dateObserved = observedDay(input.dateObserved);
   const location = await locationForActivity(input, complaint, user);
   const inspection = location ? await inspectionForActivity(location, { groupKey, day: dateObserved, at: mosquitoSeenAt && sfDayOf(mosquitoSeenAt) === dateObserved ? mosquitoSeenAt : loggedAt }, user) : null;
+  const siteId = await resolveTreatmentSite(activitySiteCandidate({ ...input, standingWaterSource: pestAnswers.standingWaterSource, locationRecordId: location?.id }));
   const { records } = await zite.activityAreas.bulkCreate({
     records: [{
       location: input.location.trim(),
@@ -232,6 +235,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       groupKey,
       loggedAt,
       inspection: inspection ? [inspection] : null,
+      ...(siteId ? { treatmentSite: [siteId] } : {}),
       treatmentPoint: noActivity ? null : input.treatmentPoint || null,
       exactSpot: noActivity ? null : input.exactSpot?.trim() || null,
       photoSkipped: !noActivity && !photos.length && Boolean(input.photoSkipped),

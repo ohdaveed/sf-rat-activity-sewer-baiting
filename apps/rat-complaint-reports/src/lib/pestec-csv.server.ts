@@ -1,5 +1,9 @@
 import { zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { requireSupervisor } from './access.server';
+import { loadProductCatalog } from './pesticide-catalog.server';
+import { contractorProductLink } from './pesticide-catalog';
+import { contractorSiteCandidate } from './treatment-site';
+import { resolveTreatmentSite } from './treatment-site.server';
 import { loadPestecStatus } from './pestec-status.server';
 import { emptyLocation, mosquitoFound, type Submission } from '../../../pestec-treatment-report/src/lib/pestec-form';
 import { panelPin, pestecMosquitoEmail, pestecMosquitoSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
@@ -188,6 +192,7 @@ export async function importPestecVisitsBatchServer(
   visits: NormalizedPestecVisitImport[],
 ): Promise<PestecImportBatchResult> {
   await requireSupervisor(user, 'import Pestec treatment data');
+  const catalog = await loadProductCatalog();
 
   const now = new Date().toISOString();
   const today = sfDayOf(now);
@@ -269,11 +274,15 @@ export async function importPestecVisitsBatchServer(
 
       const seen = new Map<string, number>();
       for (const code of savedCodes) seen.set(code.all, (seen.get(code.all) ?? 0) + 1);
-      const locationRecords = fresh.map((loc, index) => {
+      const locationRecords: Parameters<typeof zite.pestecTreatmentLocations.bulkCreate>[0]['records'] = [];
+      for (const [index, loc] of fresh.entries()) {
         const code = rowCode(loc).all;
         const copy = seen.get(code) ?? 0;
         seen.set(code, copy + 1);
-        return {
+        const productId = loc.treated === 'Baited' ? contractorProductLink(catalog, loc.baitProduct, loc.baitUnit) : undefined;
+        const siteId = await resolveTreatmentSite(contractorSiteCandidate(loc));
+        locationRecords.push({
+          ...(siteId ? { treatmentSite: [siteId] } : {}),
           location: loc.location,
           visit: [savedVisit.id],
           baitingRequest: [request.id],
@@ -283,6 +292,7 @@ export async function importPestecVisitsBatchServer(
           longitude: loc.longitude,
           treated: loc.treated,
           baitProduct: loc.treated === 'Baited' ? loc.baitProduct || null : null,
+          ...(productId ? { baitProductRecord: [productId] } : {}),
           baitPlaced: loc.treated === 'Baited' ? loc.baitPlaced : null,
           baitConsumed: loc.treated === 'Baited' ? loc.baitConsumed : null,
           baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,
@@ -299,8 +309,8 @@ export async function importPestecVisitsBatchServer(
           notes: loc.notes || null,
           sortOrder: savedRows.length + index + 1,
           rowKey: `${visit.submissionKey}:${code}:${copy}`,
-        };
-      });
+        });
+      }
 
       // Staff checked the visit without these rows, so it goes back on their list. "Needs follow-up" already is.
       // Clearing the alert time first means a failed email is still owed the next time the file is imported.

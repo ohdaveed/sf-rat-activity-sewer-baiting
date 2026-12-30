@@ -1315,6 +1315,79 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "f2SGpTQ5nAn",
+          "sdkName": "treatmentSite",
+          "definition": {
+            "name": "Treatment Site",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tvdmMQpNyQT",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fkBGiz5eSgN"
+            }
+          }
+        },
+        {
+          "id": "fbVSRtYaiCW",
+          "sdkName": "pestecMonthlyDotReference",
+          "definition": {
+            "name": "Pestec Monthly DOT Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1qmMbnQAru",
+          "sdkName": "gpsAccuracyM",
+          "definition": {
+            "name": "GPS Accuracy (m)",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fdAmrm2DW44",
+          "sdkName": "treatmentActions",
+          "definition": {
+            "name": "Treatment Actions",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "fvqM",
+                  "label": "Observation only",
+                  "color": "gray"
+                },
+                {
+                  "value": "mLpP",
+                  "label": "Emptied standing water",
+                  "color": "green"
+                },
+                {
+                  "value": "nPGT",
+                  "label": "Pesticide application",
+                  "color": "blue"
+                },
+                {
+                  "value": "3ge8",
+                  "label": "Unable to treat",
+                  "color": "orange"
+                },
+                {
+                  "value": "bNeQ",
+                  "label": "Other",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
         }
       ]
     },
@@ -2117,6 +2190,20 @@
             "type": "long_text",
             "template": {}
           }
+        },
+        {
+          "id": "f92XrYhG4BM",
+          "sdkName": "targetSites",
+          "definition": {
+            "name": "Target Sites",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tvdmMQpNyQT",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "fnUBtkFgh8M"
+            }
+          }
         }
       ]
     },
@@ -2622,6 +2709,34 @@
             "name": "Review Note",
             "type": "long_text",
             "template": {}
+          }
+        },
+        {
+          "id": "fjxEFNVhs1m",
+          "sdkName": "visitStartedAt",
+          "definition": {
+            "name": "Visit Started At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "frGyRScSsSu",
+          "sdkName": "visitEndedAt",
+          "definition": {
+            "name": "Visit Ended At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
           }
         }
       ]
@@ -3165,6 +3280,83 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "faQbxAx5gFU",
+          "sdkName": "baitProductRecord",
+          "definition": {
+            "name": "Bait Product Record",
+            "type": "linked_record",
+            "template": {
+              "tableId": "te2NvstrzU8",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fbvcZzfLE3M"
+            }
+          }
+        },
+        {
+          "id": "f6As9bD78Cd",
+          "sdkName": "treatmentSite",
+          "definition": {
+            "name": "Treatment Site",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tvdmMQpNyQT",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f2Ps8qGuHKK"
+            }
+          }
+        },
+        {
+          "id": "fdYDEEvzpDX",
+          "sdkName": "recordedRegistrationNumber",
+          "definition": {
+            "name": "Recorded Registration Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsTtHFPAMxL",
+          "sdkName": "treatedAt",
+          "definition": {
+            "name": "Treated At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fjdH6rd2n6r",
+          "sdkName": "gpsAccuracyM",
+          "definition": {
+            "name": "GPS Accuracy (m)",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "ff561ahdW2s",
+          "sdkName": "pesticideApplications",
+          "definition": {
+            "name": "Pesticide Applications",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tf4ePsWeYZr",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "f4d4gdRSeWS"
+            }
+          }
         }
       ]
     },
@@ -3387,6 +3579,20 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fcuvZSpJSkd",
+          "sdkName": "treatmentSites",
+          "definition": {
+            "name": "Treatment Sites",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tvdmMQpNyQT",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fnMzrDEtms5"
+            }
+          }
         }
       ]
     },
@@ -3553,6 +3759,34 @@
               "isInverse": true,
               "allowMultiple": false,
               "inverseFieldId": "f1wzyDcLe1B"
+            }
+          }
+        },
+        {
+          "id": "f2BcAgn7gGy",
+          "sdkName": "surveyStartedAt",
+          "definition": {
+            "name": "Survey Started At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fiqBt65YKHu",
+          "sdkName": "surveyEndedAt",
+          "definition": {
+            "name": "Survey Ended At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
             }
           }
         }
@@ -3821,6 +4055,66 @@
           "definition": {
             "name": "PUR History",
             "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foajEJrLYB5",
+          "sdkName": "pesticideReportBatches",
+          "definition": {
+            "name": "Pesticide Report Batches",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t84xoXWqmYd",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f8mVLacnVe9"
+            }
+          }
+        },
+        {
+          "id": "fdZi9kjmxtV",
+          "sdkName": "productRecord",
+          "definition": {
+            "name": "Product Record",
+            "type": "linked_record",
+            "template": {
+              "tableId": "te2NvstrzU8",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f6G8dqgwSQk"
+            }
+          }
+        },
+        {
+          "id": "f4d4gdRSeWS",
+          "sdkName": "pestecTreatmentLocation",
+          "definition": {
+            "name": "Pestec Treatment Location",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "ff561ahdW2s"
+            }
+          }
+        },
+        {
+          "id": "feBX852XCdE",
+          "sdkName": "externalApplicatorName",
+          "definition": {
+            "name": "External Applicator Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjjHET9DuRU",
+          "sdkName": "applicatorOrganization",
+          "definition": {
+            "name": "Applicator Organization",
+            "type": "single_line_text",
             "template": {}
           }
         }
@@ -9514,6 +9808,704 @@
           "definition": {
             "name": "First Created At",
             "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "te2NvstrzU8",
+      "sdkName": "pesticideProducts",
+      "name": "Pesticide Products",
+      "primaryFieldId": "f2yRP1hbuWg",
+      "fields": [
+        {
+          "id": "f2yRP1hbuWg",
+          "sdkName": "productName",
+          "definition": {
+            "name": "Product Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7gz4cW1XcL",
+          "sdkName": "recordedRegistrationNumber",
+          "definition": {
+            "name": "Recorded Registration Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frMgbaTZ4Li",
+          "sdkName": "productCategory",
+          "definition": {
+            "name": "Product Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "icEy",
+                  "label": "Larvicide",
+                  "color": "blue"
+                },
+                {
+                  "value": "h6ib",
+                  "label": "Rodenticide",
+                  "color": "orange"
+                },
+                {
+                  "value": "82t1",
+                  "label": "Other",
+                  "color": "green"
+                },
+                {
+                  "value": "g4Mj",
+                  "label": "Unknown",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ffwbxVTEUST",
+          "sdkName": "recordedUnit",
+          "definition": {
+            "name": "Recorded Unit",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "xn2Y",
+                  "label": "oz",
+                  "color": "blue"
+                },
+                {
+                  "value": "auZe",
+                  "label": "fl oz",
+                  "color": "orange"
+                },
+                {
+                  "value": "tRDK",
+                  "label": "lb",
+                  "color": "green"
+                },
+                {
+                  "value": "1Xe3",
+                  "label": "g",
+                  "color": "gray"
+                },
+                {
+                  "value": "rCyJ",
+                  "label": "mL",
+                  "color": "purple"
+                },
+                {
+                  "value": "rKqe",
+                  "label": "Tablets",
+                  "color": "yellow"
+                },
+                {
+                  "value": "sirv",
+                  "label": "Briquets",
+                  "color": "red"
+                },
+                {
+                  "value": "aQvi",
+                  "label": "Blocks",
+                  "color": "blue"
+                },
+                {
+                  "value": "3RPC",
+                  "label": "Other",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fekGVRNqQGY",
+          "sdkName": "catalogStatus",
+          "definition": {
+            "name": "Catalog Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "j9g9",
+                  "label": "Needs verification",
+                  "color": "blue"
+                },
+                {
+                  "value": "6Mbt",
+                  "label": "Verified",
+                  "color": "orange"
+                },
+                {
+                  "value": "gsH1",
+                  "label": "Inactive",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f28NiffwL4Q",
+          "sdkName": "labelOrReference",
+          "definition": {
+            "name": "Label or Reference",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "f49tfX9Bea3",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8DjCjewQQX",
+          "sdkName": "verifiedAt",
+          "definition": {
+            "name": "Verified At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fi7RddAx4kq",
+          "sdkName": "verifiedBy",
+          "definition": {
+            "name": "Verified By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f6G8dqgwSQk",
+          "sdkName": "pesticideApplications",
+          "definition": {
+            "name": "Pesticide Applications",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tf4ePsWeYZr",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "fdZi9kjmxtV"
+            }
+          }
+        },
+        {
+          "id": "fbvcZzfLE3M",
+          "sdkName": "pestecTreatmentLocations",
+          "definition": {
+            "name": "Pestec Treatment Locations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "faQbxAx5gFU"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tvdmMQpNyQT",
+      "sdkName": "treatmentSites",
+      "name": "Treatment Sites",
+      "primaryFieldId": "f4YxQ7o6dc2",
+      "fields": [
+        {
+          "id": "f4YxQ7o6dc2",
+          "sdkName": "siteReference",
+          "definition": {
+            "name": "Site Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsag7c8T7S4",
+          "sdkName": "siteType",
+          "definition": {
+            "name": "Site Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vLP8",
+                  "label": "Catch basin",
+                  "color": "blue"
+                },
+                {
+                  "value": "vvLe",
+                  "label": "Sewer manhole",
+                  "color": "orange"
+                },
+                {
+                  "value": "9hUL",
+                  "label": "Burrow",
+                  "color": "green"
+                },
+                {
+                  "value": "vQJP",
+                  "label": "PG&E vault",
+                  "color": "gray"
+                },
+                {
+                  "value": "pqqk",
+                  "label": "Tire",
+                  "color": "purple"
+                },
+                {
+                  "value": "nFtj",
+                  "label": "Container",
+                  "color": "yellow"
+                },
+                {
+                  "value": "dmSu",
+                  "label": "Other standing water",
+                  "color": "red"
+                },
+                {
+                  "value": "bQag",
+                  "label": "Area",
+                  "color": "blue"
+                },
+                {
+                  "value": "bRc6",
+                  "label": "Other",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f4mNz7VbkDe",
+          "sdkName": "externalStructureId",
+          "definition": {
+            "name": "External Structure ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnMzrDEtms5",
+          "sdkName": "locationRecord",
+          "definition": {
+            "name": "Location Record",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tgtqnkzvzmB",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fcuvZSpJSkd"
+            }
+          }
+        },
+        {
+          "id": "fgLWkfg8Hrx",
+          "sdkName": "addressOrDescription",
+          "definition": {
+            "name": "Address or Description",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj79vccygir",
+          "sdkName": "latitude",
+          "definition": {
+            "name": "Latitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "fotE7yqpX9u",
+          "sdkName": "longitude",
+          "definition": {
+            "name": "Longitude",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 6
+            }
+          }
+        },
+        {
+          "id": "f7Lixk5gGti",
+          "sdkName": "gpsAccuracyM",
+          "definition": {
+            "name": "GPS Accuracy (m)",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "f1kwzUeEbo8",
+          "sdkName": "identityStatus",
+          "definition": {
+            "name": "Identity Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "odS7",
+                  "label": "Provisional",
+                  "color": "blue"
+                },
+                {
+                  "value": "ftnA",
+                  "label": "Verified",
+                  "color": "orange"
+                },
+                {
+                  "value": "rPob",
+                  "label": "Retired",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fukt2gQKkFN",
+          "sdkName": "verifiedAt",
+          "definition": {
+            "name": "Verified At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fuE2i5UZup5",
+          "sdkName": "verifiedBy",
+          "definition": {
+            "name": "Verified By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fhzzAi8XKRZ",
+          "sdkName": "siteNotes",
+          "definition": {
+            "name": "Site Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgFV9ePMzdg",
+          "sdkName": "photos",
+          "definition": {
+            "name": "Photos",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "foq6jcKsoNZ",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f2Ps8qGuHKK",
+          "sdkName": "pestecTreatmentLocations",
+          "definition": {
+            "name": "Pestec Treatment Locations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f6As9bD78Cd"
+            }
+          }
+        },
+        {
+          "id": "fkBGiz5eSgN",
+          "sdkName": "activityAreas",
+          "definition": {
+            "name": "Activity Areas",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tetqqdUw4zc",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f2SGpTQ5nAn"
+            }
+          }
+        },
+        {
+          "id": "fnUBtkFgh8M",
+          "sdkName": "sewerBaitingRequests",
+          "definition": {
+            "name": "Sewer Baiting Requests",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tcz4hTU7fxx",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f92XrYhG4BM"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t84xoXWqmYd",
+      "sdkName": "pesticideReportBatches",
+      "name": "Pesticide Report Batches",
+      "primaryFieldId": "fgWtCUFY3a5",
+      "fields": [
+        {
+          "id": "fgWtCUFY3a5",
+          "sdkName": "reportReference",
+          "definition": {
+            "name": "Report Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcfPrVZZis8",
+          "sdkName": "periodStart",
+          "definition": {
+            "name": "Period Start",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fkWjs2u4nCf",
+          "sdkName": "periodEnd",
+          "definition": {
+            "name": "Period End",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f8oZGN66TAz",
+          "sdkName": "reportStatus",
+          "definition": {
+            "name": "Report Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "mrQi",
+                  "label": "Draft",
+                  "color": "blue"
+                },
+                {
+                  "value": "jfFn",
+                  "label": "Ready for review",
+                  "color": "orange"
+                },
+                {
+                  "value": "7pkC",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "x8RS",
+                  "label": "Submitted",
+                  "color": "gray"
+                },
+                {
+                  "value": "vi6h",
+                  "label": "Accepted",
+                  "color": "purple"
+                },
+                {
+                  "value": "gyew",
+                  "label": "Correction required",
+                  "color": "yellow"
+                },
+                {
+                  "value": "x7Ez",
+                  "label": "Superseded",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjxE62kETjB",
+          "sdkName": "reportVersion",
+          "definition": {
+            "name": "Report Version",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f8mVLacnVe9",
+          "sdkName": "applications",
+          "definition": {
+            "name": "Applications",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tf4ePsWeYZr",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "foajEJrLYB5"
+            }
+          }
+        },
+        {
+          "id": "f2i2ykmZACV",
+          "sdkName": "preparedBy",
+          "definition": {
+            "name": "Prepared By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fiW9Bokjhk2",
+          "sdkName": "reviewedBy",
+          "definition": {
+            "name": "Reviewed By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fiQpEWb1Ugs",
+          "sdkName": "reviewedAt",
+          "definition": {
+            "name": "Reviewed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f4xdz6ZqtB4",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fwRtzi1uRu5",
+          "sdkName": "submissionReference",
+          "definition": {
+            "name": "Submission Reference",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3nN63kyMuM",
+          "sdkName": "reportFiles",
+          "definition": {
+            "name": "Report Files",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "frPM8mtwvP5",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkgjpPRY6PF",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
             "template": {
               "timezone": "",
               "dateFormat": "local",

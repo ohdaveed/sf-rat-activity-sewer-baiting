@@ -11,6 +11,7 @@ describe('hidesBottomNav', () => {
       '/baiting-requests',
       '/review',
       '/locations',
+      '/treatment-sites',
       '/pestec',
       '/mosquito-reports',
       '/email-samples',
@@ -36,12 +37,23 @@ describe('splitNav', () => {
     }
   });
 
-  it('offers Review only to supervisors', () => {
+  it('prioritizes the PUR Log on phones and keeps requests in More for both roles', () => {
+    for (const isSupervisor of [true, false]) {
+      const { shown, more } = splitNav('bar', isSupervisor);
+      assert.deepEqual(shown.map(item => item.section), ['complaints', 'map', 'log', 'mosquito']);
+      assert.ok(more.some(item => item.section === 'baiting'));
+      assert.ok(!more.some(item => item.section === 'mosquito'));
+    }
+  });
+
+  it('offers Review and Treatment sites only to supervisors', () => {
     for (const layout of ['bar', 'rail'] as const) {
       const { shown, more } = splitNav(layout, false);
       const sections = [...shown, ...more].map(item => item.section);
       assert.equal(sections.includes('review'), false, layout);
-      assert.equal(sections.length, NAV_ITEMS.length - 1, layout);
+      assert.equal(sections.includes('sites'), false, layout);
+      assert.equal(sections.length, NAV_ITEMS.length - 2, layout);
+      assert.ok(splitNav(layout, true).more.some(item => item.section === 'sites'));
     }
   });
 

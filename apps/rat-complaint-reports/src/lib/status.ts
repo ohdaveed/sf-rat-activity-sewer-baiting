@@ -186,6 +186,16 @@ const LEVEL_TONES: Record<string, BadgeTone> = { Low: 'plain', Moderate: 'plain'
 /** A level is text, never a pill. High is bold so a supervisor can scan a list for it. No level is gray. */
 export const levelTone = (level: string): BadgeTone => LEVEL_TONES[level] ?? 'quiet';
 
+// ── Treatment site identity ─────────────────────────────────────────────────────────────────────────
+
+export function treatmentSiteStatusBadge(status: string): BadgeSpec {
+  if (status === 'Verified') return badge('Verified', 'quiet');
+  if (status === 'Retired') return badge('Retired', 'quiet');
+  if (status === 'Provisional') return badge('Provisional', 'plain');
+  return badge('Identity not recorded', 'caution');
+}
+export const treatmentSiteFollowUpBadge = badge('Needs attention', 'caution');
+
 // ── Complaints ───────────────────────────────────────────────────────────────────────────────────────
 
 /** Open, logged activity and a sent request are all on their way, so they are plain text. The rest are over. */

@@ -1,4 +1,4 @@
-import { zite } from './db.server';
+import { archiveTablesOn, zite } from './db.server';
 import type { ReportedApplication } from './pur-log';
 
 // Read by the PUR Log's monthly summary.
@@ -29,6 +29,9 @@ export async function loadApplications(start: string, end: string): Promise<Repo
         FROM "PesticideApplications" p
         WHERE ${sfDay('p."appliedAt"')} >= $1::date AND ${sfDay('p."appliedAt"')} < $2::date
           AND NOT COALESCE(p."enteredByMistake", false)
+          -- Only applications tied to staff activity belong in the staff PUR summary.
+          AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" staff WHERE staff."pesticideApplicationsId" = p.id)
+          ${archiveTablesOn() ? '' : 'AND NOT EXISTS (SELECT 1 FROM "PestecTreatmentLocationsPesticideApplications" contractor WHERE contractor."pesticideApplicationsId" = p.id)'}
           AND ${notPractice('p')}
         UNION ALL
         -- Activity logged with the older form has its one product on the activity itself.

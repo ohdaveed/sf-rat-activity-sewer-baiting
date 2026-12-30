@@ -67,19 +67,25 @@
 //   "ComplaintsLocations" — columns: "complaintsId", "locationsId" (joins "Complaints" and "Locations")
 //   "ActivityAreasComplaints" — columns: "activityAreasId", "complaintsId" (joins "Activity Areas" and "Complaints")
 //   "ActivityAreasInspections" — columns: "activityAreasId", "inspectionsId" (joins "Activity Areas" and "Inspections")
+//   "ActivityAreasTreatmentSites" — columns: "activityAreasId", "treatmentSitesId" (joins "Activity Areas" and "Treatment Sites")
 //   "ComplaintNotesComplaints" — columns: "complaintNotesId", "complaintsId" (joins "Complaint Notes" and "Complaints")
 //   "ComplaintsSewerBaitingRequests" — columns: "complaintsId", "sewerBaitingRequestsId" (joins "Complaints" and "Sewer Baiting Requests")
 //   "ActivityAreasSewerBaitingRequests" — columns: "activityAreasId", "sewerBaitingRequestsId" (joins "Activity Areas" and "Sewer Baiting Requests")
 //   "LocationsSewerBaitingRequests" — columns: "locationsId", "sewerBaitingRequestsId" (joins "Locations" and "Sewer Baiting Requests")
 //   "RequestBatchesSewerBaitingRequests" — columns: "requestBatchesId", "sewerBaitingRequestsId" (joins "Request Batches" and "Sewer Baiting Requests")
+//   "SewerBaitingRequestsTreatmentSites" — columns: "sewerBaitingRequestsId", "treatmentSitesId" (joins "Sewer Baiting Requests" and "Treatment Sites")
 //   "PestecTreatmentVisitsSewerBaitingRequests" — columns: "pestecTreatmentVisitsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Visits" and "Sewer Baiting Requests")
 //   "PestecTreatmentLocationsPestecTreatmentVisits" — columns: "pestecTreatmentLocationsId", "pestecTreatmentVisitsId" (joins "Pestec Treatment Locations" and "Pestec Treatment Visits")
 //   "PestecTreatmentLocationsSewerBaitingRequests" — columns: "pestecTreatmentLocationsId", "sewerBaitingRequestsId" (joins "Pestec Treatment Locations" and "Sewer Baiting Requests")
+//   "PestecTreatmentLocationsPesticideProducts" — columns: "pestecTreatmentLocationsId", "pesticideProductsId" (joins "Pestec Treatment Locations" and "Pesticide Products")
+//   "PestecTreatmentLocationsTreatmentSites" — columns: "pestecTreatmentLocationsId", "treatmentSitesId" (joins "Pestec Treatment Locations" and "Treatment Sites")
 //   "LocationsLocations" — columns: "sourceLocationsId", "targetLocationsId" (joins "Locations" and "Locations")
 //   "InspectionsLocations" — columns: "inspectionsId", "locationsId" (joins "Inspections" and "Locations")
 //   "RequestSupportSewerBaitingRequests" — columns: "requestSupportId", "sewerBaitingRequestsId" (joins "Request Support" and "Sewer Baiting Requests")
 //   "ActivityAreasRequestSupport" — columns: "activityAreasId", "requestSupportId" (joins "Activity Areas" and "Request Support")
 //   "ActivityAreasPesticideApplications" — columns: "activityAreasId", "pesticideApplicationsId" (joins "Activity Areas" and "Pesticide Applications")
+//   "PesticideApplicationsPesticideProducts" — columns: "pesticideApplicationsId", "pesticideProductsId" (joins "Pesticide Applications" and "Pesticide Products")
+//   "PestecTreatmentLocationsPesticideApplications" — columns: "pestecTreatmentLocationsId", "pesticideApplicationsId" (joins "Pestec Treatment Locations" and "Pesticide Applications")
 //   "ActivityAreasTreatmentFailures" — columns: "activityAreasId", "treatmentFailuresId" (joins "Activity Areas" and "Treatment Failures Mosquitoes")
 //   "Locations1Locations1" — columns: "sourceLocations1Id", "targetLocations1Id" (joins "Archive Locations" and "Archive Locations")
 //   "Complaints1Locations1" — columns: "complaints1Id", "locations1Id" (joins "Archive Complaints" and "Archive Locations")
@@ -98,6 +104,8 @@
 //   "ActivityAreas1TreatmentFailuresMosquitoes1" — columns: "activityAreas1Id", "treatmentFailuresMosquitoes1Id" (joins "Archive Activity Areas" and "Archive Treatment Failures")
 //   "ArchiveRequestSupportSewerBaitingRequests1" — columns: "archiveRequestSupportId", "sewerBaitingRequests1Id" (joins "Archive Request Support" and "Archive Baiting Requests")
 //   "ActivityAreas1ArchiveRequestSupport" — columns: "activityAreas1Id", "archiveRequestSupportId" (joins "Archive Activity Areas" and "Archive Request Support")
+//   "LocationsTreatmentSites" — columns: "locationsId", "treatmentSitesId" (joins "Locations" and "Treatment Sites")
+//   "PesticideApplicationsPesticideReportBatches" — columns: "pesticideApplicationsId", "pesticideReportBatchesId" (joins "Pesticide Applications" and "Pesticide Report Batches")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -292,6 +300,12 @@ export type ActivityAreasRecordType = {
   activityEdits?: string;
   /** "Mosquito Alert Sent At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   mosquitoAlertSentAt?: string;
+  /** Links to treatmentSites ("Treatment Sites"). Single record only. "Treatment Site" */
+  treatmentSite?: string | string[];
+  pestecMonthlyDotReference?: string;
+  /** "GPS Accuracy (m)". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  gpsAccuracyM?: number;
+  treatmentActions?: ("Observation only" | "Emptied standing water" | "Pesticide application" | "Unable to treat" | "Other" | string)[];
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -341,6 +355,10 @@ export type ActivityAreasRecordInput = {
   mosquitoCorrections: string | null;
   activityEdits: string | null;
   mosquitoAlertSentAt: string | Date | null;
+  treatmentSite: string | string[] | null;
+  pestecMonthlyDotReference: string | null;
+  gpsAccuracyM: string | number | null;
+  treatmentActions: "Observation only" | "Emptied standing water" | "Pesticide application" | "Unable to treat" | "Other" | string | ("Observation only" | "Emptied standing water" | "Pesticide application" | "Unable to treat" | "Other" | string)[] | null;
 };
 
 /** A record in the "Complaint Notes" table, as it is read back. */
@@ -444,6 +462,8 @@ export type SewerBaitingRequestsRecordType = {
   exactSpot?: string;
   previousRequestId?: string;
   whatSDifferent?: string;
+  /** Links to treatmentSites ("Treatment Sites"). "Target Sites" */
+  targetSites?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Sewer Baiting Requests" table. */
@@ -495,6 +515,7 @@ export type SewerBaitingRequestsRecordInput = {
   exactSpot: string | null;
   previousRequestId: string | null;
   whatSDifferent: string | null;
+  targetSites: string | string[] | null;
 };
 
 /** A record in the "Supervisors" table, as it is read back. */
@@ -597,6 +618,10 @@ export type PestecTreatmentVisitsRecordType = {
   /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
   pestecTreatmentLocations?: string | string[];
   reviewNote?: string;
+  /** "Visit Started At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  visitStartedAt?: string;
+  /** "Visit Ended At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  visitEndedAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Visits" table. */
@@ -621,6 +646,8 @@ export type PestecTreatmentVisitsRecordInput = {
   summaryEmailedAt: string | Date | null;
   pestecTreatmentLocations: string | string[] | null;
   reviewNote: string | null;
+  visitStartedAt: string | Date | null;
+  visitEndedAt: string | Date | null;
 };
 
 /** A record in the "Pestec Treatment Locations" table, as it is read back. */
@@ -660,6 +687,17 @@ export type PestecTreatmentLocationsRecordType = {
   /** "Sort Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
   sortOrder?: number;
   rowKey?: string;
+  /** Links to pesticideProducts ("Pesticide Products"). Single record only. "Bait Product Record" */
+  baitProductRecord?: string | string[];
+  /** Links to treatmentSites ("Treatment Sites"). Single record only. "Treatment Site" */
+  treatmentSite?: string | string[];
+  recordedRegistrationNumber?: string;
+  /** "Treated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  treatedAt?: string;
+  /** "GPS Accuracy (m)". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  gpsAccuracyM?: number;
+  /** Links to pesticideApplications ("Pesticide Applications"). Single record only. "Pesticide Applications" */
+  pesticideApplications?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Locations" table. */
@@ -690,6 +728,12 @@ export type PestecTreatmentLocationsRecordInput = {
   notes: string | null;
   sortOrder: string | number | null;
   rowKey: string | null;
+  baitProductRecord: string | string[] | null;
+  treatmentSite: string | string[] | null;
+  recordedRegistrationNumber: string | null;
+  treatedAt: string | Date | null;
+  gpsAccuracyM: string | number | null;
+  pesticideApplications: string | string[] | null;
 };
 
 /** A record in the "Locations" table, as it is read back. */
@@ -720,6 +764,8 @@ export type LocationsRecordType = {
   /** Links to locations ("Locations"). "Nearby Locations" */
   nearbyLocations?: string | string[];
   legacyId?: string;
+  /** Links to treatmentSites ("Treatment Sites"). Single record only. "Treatment Sites" */
+  treatmentSites?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Locations" table. */
@@ -742,6 +788,7 @@ export type LocationsRecordInput = {
   sewerBaitingRequests: string | string[] | null;
   nearbyLocations: string | string[] | null;
   legacyId: string | null;
+  treatmentSites: string | string[] | null;
 };
 
 /** A record in the "Request Batches" table, as it is read back. */
@@ -782,6 +829,10 @@ export type InspectionsRecordType = {
   submissionKey?: string;
   /** Links to activityAreas ("Activity Areas"). Single record only. "Activity Areas" */
   activityAreas?: string | string[];
+  /** "Survey Started At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  surveyStartedAt?: string;
+  /** "Survey Ended At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  surveyEndedAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Inspections" table. */
@@ -794,6 +845,8 @@ export type InspectionsRecordInput = {
   externalInspectionNumber: string | null;
   submissionKey: string | null;
   activityAreas: string | string[] | null;
+  surveyStartedAt: string | Date | null;
+  surveyEndedAt: string | Date | null;
 };
 
 /** A record in the "Request Support" table, as it is read back. */
@@ -841,6 +894,14 @@ export type PesticideApplicationsRecordType = {
   enteredByMistake?: boolean;
   corrections?: string;
   purHistory?: string;
+  /** Links to pesticideReportBatches ("Pesticide Report Batches"). "Pesticide Report Batches" */
+  pesticideReportBatches?: string | string[];
+  /** Links to pesticideProducts ("Pesticide Products"). Single record only. "Product Record" */
+  productRecord?: string | string[];
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). Single record only. "Pestec Treatment Location" */
+  pestecTreatmentLocation?: string | string[];
+  externalApplicatorName?: string;
+  applicatorOrganization?: string;
 };
 
 /** What you may write when creating or updating a record in the "Pesticide Applications" table. */
@@ -861,6 +922,11 @@ export type PesticideApplicationsRecordInput = {
   enteredByMistake: string | boolean | null;
   corrections: string | null;
   purHistory: string | null;
+  pesticideReportBatches: string | string[] | null;
+  productRecord: string | string[] | null;
+  pestecTreatmentLocation: string | string[] | null;
+  externalApplicatorName: string | null;
+  applicatorOrganization: string | null;
 };
 
 /** A record in the "Treatment Failures Mosquitoes" table, as it is read back. */
@@ -1916,6 +1982,137 @@ export type ArchiveRequestSupportRecordInput = {
   firstCreatedAt: string | Date | null;
 };
 
+/** A record in the "Pesticide Products" table, as it is read back. */
+export type PesticideProductsRecordType = {
+  id: string;
+  /** Primary field. "Product Name" */
+  productName?: string;
+  recordedRegistrationNumber?: string;
+  productCategory?: "Larvicide" | "Rodenticide" | "Other" | "Unknown" | string;
+  recordedUnit?: "oz" | "fl oz" | "lb" | "g" | "mL" | "Tablets" | "Briquets" | "Blocks" | "Other" | string;
+  catalogStatus?: "Needs verification" | "Verified" | "Inactive" | string;
+  labelOrReference?: ZiteAttachment[];
+  notes?: string;
+  /** "Verified At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  verifiedAt?: string;
+  verifiedBy?: string | string[];
+  /** Links to pesticideApplications ("Pesticide Applications"). "Pesticide Applications" */
+  pesticideApplications?: string | string[];
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
+  pestecTreatmentLocations?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Pesticide Products" table. */
+export type PesticideProductsRecordInput = {
+  productName: string | null;
+  recordedRegistrationNumber: string | null;
+  productCategory: "Larvicide" | "Rodenticide" | "Other" | "Unknown" | string | null;
+  recordedUnit: "oz" | "fl oz" | "lb" | "g" | "mL" | "Tablets" | "Briquets" | "Blocks" | "Other" | string | null;
+  catalogStatus: "Needs verification" | "Verified" | "Inactive" | string | null;
+  labelOrReference: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  notes: string | null;
+  verifiedAt: string | Date | null;
+  verifiedBy: string | string[] | null;
+  pesticideApplications: string | string[] | null;
+  pestecTreatmentLocations: string | string[] | null;
+};
+
+/** A record in the "Treatment Sites" table, as it is read back. */
+export type TreatmentSitesRecordType = {
+  id: string;
+  /** Primary field. "Site Reference" */
+  siteReference?: string;
+  siteType?: "Catch basin" | "Sewer manhole" | "Burrow" | "PG&E vault" | "Tire" | "Container" | "Other standing water" | "Area" | "Other" | string;
+  externalStructureId?: string;
+  /** Links to locations ("Locations"). Single record only. "Location Record" */
+  locationRecord?: string | string[];
+  addressOrDescription?: string;
+  /** "Latitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  latitude?: number;
+  /** "Longitude". 6 decimal places, format: local (e.g. 1,000,000.50) */
+  longitude?: number;
+  /** "GPS Accuracy (m)". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  gpsAccuracyM?: number;
+  identityStatus?: "Provisional" | "Verified" | "Retired" | string;
+  /** "Verified At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  verifiedAt?: string;
+  verifiedBy?: string | string[];
+  siteNotes?: string;
+  photos?: ZiteAttachment[];
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Locations" */
+  pestecTreatmentLocations?: string | string[];
+  /** Links to activityAreas ("Activity Areas"). "Activity Areas" */
+  activityAreas?: string | string[];
+  /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). "Sewer Baiting Requests" */
+  sewerBaitingRequests?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Treatment Sites" table. */
+export type TreatmentSitesRecordInput = {
+  siteReference: string | null;
+  siteType: "Catch basin" | "Sewer manhole" | "Burrow" | "PG&E vault" | "Tire" | "Container" | "Other standing water" | "Area" | "Other" | string | null;
+  externalStructureId: string | null;
+  locationRecord: string | string[] | null;
+  addressOrDescription: string | null;
+  latitude: string | number | null;
+  longitude: string | number | null;
+  gpsAccuracyM: string | number | null;
+  identityStatus: "Provisional" | "Verified" | "Retired" | string | null;
+  verifiedAt: string | Date | null;
+  verifiedBy: string | string[] | null;
+  siteNotes: string | null;
+  photos: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  pestecTreatmentLocations: string | string[] | null;
+  activityAreas: string | string[] | null;
+  sewerBaitingRequests: string | string[] | null;
+};
+
+/** A record in the "Pesticide Report Batches" table, as it is read back. */
+export type PesticideReportBatchesRecordType = {
+  id: string;
+  /** Primary field. "Report Reference" */
+  reportReference?: string;
+  /** "Period Start". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  periodStart?: string;
+  /** "Period End". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  periodEnd?: string;
+  reportStatus?: "Draft" | "Ready for review" | "Approved" | "Submitted" | "Accepted" | "Correction required" | "Superseded" | string;
+  /** "Report Version". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  reportVersion?: number;
+  /** Links to pesticideApplications ("Pesticide Applications"). "Applications" */
+  applications?: string | string[];
+  preparedBy?: string | string[];
+  reviewedBy?: string | string[];
+  /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  reviewedAt?: string;
+  /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  submittedAt?: string;
+  submissionReference?: string;
+  reportFiles?: ZiteAttachment[];
+  notes?: string;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Pesticide Report Batches" table. */
+export type PesticideReportBatchesRecordInput = {
+  reportReference: string | null;
+  periodStart: string | Date | null;
+  periodEnd: string | Date | null;
+  reportStatus: "Draft" | "Ready for review" | "Approved" | "Submitted" | "Accepted" | "Correction required" | "Superseded" | string | null;
+  reportVersion: string | number | null;
+  applications: string | string[] | null;
+  preparedBy: string | string[] | null;
+  reviewedBy: string | string[] | null;
+  reviewedAt: string | Date | null;
+  submittedAt: string | Date | null;
+  submissionReference: string | null;
+  reportFiles: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  notes: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1959,6 +2156,9 @@ export const zite = {
   treatmentFailuresMosquitoes1: createTableClient<TreatmentFailuresMosquitoes1RecordType, TreatmentFailuresMosquitoes1RecordInput>('TreatmentFailuresMosquitoes1'), // "Archive Treatment Failures"
   archiveRequestBatches: createTableClient<ArchiveRequestBatchesRecordType, ArchiveRequestBatchesRecordInput>('ArchiveRequestBatches'), // "Archive Request Batches"
   archiveRequestSupport: createTableClient<ArchiveRequestSupportRecordType, ArchiveRequestSupportRecordInput>('ArchiveRequestSupport'), // "Archive Request Support"
+  pesticideProducts: createTableClient<PesticideProductsRecordType, PesticideProductsRecordInput>('PesticideProducts'), // "Pesticide Products"
+  treatmentSites: createTableClient<TreatmentSitesRecordType, TreatmentSitesRecordInput>('TreatmentSites'), // "Treatment Sites"
+  pesticideReportBatches: createTableClient<PesticideReportBatchesRecordType, PesticideReportBatchesRecordInput>('PesticideReportBatches'), // "Pesticide Report Batches"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

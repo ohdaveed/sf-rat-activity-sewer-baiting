@@ -1,4 +1,6 @@
-import { zite } from './db.server';
+import { archiveTablesOn, zite } from './db.server';
+import { loadProductCatalog } from './pesticide-catalog.server';
+import { staffProductLink } from './pesticide-catalog';
 import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
 import type { PesticideUnit } from './pest-details';
@@ -51,8 +53,11 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
   if (!own) throw new ZiteError('FORBIDDEN', 'Someone else logged this. They need to sign in to finish saving its pesticide.');
   // The activity saved with its complaint's ZIP when the phone sent none.
   const zipCode = input.zipCode?.trim() || (await zite.activityAreas.findOne({ id: activityId, fields: ['zipCode'] }))?.zipCode?.trim() || null;
+  const catalog = await loadProductCatalog();
   await zite.pesticideApplications.bulkCreate({
-    records: missing.map(item => ({
+    records: missing.map(item => {
+      const productId = staffProductLink(catalog, item.product, item.registration, item.unit);
+      return {
       applicationKey: item.key,
       activity: [activityId],
       product: item.product,
@@ -66,7 +71,9 @@ export async function savePesticides(activityId: string, used: readonly AppliedP
       zipCode,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
-    })),
+      ...(productId ? { productRecord: [productId] } : {}),
+      };
+    }),
     matchOn: ['applicationKey'],
   });
   return missing.length;
@@ -111,9 +118,15 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
   const next = timeOnly ? { ...saved, appliedAt: isoTime(input.appliedAt) } : applied ? { ...saved, ...applied, mistake: false } : { ...saved, mistake: applied === null || saved.mistake };
   const corrections = correctPesticide(saved, next, history, { name: user.name?.trim() || user.email, at: new Date().toISOString(), code: input.code, note: input.note });
   if (!corrections) throw new ZiteError('BAD_REQUEST', 'Nothing was changed.');
+  // An amount/time correction keeps the product link; an identity correction must resolve it again.
+  const identityChanged = Boolean(applied && (applied.product !== saved.product || applied.registration !== saved.registration || applied.unit !== saved.unit));
+  const relink = identityChanged && !archiveTablesOn() && applied
+    ? { productRecord: [staffProductLink(await loadProductCatalog(), applied.product, applied.registration, applied.unit)].flatMap(id => id ? [id] : []) }
+    : {};
   await zite.pesticideApplications.update({
     id: record.id,
     record: {
+      ...relink,
       ...(applied && { product: applied.product, registrationNumber: applied.registration, amount: applied.amount, unit: applied.unit }),
       ...(timeOnly && { appliedAt: next.appliedAt }),
       enteredByMistake: next.mistake,
@@ -129,6 +142,7 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
       record: {
         product: record.product ?? null, registrationNumber: record.registrationNumber ?? null, amount: record.amount ?? null, unit: record.unit ?? null,
         appliedAt: record.appliedAt ?? null, enteredByMistake: saved.mistake, corrections: record.corrections ?? null,
+        ...('productRecord' in relink ? { productRecord: record.productRecord ?? [] } : {}),
       },
     });
     throw new ZiteError('CONFLICT', 'Someone just marked this as added to PUR, so your change wasn’t saved. Undo the PUR mark first.');
