@@ -18,7 +18,6 @@ import { demoWord, filterCounts, filterLocations, locationIds, rowSummary, searc
 import { useSearchText } from '../lib/use-search-text';
 import { getMyAccess } from '../lib/reports.functions';
 import { AddressLink } from './AddressLink';
-import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 
 const PAGE = 100;
 
@@ -40,15 +39,12 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);
   const [search, setSearch] = useSearchText(query, onQueryChange);
   const [shown, setShown] = useState(PAGE);
-  const [hideDemo, setHideDemo] = useHideDemo();
 
   const all = locations.data ?? [];
-  const demoCount = useMemo(() => all.filter(location => demoWord(location)).length, [all]);
-  const hiding = hideDemo && demoCount > 0;
   // The buttons count what the search found, so a count never promises rows the search has already ruled out.
-  const searched = useMemo(() => searchLocations(all, { search, hideDemo: hiding }), [all, search, hiding]);
+  const searched = useMemo(() => searchLocations(all, { search }), [all, search]);
   const counts = useMemo(() => filterCounts(searched), [searched]);
-  const found = useMemo(() => filterLocations(all, { ...filters, search, hideDemo: hiding }), [all, filters, search, hiding]);
+  const found = useMemo(() => filterLocations(all, { ...filters, search }), [all, filters, search]);
   const filtering = Boolean(search.trim() || filters.kind || filters.toReview || filters.openComplaints);
   const change = (next: Partial<ListFilters>) => { onFiltersChange({ ...filters, ...next }); setShown(PAGE); };
   const kinds: Array<{ id: KindFilter | undefined; label: string; count: number }> = [
@@ -105,7 +101,6 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           </div>
         </div>
       )}
-      <HideDemoSwitch className="mt-1" hide={hideDemo} count={demoCount} onChange={next => { setHideDemo(next); setShown(PAGE); }} />
 
       <div className="mt-md">
         {locations.isPending ? <Loading label="Loading locations"><Skeleton className="h-48" /></Loading>
@@ -115,7 +110,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
             <>
               <p role="status" className="mb-sm font-body text-body-sm tabular-nums text-muted-foreground">{showingText(Math.min(shown, found.length), found.length)}</p>
               {found.length === 0 ? (
-                <EmptyState action={filtering && <Button variant="outline" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}>{filtering ? 'No location matches. Try fewer words or filters.' : hiding ? 'Every location here is a demo or test record.' : 'No locations yet.'}</EmptyState>
+                <EmptyState action={filtering && <Button variant="outline" onClick={() => { setSearch(''); change({ kind: undefined, toReview: false, openComplaints: false }); }}>Clear search and filters</Button>}>{filtering ? 'No location matches. Try fewer words or filters.' : 'No locations yet.'}</EmptyState>
               ) : (
                 <>
                   <ul className="row-grid">

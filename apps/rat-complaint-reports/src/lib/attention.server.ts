@@ -5,7 +5,6 @@ import { loadReviewSpots } from './activity-spots.server';
 import { countRequests, countToReview, type RequestCounts, type CountedRequest, type WaitingCounts } from './attention';
 import { loadStillMissed } from './missed-places.server';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
-import { isDemoText } from './review-board';
 import { stillToSend } from './treatment-failures';
 import { loadTreatmentFailures } from './treatment-failures.server';
 import { summaryRecipients } from './waiting-email';
@@ -45,22 +44,10 @@ export async function loadReviewCount(): Promise<{ toReview: number; failures: n
   return { toReview: countToReview(spots), failures: failures.filter(stillToSend).length };
 }
 
-/** The number beside Review. `demo` is how much of it Review leaves out while demo and test records are hidden, by the same rules. */
-export async function loadReviewNavCount(): Promise<{ count: number; demo: number }> {
-  const [spots, failures] = await Promise.all([loadReviewSpots(), loadTreatmentFailures()]);
-  const toSend = failures.filter(stillToSend);
-  const waiting = spots.filter(waitsForReview);
-  const ids = [...new Set(waiting.map(spot => spot.locationRecordId).filter(Boolean))];
-  const addresses = new Map<string, string>();
-  if (ids.length) {
-    const { records } = await zite.locations.findAll({ filters: { id: { in: ids } }, fields: ['address'], limit: 2000 });
-    for (const record of records) addresses.set(record.id, record.address ?? '');
-  }
-  const isDemo = (spot: (typeof waiting)[number]) => isDemoText(spot.locationRecordId ? addresses.get(spot.locationRecordId) : spot.location);
-  return {
-    count: countToReview(waiting) + toSend.length,
-    demo: countToReview(waiting.filter(isDemo)) + toSend.filter(item => isDemoText(item.location)).length,
-  };
+/** The number beside Review. */
+export async function loadReviewNavCount(): Promise<{ count: number }> {
+  const { toReview, failures } = await loadReviewCount();
+  return { count: toReview + failures };
 }
 
 export async function loadWaitingCounts(now = new Date()): Promise<WaitingCounts> {

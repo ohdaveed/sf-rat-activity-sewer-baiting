@@ -10,7 +10,6 @@ import { Button } from '@project/components/ui/button';
 import { formatDay } from '../lib/dates';
 import { downloadCsv } from '../lib/download-csv';
 import { REPEAT_COLUMNS, type RepeatBasin } from '../lib/repeat-basins';
-import { isDemoText } from '../lib/review-board';
 import { listRepeatBasins } from '../lib/treatment-failures.functions';
 import { AddressLink } from './AddressLink';
 import { RichTooltip } from './RichTooltip';
@@ -18,9 +17,7 @@ import { RichTooltip } from './RichTooltip';
 /** Catch basins that keep having larvae or pupae. */
 export const repeatBasinsQuery = queryOptions({ queryKey: ['review', 'repeat-basins'], queryFn: () => listRepeatBasins(), staleTime: 30_000 });
 
-export const visibleBasins = (basins: readonly RepeatBasin[], hideDemo: boolean) => basins.filter(basin => !hideDemo || !isDemoText(basin.sightings[0].location));
-
-export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
+export function RepeatBasins() {
   const basins = useQuery(repeatBasinsQuery);
   if (basins.isError) {
     return (
@@ -28,7 +25,7 @@ export function RepeatBasins({ hideDemo = false }: { hideDemo?: boolean }) {
     );
   }
   if (basins.isPending) return <Loading label="Loading repeat catch basins"><Skeleton className="h-5 w-80 max-w-full" /><Skeleton className="h-40" /></Loading>;
-  const data = visibleBasins(basins.data, hideDemo);
+  const data = basins.data;
   return (
     <div>
       <h2 className="sr-only font-headline text-headline-sm">Repeat catch basins</h2>

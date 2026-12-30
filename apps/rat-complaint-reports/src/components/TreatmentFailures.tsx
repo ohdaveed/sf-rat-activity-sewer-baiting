@@ -17,7 +17,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { AddressLink } from './AddressLink';
 import { BackdatedPill } from './BackdatedPill';
 import { formatDay } from '../lib/dates';
-import { bulkFailed, bulkSummary, isDemoText, MAX_BULK_NOTICES, repeatMarks, type BulkOutcome, type BulkSummary, type RepeatMark } from '../lib/review-board';
+import { bulkFailed, bulkSummary, MAX_BULK_NOTICES, repeatMarks, type BulkOutcome, type BulkSummary, type RepeatMark } from '../lib/review-board';
 import { sortFailures, stillToSend, type TreatmentFailure } from '../lib/treatment-failures';
 import { listTreatmentFailures, sendTreatmentFailureNotice, settleTreatmentFailure } from '../lib/treatment-failures.functions';
 import { Field, fieldTextareaClass } from './field-controls';
@@ -52,7 +52,7 @@ const whereText = (item: TreatmentFailure) => [item.exactSpot || 'No corner give
 const foundText = (item: TreatmentFailure) => item.lifeStages.join(', ') || 'Larvae';
 const pesticideText = (item: TreatmentFailure) => (item.pesticide ? `We applied ${item.pesticide}` : 'No pesticide applied');
 
-export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) {
+export function TreatmentFailures() {
   const queryClient = useQueryClient();
   const failures = useQuery(treatmentFailuresQuery);
   // Loaded for the Repeat catch basins tab anyway. The list still works if it fails.
@@ -76,7 +76,7 @@ export function TreatmentFailures({ hideDemo = false }: { hideDemo?: boolean }) 
   }
   if (failures.isPending) return <Loading label="Loading treatment failures"><Skeleton className="h-11 w-72 max-w-full" /><Skeleton className="h-40" /></Loading>;
 
-  const lists = sortFailures(failures.data.filter(item => !hideDemo || !isDemoText(item.location)));
+  const lists = sortFailures(failures.data);
   const filter: Filter = picked ?? (lists.waiting.length || !lists.sent.length ? 'waiting' : 'sent');
   const rows = lists[filter];
   const marks = repeatMarks(basins.data ?? []);

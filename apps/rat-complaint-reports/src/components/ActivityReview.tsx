@@ -29,18 +29,17 @@ import { formatDay } from '../lib/dates';
 import { batchProblem, groupByDate, MAX_BATCH_LOCATIONS, MAX_REQUEST_PHOTOS, type TreatmentPoint } from '../lib/locations';
 import { setTreatmentPoint } from '../lib/locations.functions';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
-import { isDemoText, matchesSeverity, openingTab, REVIEW_SEVERITIES, severityCounts, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
+import { matchesSeverity, openingTab, REVIEW_SEVERITIES, severityCounts, type ReviewSeverity, type ReviewTab } from '../lib/review-board';
 import { SIGN_LEVELS, type SignLevel } from '../lib/sign-levels';
 import { mainPoint, RECENT_BAIT_FEET, recentlyBaited } from '../lib/source-request';
 import { stillToSend } from '../lib/treatment-failures';
 import { ActivityTable, TreatmentPointSelect } from './ActivityTable';
 import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
-import { HideDemoSwitch, useHideDemo } from './HideDemoSwitch';
 import { RequestLink } from './RequestSupport';
 import { StaffNotes } from './StaffNotes';
 import { LoggedActivityEdits } from './LoggedActivityDialog';
 import { NeedsLocation } from './NeedsLocation';
-import { RepeatBasins, repeatBasinsQuery, visibleBasins } from './RepeatBasins';
+import { RepeatBasins, repeatBasinsQuery } from './RepeatBasins';
 import { TreatmentFailures, treatmentFailuresQuery } from './TreatmentFailures';
 import { SupportingActivityPicker } from './SupportingActivityPicker';
 import { levelTone } from '../lib/status';
@@ -113,7 +112,6 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
   const [severity, setSeverity] = useState<ReviewSeverity>('all');
   const [batch, setBatch] = useState<ReviewLocation[] | null>(null);
   const [openedArea, setOpenedArea] = useState('');
-  const [hideDemo, setHideDemo] = useHideDemo();
 
   // Coming from a pin on the map: go straight to the request for that location.
   useEffect(() => {
@@ -146,22 +144,10 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
 
   if (batch) return <BatchDraft items={batch} onItems={update => setBatch(current => current && update(current))} onBack={() => { setBatch(null); setSelected([]); }} />;
 
-  // Demo records are named DEMO or TEST. The switch only shows while there are some, so it goes away when they are cleared.
-  const isDemo = {
-    location: (item: ReviewLocation) => isDemoText(item.location.address),
-    spot: (spot: ReviewSpot) => isDemoText(spot.location),
-    request: (request: { requestNumber: string; address: string }) => isDemoText(request.requestNumber, request.address),
-    failure: (item: { location: string }) => isDemoText(item.location),
-  };
-  const demoCount = review.data.locations.filter(isDemo.location).length + review.data.needsLocation.filter(isDemo.spot).length
-    + review.data.saved.filter(isDemo.request).length + (failures.data ?? []).filter(isDemo.failure).length;
-  const hiding = hideDemo && demoCount > 0;
-  const locations = review.data.locations.filter(item => !hiding || !isDemo.location(item));
-  const needsLocation = review.data.needsLocation.filter(spot => !hiding || !isDemo.spot(spot));
-  const saved = review.data.saved.filter(request => !hiding || !isDemo.request(request));
+  const { locations, needsLocation, saved } = review.data;
   // The same count as the number beside Review: failures Pestec hasn't been told about yet.
-  const failuresToSend = failures.data?.filter(item => stillToSend(item) && (!hiding || !isDemo.failure(item))).length;
-  const repeats = basins.data && visibleBasins(basins.data, hiding).length;
+  const failuresToSend = failures.data?.filter(stillToSend).length;
+  const repeats = basins.data?.length;
 
   // A location already on a request that hasn't been sent can't be sent again, so it is kept out of the way.
   const sendable = locations.filter(item => !item.unsentRequest);
@@ -191,8 +177,6 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         <h1 className="min-w-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Review activity</h1>
         <Button asChild variant="outline" className="min-h-tap max-sm:px-md font-label text-label-md"><Link to="/map"><MapIcon className="mr-2 h-4 w-4" aria-hidden="true" />Map</Link></Button>
       </header>
-
-      <HideDemoSwitch hide={hideDemo} count={demoCount} className="mb-3" onChange={next => { setHideDemo(next); setSelected([]); }} />
 
       <Tabs value={current} onValueChange={value => onTab(value as ReviewTab)}>
         <TabsList aria-label="What to review" className="mb-4 grid w-full grid-cols-2 items-stretch bg-transparent sm:grid-cols-4">
@@ -263,11 +247,11 @@ export function ActivityReview({ areaId, tab, onTab }: { areaId?: string; tab?: 
         </TabsContent>
 
         <TabsContent value="failures" forceMount className={panelClass}>
-          <TreatmentFailures hideDemo={hiding} />
+          <TreatmentFailures />
         </TabsContent>
 
         <TabsContent value="repeats" forceMount className={panelClass}>
-          <RepeatBasins hideDemo={hiding} />
+          <RepeatBasins />
         </TabsContent>
       </Tabs>
 

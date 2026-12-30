@@ -9,24 +9,24 @@ let pesticide: Row[] = [];
 class ZiteError extends Error { constructor(public code: string, message: string) { super(message); } }
 mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/db', () => ({ zite: { sql: async (call: { query: string; params: unknown[] }) => {
-  if (call.query.includes('FROM "ActivityAreas" a')) { asked.push(call); return { rows: call.query.includes('COUNT(*)') ? [{ total: '120', demoTotal: '7', toDoTotal: '53', enteredTotal: '20', blockedTotal: '1', untreatedTotal: '42' }] : [] as Row[] }; }
+  if (call.query.includes('FROM "ActivityAreas" a')) { asked.push(call); return { rows: call.query.includes('COUNT(*)') ? [{ total: '120', toDoTotal: '53', enteredTotal: '20', blockedTotal: '1', untreatedTotal: '42' }] : [] as Row[] }; }
   if (call.query.includes('FROM "PesticideApplications" p')) return { rows: pesticide };
   return { rows: supervisor ? [{}] : [] };
 } } }));
 const { loadMosquitoReports } = await import('./mosquito-reports.server');
-const load = () => loadMosquitoReports({ page: 0, query: '9-112569', purToDo: false, hideDemo: false }, { id: 'u1', email: 'tech@example.com' });
+const load = () => loadMosquitoReports({ page: 0, query: '9-112569', purToDo: false }, { id: 'u1', email: 'tech@example.com' });
 
 const ANY_PESTICIDE = 'AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)';
 const BY_COMPLAINT_ID = (who: string) => `ac."activityAreasId" = a.id AND (${who} OR NOT COALESCE(c."archived", false))`;
 
 beforeEach(() => { supervisor = false; asked = []; pesticide = []; });
 
-describe('the number to do beside PUR Log', () => {
+describe('the count of reports entered in PUR', () => {
   const user = { id: 'u1', email: 'tech@example.com' };
-  const base = { page: 0, query: '', purToDo: false, hideDemo: false };
+  const base = { page: 0, query: '', purToDo: false };
   const countCall = () => asked.find(({ query }) => query.includes('COUNT(*)'))!;
   /** What the counting question counts as to do. */
-  const toDoFilter = () => countCall().query.match(/"demoTotal", COUNT\(\*\) FILTER \(WHERE (.*?)\) AS "toDoTotal"/s)?.[1].trim();
+  const toDoFilter = () => countCall().query.match(/"untreatedTotal", COUNT\(\*\) FILTER \(WHERE (.*?)\) AS "toDoTotal"/s)?.[1].trim();
   const IN_TO_DO = 'a.id = ANY(ARRAY(SELECT jsonb_array_elements_text($3::jsonb)::uuid))';
   beforeEach(() => {
     const line = { product: 'FourStar Briquet', registration: '83362-3', amount: 1, unit: 'Briquets', mistake: false };
@@ -49,10 +49,6 @@ describe('the number to do beside PUR Log', () => {
     expect(toDoFilter()).toBe(IN_TO_DO.replace('$3', '$4'));
     expect(countCall().params[3]).toBe('["due"]');
   });
-  it('leaves out demo and test records when they are hidden', async () => {
-    await loadMosquitoReports({ ...base, hideDemo: true }, user);
-    expect(toDoFilter()).toContain(`${IN_TO_DO} AND NOT (COALESCE(a.location, '') ~*`);
-  });
   it('sends each question only the values it uses, because the database refuses one it cannot place', async () => {
     for (const purToDo of [false, true]) for (const report of [undefined, '00000000-0000-4000-8000-000000000001']) for (const more of [{}, { technician: 'u7' }, { missingEpa: true }, { untreated: true }, { applied: '7d' as const }, { technician: 'u7', applied: 'last_month' as const }]) {
       asked = [];
@@ -68,7 +64,7 @@ describe('the number to do beside PUR Log', () => {
 
 describe('the PUR Log filters', () => {
   it('narrows both the list and its total by who logged the report and when pesticide was applied', async () => {
-    await loadMosquitoReports({ page: 0, query: '', purToDo: false, hideDemo: false, technician: 'u7', applied: '7d' }, { id: 'u1', email: 'tech@example.com' });
+    await loadMosquitoReports({ page: 0, query: '', purToDo: false, technician: 'u7', applied: '7d' }, { id: 'u1', email: 'tech@example.com' });
     for (const { query, params } of asked) {
       expect(query).toContain('a."addedBy"->>0 = $3');
       expect(query).toContain('>= $4::date');
@@ -84,7 +80,7 @@ describe('the PUR Log filters', () => {
 
 describe('reports with nothing applied', () => {
   const user = { id: 'u1', email: 'tech@example.com' };
-  const base = { page: 0, query: '', purToDo: false, hideDemo: false };
+  const base = { page: 0, query: '', purToDo: false };
   /** What the page question adds after who can see it. */
   const pageCall = () => asked.find(({ query }) => query.includes('LIMIT 50'))!.query;
   const ON_LIST = `AND ((COALESCE(a."pesticideProduct", '') <> '' OR EXISTS`;

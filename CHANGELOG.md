@@ -10,9 +10,10 @@
   - Dashes in tables are words, such as "No request" and "Nothing missing". Cross streets always read "Near 14th Street".
   - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number. Sewer problems and Mosquitoes show where Pestec says the structure is, and name the request's address under it when that is a different one.
 - **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
-  - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same and follow the Hide demo switch.
+  - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same.
   - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.
-  - PUR Log: the text at the top is one sentence, and "remaining" no longer repeats the "to do" number.
+  - PUR Log: the text at the top is one sentence. The yellow "to do" number beside the title is gone, and so is "remaining". The line above the bar says how many are entered.
+  - The "Hide demo and test records" switch is gone from Review, Locations and the PUR Log. Every record always shows, and the numbers in the menu count them all. No record was deleted, and locations named DEMO or TEST keep their Demo or Test tag.
   - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
 
 ## 2026-12-29

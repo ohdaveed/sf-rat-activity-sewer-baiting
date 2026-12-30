@@ -39,10 +39,6 @@ export function countToReview(spots: ReadonlyArray<Parameters<typeof waitsForRev
   return locations.size + waiting.filter(spot => !spot.locationRecordId).length;
 }
 
-/** A menu count, less the demo and test records while the pages hide them. */
-export const shownCount = (waiting: { count: number; demo: number } | undefined, hideDemo: boolean) =>
-  (waiting ? waiting.count - (hideDemo ? waiting.demo : 0) : 0);
-
 /** The number beside Review. Nothing waiting shows nothing. */
 export const countLabel = (count: number) => (count <= 0 ? '' : count > 99 ? '99+' : String(count));
 

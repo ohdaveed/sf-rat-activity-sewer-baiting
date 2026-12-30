@@ -22,7 +22,6 @@ import { PurMonthlySummary } from '../../components/PurMonthlySummary';
 import { PurTable } from '../../components/PurTable';
 import { APPLIED_LABELS, APPLIED_RANGES, canCopyForPur, purSummaryText, type AppliedRange } from '../../lib/pur-log';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
-import { HideDemoSwitch, readHideDemo, useHideDemo } from '../../components/HideDemoSwitch';
 import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
 import { PesticideList, appliedTime } from '../../components/PesticideCorrection';
@@ -43,11 +42,11 @@ const searchSchema = z.object({ report: z.string().uuid().optional().catch(undef
   /** The monthly summary, and the cards in place of the table. */
   view: z.literal('monthly').optional().catch(undefined), layout: z.literal('cards').optional().catch(undefined) });
 
-type ReportsInput = { page: number; query: string; report?: string; purToDo: boolean; hideDemo: boolean; technician?: string; applied?: AppliedRange; missingEpa: boolean; untreated: boolean };
+type ReportsInput = { page: number; query: string; report?: string; purToDo: boolean; technician?: string; applied?: AppliedRange; missingEpa: boolean; untreated: boolean };
 /** The loader and the page share this, so the loader's answer is the one the page uses. */
-const reportsQuery = ({ page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated }: ReportsInput) => queryOptions({
-  queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, hideDemo, technician ?? '', applied ?? '', missingEpa, untreated],
-  queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated } }),
+const reportsQuery = ({ page, query, report, purToDo, technician, applied, missingEpa, untreated }: ReportsInput) => queryOptions({
+  queryKey: ['mosquitoReports', page, query, report ?? '', purToDo, technician ?? '', applied ?? '', missingEpa, untreated],
+  queryFn: () => listMosquitoReports({ data: { page, query, report, purToDo, technician, applied, missingEpa, untreated } }),
   staleTime: 30_000,
 });
 
@@ -57,9 +56,7 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
   loaderDeps: ({ search }) => ({ report: search.report, purToDo: search.pur === 'todo' && !search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report }),
   loader: async ({ context, deps }) => {
     await Promise.all([
-      // In the browser this reads the saved "Hide demo and test records" choice, as the page does, so the page uses this answer.
-      // On the server there is no device storage and it is off.
-      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, hideDemo: readHideDemo(), technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
+      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, purToDo: deps.purToDo, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
   },
@@ -86,17 +83,13 @@ function MosquitoReportsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // On a phone the button counts what it hides. Search and To do in PUR stay in view.
   const foldedCount = [technician, applied].filter(Boolean).length;
-  const [hideDemo, setHideDemo] = useHideDemo();
   const reports = useQuery({
-    ...reportsQuery({ page, query, report, purToDo, hideDemo, technician, applied, missingEpa, untreated }),
+    ...reportsQuery({ page, query, report, purToDo, technician, applied, missingEpa, untreated }),
     enabled: !monthly,
     // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
-    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === hideDemo && previousQuery.queryKey[6] === (technician ?? '') && previousQuery.queryKey[7] === (applied ?? '') && previousQuery.queryKey[8] === missingEpa && previousQuery.queryKey[9] === untreated ? previous : undefined),
+    placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === purToDo && previousQuery.queryKey[5] === (technician ?? '') && previousQuery.queryKey[6] === (applied ?? '') && previousQuery.queryKey[7] === missingEpa && previousQuery.queryKey[8] === untreated ? previous : undefined),
   });
   const data = reports.data;
-  // Kept from the last answer, so the switch doesn't blink off while a filter loads.
-  const [demoTotal, setDemoTotal] = useState(0);
-  if (data && (data.demoTotal ?? 0) !== demoTotal) setDemoTotal(data.demoTotal ?? 0);
   // Marking the last report on the last page empties it.
   if (page > 0 && data && !data.records.length) setPage(page - 1);
   const staff = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000, enabled: !monthly && !report });
@@ -123,14 +116,7 @@ function MosquitoReportsPage() {
   return (
     <div className={`mx-auto w-full space-y-5 ${report ? 'max-w-[840px]' : ''}`}>
       <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-sm">
-          <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">PUR Log</h1>
-          {todoCount > 0 && (
-            <span className="inline-flex items-center rounded-full bg-warning px-sm py-xs font-label text-label-sm font-semibold tabular-nums text-on-warning">
-              {todoCount} to do
-            </span>
-          )}
-        </div>
+        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">PUR Log</h1>
         <p className="font-body text-body-sm text-muted-foreground">Enter each pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here.</p>
       </header>
       {!report && (
@@ -191,16 +177,13 @@ function MosquitoReportsPage() {
         </div>
       )}
       {!report && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-lg gap-y-xs">
-            <HideDemoSwitch hide={hideDemo} count={demoTotal} onChange={next => { setHideDemo(next); setPage(0); }} />
-            {(untreatedCount > 0 || untreated) && (
-              <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md">
-                <Switch checked={untreated} onCheckedChange={next => filter({ untreated: next ? 'show' : undefined })} />
-                Include reports with nothing applied ({untreatedCount})
-              </label>
-            )}
-          </div>
+        <div className={`${untreatedCount > 0 || untreated ? 'flex' : 'hidden lg:flex'} flex-wrap items-center justify-between gap-3`}>
+          {(untreatedCount > 0 || untreated) && (
+            <label className="inline-flex min-h-tap cursor-pointer items-center gap-sm font-label text-label-md">
+              <Switch checked={untreated} onCheckedChange={next => filter({ untreated: next ? 'show' : undefined })} />
+              Include reports with nothing applied ({untreatedCount})
+            </label>
+          )}
           {/* The table needs a wide screen, so a smaller one has the cards and no choice to make. */}
           <SegmentedButtons
             label="Show as" className="ml-auto hidden lg:inline-flex" value={layout ?? 'table'}
