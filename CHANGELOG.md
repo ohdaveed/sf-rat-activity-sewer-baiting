@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-30
+- **The staff app was published with everything up to #266.** This was checked in Zite at 6:36 PM on Dec 29. Lines below that say "not live until the staff app is published" were written before that. The Pestec app has small shared changes that are not published yet.
 - **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
   - Requests: the row's link covered the status labels, so a tap opened the request instead.
   - PUR Log: a link to Monthly summary arrives with this month's totals already on the page.
@@ -29,6 +30,10 @@
   - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
 
 ## 2026-12-29
+- **Review can be filtered by level, and the menu counts what is left for PUR** (#243). Live in the staff app.
+  - Review, Ready to send: **All**, **High** and **Moderate** show the locations whose highest level matches.
+  - The number of reports still to enter in PUR shows beside **PUR Log** in the **More** menu, for all staff. The dot on **More** on phones and tablets now covers it too.
+- **Docs match what was merged on Dec 28 and 29.** The staff and Pestec overviews, README, design guides and user stories cover the new questions, Settings links, locked pesticide records and the staging workspace. No app change.
 - **Five more screens match the Stitch design** (David asked). Not live until the staff app is published.
   - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.
   - Review: the level filters say how many locations each one shows, such as "High (3)". The number follows the Hide demo switch. On phones the title is the same size as on other pages.

@@ -55,8 +55,8 @@ One person can have several of these jobs.
 
 | # | As the record keeper, I want to… | So that… | Status |
 | --- | --- | --- | --- |
-| P1 | see only what is still to enter in PUR | I don't miss or repeat an entry | ✅ |
-| P2 | see what changed after I entered it | PUR stays right | ✅ |
+| P1 | see only what is still to enter in PUR | I don't miss or repeat an entry | 🟡 Each report says if it is in PUR, and the menu counts what is left. The list can't be narrowed to those since "To do in PUR" was removed (PR #264) |
+| P2 | see what changed after I entered it | PUR stays right | ✅ A pesticide in PUR can't be changed unless someone undoes the PUR mark first (PR #264) |
 | P3 | get one month of applications as a spreadsheet | I can check totals and keep a file | 🟡 G10. PUR Log's **Monthly summary** downloads each product's totals for a month. Single applications can be copied, not downloaded |
 
 ## Program manager
