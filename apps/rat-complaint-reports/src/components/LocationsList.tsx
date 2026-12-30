@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Loading } from '@project/components/ui/loading';
 import { FilterChip } from '@project/components/ui/filter-chip';
@@ -39,6 +39,8 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
   const duplicates = useMemo(() => (access.data?.isSupervisor ? duplicateLocationIds(locations.data ?? []) : []), [access.data, locations.data]);
   const [search, setSearch] = useSearchText(query, onQueryChange);
   const [shown, setShown] = useState(PAGE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const foldedCount = [filters.kind, filters.toReview, filters.openComplaints].filter(Boolean).length;
 
   const all = locations.data ?? [];
   // The buttons count what the search found, so a count never promises rows the search has already ruled out.
@@ -56,7 +58,7 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
     <div className="w-full">
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Locations</h1>
-        <p className="mt-xs font-body text-body-sm text-muted-foreground">Properties, streets, sidewalks and tree wells, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
+        <p className="mt-xs hidden font-body text-body-sm text-muted-foreground sm:block">Properties, streets, sidewalks and tree wells, with their complaints, visits and baiting requests. New ones are added when activity is logged.</p>
       </header>
       {duplicates.length > 0 && (
         <Banner className="mb-lg" title="Some locations share a Location ID">
@@ -73,17 +75,32 @@ export function LocationsList({ query, onQueryChange, filters, onFiltersChange }
           </ul>
         </Banner>
       )}
-      <SearchBar
-        aria-label="Search locations"
-        containerClassName="max-w-[720px]"
-        maxLength={100}
-        placeholder="Location ID, address or block/lot"
-        value={search}
-        onValueChange={next => { setSearch(next); setShown(PAGE); }}
-      />
+      <div className="flex items-center gap-3">
+        <SearchBar
+          aria-label="Search locations"
+          containerClassName="min-w-0 max-w-[720px] flex-1"
+          maxLength={100}
+          placeholder="Location ID, address or block/lot"
+          value={search}
+          onValueChange={next => { setSearch(next); setShown(PAGE); }}
+        />
+        {locations.data && (
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={filtersOpen}
+            aria-controls="location-filters"
+            onClick={() => setFiltersOpen(open => !open)}
+            className="min-h-tap shrink-0 px-3 font-label text-label-md tabular-nums sm:hidden"
+          >
+            Filters{foldedCount > 0 && ` (${foldedCount})`}
+            <ChevronDown className={filtersOpen ? 'rotate-180' : ''} aria-hidden="true" />
+          </Button>
+        )}
+      </div>
 
       {locations.data && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div id="location-filters" className={`${filtersOpen ? 'flex' : 'hidden sm:flex'} mt-3 flex-wrap items-center gap-2`}>
           <div role="group" aria-label="Type of location" className="flex flex-wrap gap-2">
             {kinds.map(kind => (
               <FilterChip key={kind.label} on={filters.kind === kind.id} onClick={() => change({ kind: kind.id })}>
