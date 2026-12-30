@@ -235,6 +235,6 @@ git add PLAN.md apps/rat-complaint-reports/src/components/ActivityReview.tsx
 git commit -m "fix(copy): clarify review and Pestec delivery"
 ```
 
-- [ ] **Step 8: Whole-branch review.**
+- [x] **Step 8: Whole-branch review.**
 
 Review the branch against the approved spec, confirm `git status --short` is clean, and report the exact test counts, type-check/build results, screenshots, and any browser states that could not be exercised without live data.

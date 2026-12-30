@@ -272,7 +272,7 @@ export function LogActivityForm({ complaint, onCancel, onDone }: { complaint?: C
         location: complaint.address || 'Complaint address', crossStreet: complaint.crossStreet || undefined, zipCode: complaint.zipCode || undefined,
         ...(hasPin ? { latitude, longitude } : {}), signsObserved: [], photos: [],
       }, []);
-      if (waited !== 'in tab') toast.success(waited === 'on phone' ? LOG_ACTIVITY_COPY.savedOnPhone : 'No activity saved.');
+      if (waited !== 'in tab') toast.success(waited === 'on phone' ? LOG_ACTIVITY_COPY.savedOnPhone : 'No activity found saved.');
       noActivityKey.current = generateSubmissionKey();
       onDone(waited !== 'sent');
     } catch (error) {
