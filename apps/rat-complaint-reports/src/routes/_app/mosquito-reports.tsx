@@ -11,7 +11,6 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { SearchBar } from '@project/components/ui/search-bar';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { Progress } from '@project/components/ui/progress';
 import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Disclosure } from '@project/components/ui/disclosure';
@@ -135,10 +134,7 @@ function MosquitoReportsPage() {
     return (
       <>
       {!report && inPurTotal + blockedCount > 0 && (
-        <div className="space-y-xs">
-          <p id="pur-progress" className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{blockedCount > 0 && ` · ${blockedCount} missing an EPA number`}</p>
-          <Progress value={inPurTotal ? (enteredCount / inPurTotal) * 100 : 0} aria-labelledby="pur-progress" />
-        </div>
+        <p className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{blockedCount > 0 && ` · ${blockedCount} missing an EPA number`}</p>
       )}
       {report ? (
         <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
