@@ -10,13 +10,11 @@ import { APP_ID, APP_URL, PESTEC_APP_URL } from './app-id';
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 /** The one file on GitHub that spells the ids out. */
 const IDS_FILE = 'packages/components/lib/staging-app-ids.ts';
-/** Old code with no live app. */
-const OLD_APP = 'apps/sf-rat-activity-survey';
 
 const sourceFiles = ['apps', 'automations', 'packages'].flatMap(folder => readdirSync(join(ROOT, folder), { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile() && /\.(tsx?|m?js|css|html)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name))
   .map(entry => relative(ROOT, join(entry.parentPath, entry.name)))
-  .filter(path => !path.startsWith(OLD_APP) && !/(^|\/)(node_modules|dist|\.zite|\.wrangler)\//.test(path)));
+  .filter(path => !/(^|\/)(node_modules|dist|\.zite|\.wrangler)\//.test(path)));
 
 describe('app addresses', () => {
   it('come from the two app ids', () => {
