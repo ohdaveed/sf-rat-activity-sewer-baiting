@@ -10,6 +10,7 @@ export const NAV_ITEMS = [
   { to: '/review', section: 'review', label: 'Review' },
   { to: '/locations', section: 'locations', label: 'Locations' },
   { to: '/treatment-sites', section: 'sites', label: 'Treatment sites' },
+  { to: '/follow-ups', section: 'followups', label: 'Follow-ups' },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests' },
   { to: '/pestec', section: 'pestec', label: 'Pestec results' },
   { to: '/mosquito-reports', section: 'mosquito', label: 'PUR Log' },

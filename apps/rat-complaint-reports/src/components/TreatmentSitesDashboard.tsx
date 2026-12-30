@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Loader } from '@googlemaps/js-api-loader';
 import { ChevronRight, Map as MapIcon, List, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
@@ -131,6 +132,7 @@ export function SiteDetail({site,onVerify,verifying,error,onReset}:{site:SiteSum
     </dl>
     {!!site.reasons.length&&<div className="rounded-md border border-input bg-warning p-3 text-sm text-warning-foreground"><h3 className="font-semibold">Why this site needs attention</h3><ul className="mt-2 list-disc pl-5 space-y-1">{site.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul><p className="mt-2">Review the history before deciding what to do.</p></div>}
     {site.status==='Provisional'&&<div className="rounded-lg border p-3 space-y-3"><h3 className="font-semibold">Verify identity</h3><p className="text-sm text-muted-foreground">Check the structure and map pin against a field observation or a confirmed structure ID. Verification does not mean treatment was completed.</p><ConfirmCheck checked={confirmed} onChange={v=>{setConfirmed(v);onReset();}}>I confirmed this is one physical treatment site.</ConfirmCheck><Button className="w-full min-h-11" disabled={!confirmed||verifying||site.latitude===null||site.longitude===null} onClick={onVerify}>{verifying?'Verifying…':'Verify site'}</Button>{error&&<p role="alert" className="text-sm text-destructive">{error}</p>}</div>}
+    {["Verified","Provisional"].includes(site.status)&&<Link to="/follow-ups" search={{site:site.id}} className="inline-flex min-h-11 items-center text-link underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring">Assign a follow-up for this site</Link>}
     <section aria-label="Site history" className="border-t pt-4"><h3 className="text-base font-semibold">Linked history</h3>
       {query.isPending?<p className="py-4 text-sm text-muted-foreground" role="status">Loading history…</p>:query.isError?<Problem message="Could not load site history." retry={()=>void query.refetch()}/>:!query.data?.length?<p className="py-4 text-sm text-muted-foreground">No activity, treatment or requests linked to this site yet.</p>:<><ol className="mt-3 divide-y">{query.data.slice(0,shown).map(e=><HistoryRow key={e.kind+':'+e.id} event={e}/>)}</ol>{query.data.length>shown&&<Button variant="outline" className="mt-3 w-full min-h-11" onClick={()=>setShown(n=>n+PAGE)}>Show more history</Button>}</>}
     </section>

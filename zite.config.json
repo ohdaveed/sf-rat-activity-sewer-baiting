@@ -29,6 +29,10 @@
     "github": {
       "type": "github",
       "connectionId": "svc_606276"
+    },
+    "openai": {
+      "type": "openai",
+      "connectionId": "svc_608013"
     }
   },
   "envVars": {

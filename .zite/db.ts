@@ -106,6 +106,7 @@
 //   "ActivityAreas1ArchiveRequestSupport" — columns: "activityAreas1Id", "archiveRequestSupportId" (joins "Archive Activity Areas" and "Archive Request Support")
 //   "LocationsTreatmentSites" — columns: "locationsId", "treatmentSitesId" (joins "Locations" and "Treatment Sites")
 //   "PesticideApplicationsPesticideReportBatches" — columns: "pesticideApplicationsId", "pesticideReportBatchesId" (joins "Pesticide Applications" and "Pesticide Report Batches")
+//   "TreatmentSiteFollowUpsTreatmentSites" — columns: "treatmentSiteFollowUpsId", "treatmentSitesId" (joins "Treatment Site Follow Ups" and "Treatment Sites")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -766,6 +767,7 @@ export type LocationsRecordType = {
   legacyId?: string;
   /** Links to treatmentSites ("Treatment Sites"). Single record only. "Treatment Sites" */
   treatmentSites?: string | string[];
+  mergeState?: string;
 };
 
 /** What you may write when creating or updating a record in the "Locations" table. */
@@ -789,6 +791,7 @@ export type LocationsRecordInput = {
   nearbyLocations: string | string[] | null;
   legacyId: string | null;
   treatmentSites: string | string[] | null;
+  mergeState: string | null;
 };
 
 /** A record in the "Request Batches" table, as it is read back. */
@@ -2047,6 +2050,8 @@ export type TreatmentSitesRecordType = {
   activityAreas?: string | string[];
   /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). "Sewer Baiting Requests" */
   sewerBaitingRequests?: string | string[];
+  /** Links to treatmentSiteFollowUps ("Treatment Site Follow Ups"). "Treatment Site Follow Ups" */
+  treatmentSiteFollowUps?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Treatment Sites" table. */
@@ -2067,6 +2072,7 @@ export type TreatmentSitesRecordInput = {
   pestecTreatmentLocations: string | string[] | null;
   activityAreas: string | string[] | null;
   sewerBaitingRequests: string | string[] | null;
+  treatmentSiteFollowUps: string | string[] | null;
 };
 
 /** A record in the "Pesticide Report Batches" table, as it is read back. */
@@ -2111,6 +2117,42 @@ export type PesticideReportBatchesRecordInput = {
   submissionReference: string | null;
   reportFiles: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   notes: string | null;
+};
+
+/** A record in the "Treatment Site Follow Ups" table, as it is read back. */
+export type TreatmentSiteFollowUpsRecordType = {
+  id: string;
+  /** Primary field. Read-only. "Follow-up ID" */
+  followUpId?: number;
+  /** Links to treatmentSites ("Treatment Sites"). Single record only. "Treatment Site" */
+  treatmentSite?: string | string[];
+  reason?: string;
+  assignedTechnician?: string | string[];
+  priority?: "Low" | "Normal" | "High" | string;
+  /** "Due Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  dueDate?: string;
+  status?: "Open" | "In progress" | "Completed" | "Cancelled" | string;
+  completionNotes?: string;
+  createdBy?: string | string[];
+  completedBy?: string | string[];
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+  /** "Completed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  completedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Treatment Site Follow Ups" table. */
+export type TreatmentSiteFollowUpsRecordInput = {
+  treatmentSite: string | string[] | null;
+  reason: string | null;
+  assignedTechnician: string | string[] | null;
+  priority: "Low" | "Normal" | "High" | string | null;
+  dueDate: string | Date | null;
+  status: "Open" | "In progress" | "Completed" | "Cancelled" | string | null;
+  completionNotes: string | null;
+  createdBy: string | string[] | null;
+  completedBy: string | string[] | null;
+  completedAt: string | Date | null;
 };
 
 export interface ZiteAuthUser {
@@ -2159,6 +2201,7 @@ export const zite = {
   pesticideProducts: createTableClient<PesticideProductsRecordType, PesticideProductsRecordInput>('PesticideProducts'), // "Pesticide Products"
   treatmentSites: createTableClient<TreatmentSitesRecordType, TreatmentSitesRecordInput>('TreatmentSites'), // "Treatment Sites"
   pesticideReportBatches: createTableClient<PesticideReportBatchesRecordType, PesticideReportBatchesRecordInput>('PesticideReportBatches'), // "Pesticide Report Batches"
+  treatmentSiteFollowUps: createTableClient<TreatmentSiteFollowUpsRecordType, TreatmentSiteFollowUpsRecordInput>('TreatmentSiteFollowUps'), // "Treatment Site Follow Ups"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
