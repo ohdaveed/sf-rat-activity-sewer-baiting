@@ -37,7 +37,7 @@ import { plainType, TREATMENT_LABELS, typeNoun } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES, pesticideProblem } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
-import { addressProblem, asksAddress, newPlace, placeForComplaint, placeHint, placePayload, reachesReview, type PinPlace } from '../lib/pin-place';
+import { addressProblem, asksAddress, newPlace, pinHeading, placeForComplaint, placeHint, placePayload, reachesReview, type PinPlace } from '../lib/pin-place';
 import { ALERT_FAILED, createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -499,7 +499,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Log activity</h1>
         <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">
-          {complaint ? `Complaint ${complaint.complaintId} · ${complaint.address}. ` : ''}{LOG_ACTIVITY_COPY.intro}
+          {complaint && !atComplaint ? `Complaint ${complaint.complaintId} · ${complaint.address}. ` : ''}{LOG_ACTIVITY_COPY.intro}
         </p>
         {!complaint && pins.length === 0 && (
           <p className="mt-xs font-body text-body-sm text-muted-foreground">
@@ -559,6 +559,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                   <li key={pin.id} data-pin={pin.id} className="scroll-mt-20 rounded-lg border bg-surface">
                     <PinCard
                       pin={pin}
+                      title={pinHeading(pin, complaint)}
                       number={index + 1}
                       open={openPin === pin.id}
                       locked={inSend.includes(pin.id)}
@@ -740,8 +741,10 @@ function SpotField({ pin, problem, onChange }: { pin: DraftPin; problem: PinProb
   );
 }
 
-function PinCard({ pin, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, address, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, title, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, address, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
+  /** The address, unless the page already shows it. */
+  title: string;
   number: number;
   open: boolean;
   /** Being sent, so its answers can be read but not changed. */
@@ -782,7 +785,7 @@ function PinCard({ pin, number, open, locked, problem, ready, place, listLoaded,
         <button type="button" aria-expanded={open} aria-controls={id('pin')} onClick={onToggle} className="flex min-h-tap min-w-0 flex-1 items-center gap-md rounded px-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted font-label text-label-md font-semibold tabular-nums">{number}</span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words font-label text-label-md font-semibold">{pinTitle(pin)}</span>
+            <span className="block break-words font-label text-label-md font-semibold">{title}</span>
             {!locked && <span className={`flex items-center gap-1 font-label text-label-sm ${ready ? 'text-success' : 'text-muted-foreground'}`}>{ready && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}{ready ? 'Ready to save' : 'Needs answers'}</span>}
             <span className="block break-words font-label text-label-sm tabular-nums text-muted-foreground">{locked ? 'Saving… You can’t change this map pin now.' : summary}</span>
           </span>

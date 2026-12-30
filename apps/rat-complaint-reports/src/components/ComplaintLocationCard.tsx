@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -13,8 +13,8 @@ import { LocationRadios } from './LocationChoice';
 
 const REASONS = { different_address: 'Same Location ID, different address', block_lot: 'Same block/lot', address: 'Same address', nearby: 'Nearby' } as const;
 
-/** Shows which location a complaint belongs to, or helps staff pick one. */
-export function ComplaintLocationCard({ complaint, location, canEdit }: { complaint: ComplaintSummary; location: LocationSummary | null; canEdit: boolean }) {
+/** Shows which location a complaint belongs to, or helps staff pick one, with the map under it. */
+export function ComplaintLocationCard({ complaint, location, canEdit, map }: { complaint: ComplaintSummary; location: LocationSummary | null; canEdit: boolean; map: ReactNode }) {
   const queryClient = useQueryClient();
   const [choosing, setChoosing] = useState(false);
   const [value, setValue] = useState('');
@@ -62,6 +62,7 @@ export function ComplaintLocationCard({ complaint, location, canEdit }: { compla
           </div>
         </div>
       )}
+      <div className="mt-4">{map}</div>
       </section>
     </Card>
   );
