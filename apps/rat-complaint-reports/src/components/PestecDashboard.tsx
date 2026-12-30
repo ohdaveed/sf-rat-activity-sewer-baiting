@@ -14,6 +14,7 @@ import { Disclosure } from '@project/components/ui/disclosure';
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Truck } from 'lucide-react';
 import { AddressLink } from './AddressLink';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
+import { ManholeLookupDialog } from './ManholeHistory';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { RichTooltip } from './RichTooltip';
 import { useMinWidth } from './complaint-section';
@@ -113,6 +114,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. <TabName>Awaiting Pestec</TabName>, <TabName>Not finished</TabName>, and <TabName>To review</TabName> always show all open work.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <ManholeLookupDialog />
           {data.isSupervisor && <PestecCsvImportDialog />}
           <RangePicker value={range} onChange={onRangeChange} />
         </div>

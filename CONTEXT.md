@@ -107,6 +107,10 @@ _Avoid_: Target, sewer entrance
 The city's two numbers for one manhole. The node ID is digits. The PUC ID is SFPUC's Maximo asset ID and starts with "N-". Pestec's log sheet lists both, and either can be missing. The database field for the node ID is still named Structure ID.
 _Avoid_: Structure ID, manhole number, asset ID
 
+**Past Baiting**:
+Visits to one manhole in the city's open data, found by its node ID. It is read from the city each time and never saved here. It runs months behind and doesn't have every manhole, so it isn't a Pestec report and doesn't count in results.
+_Avoid_: Treatment visit, manhole history
+
 **Supporting Activity**:
 Activity near a source that shows why it needs treatment. The request does not treat it.
 _Avoid_: Evidence, linked activity

@@ -7,3 +7,6 @@ export const idText = ({ structureId, pucId }: { structureId?: string | null; pu
 
 /** True for a PUC ID ("N-11106") sitting where the node ID goes. */
 export const looksLikePucId = (nodeId: string | null | undefined) => /^\s*n[-\s]?\d/i.test(nodeId ?? '');
+
+/** A node ID the city could have: digits only. */
+export const isNodeId = (value: string | null | undefined) => /^\d{1,10}$/.test(value?.trim() ?? '');
