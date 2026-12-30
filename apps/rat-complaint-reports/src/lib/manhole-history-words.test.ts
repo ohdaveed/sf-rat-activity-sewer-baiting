@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastBaitedLine, nodeIdProblem, visitLine } from './ManholeHistory';
+import { lastBaitedLine, nodeIdProblem, visitLine } from './manhole-history-words';
 
 const visit = (day: string, placed: number, eaten: number, bait = 'Take Down II') => ({ day, placed, eaten, bait });
 
