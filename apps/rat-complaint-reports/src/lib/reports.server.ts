@@ -302,7 +302,7 @@ export async function loadRequestLocation(request: Pick<SewerBaitingRequestsReco
   return { id: location.id, locationId: location.locationId ?? '', nearbyAddresses: [...new Set(nearbyAddresses.filter((value): value is string => Boolean(value)))] };
 }
 
-/** How many of each thing there is to treat, such as "1 burrow, 2 catch basins". */
+/** How many of each thing there is to treat, such as "1 tree well burrow, 2 sewer manholes". */
 const treatmentSummary = (points: readonly string[]) => (['Burrow', 'Catch basin', 'Sewer manhole'] as const)
   .flatMap(point => {
     const count = points.filter(value => value === point).length;

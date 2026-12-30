@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, quickDays, reasonOf, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
+import { areaInstruction, baitEatenChoices, dropHiddenAnswers, emptyLocation, locationIssues, locationSchema, obstructionChoices, placedSource, quickDays, reasonOf, structureChoices, structureKey, structuresAddedSince, structuresToTreat, submissionSchema, whyNotChoices } from './pestec-form';
 
 const problems = (row: Parameters<typeof emptyLocation>[0]) => {
   const result = locationSchema.safeParse(emptyLocation({ location: '100 Main St', baitProduct: 'Contrac', ...row }));
@@ -75,6 +75,13 @@ describe('bait eaten since the last visit', () => {
   });
 });
 
+describe('structureChoices', () => {
+  it('offers manholes and tree well burrows, and a catch basin only on a card that has one', () => {
+    for (const saved of [null, '', 'Burrow', 'Sewer manhole', 'Other']) assert.deepEqual(structureChoices(saved), ['Sewer manhole', 'Burrow', 'Other']);
+    assert.deepEqual(structureChoices('Catch basin'), ['Catch basin', 'Sewer manhole', 'Burrow', 'Other']);
+  });
+});
+
 describe('structuresToTreat', () => {
   const spot = (treat: string, sentBefore = false) => ({ treat, sentBefore, address: '100 Main St', latitude: 37.79, longitude: -122.39 });
   it('makes a card for each new treatment point only', () => {
@@ -104,7 +111,7 @@ describe('a source placed on the map', () => {
     assert.equal(placedSource({ ...request, sourceType: null }), null);
   });
   it('tells crews to search an area', () => {
-    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check catch basins and PG&E vaults within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ ...request, sourceType: 'Area', areaFeet: 150 }), 'Check sewer manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
     assert.equal(areaInstruction(request), '');
   });
 });

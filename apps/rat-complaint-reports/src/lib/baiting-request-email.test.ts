@@ -51,9 +51,9 @@ describe('the baiting request email', () => {
     expect(words(email({ spots: [spot(), spot({ address: '9 Other St, 94110' })] }))).toContain('9 Other St, 94110');
   });
   it('gives an area request its instruction, not a list', () => {
-    const text = words(email({ treat: '', instruction: 'Check catch basins and PG&E vaults within 150 feet of York St.', spots: [], hasActivity: false }));
+    const text = words(email({ treat: '', instruction: 'Check sewer manholes within 150 feet of York St.', spots: [], hasActivity: false }));
     expect(text).toMatch(/Check this area by \w+ \d+, \d{4}/);
-    expect(text).toContain('Check catch basins and PG&E vaults within 150 feet of York St.');
+    expect(text).toContain('Check sewer manholes within 150 feet of York St.');
     expect(text).not.toContain('Where to treat');
   });
   it('asks for no receipt and gives no due date without a link', () => {

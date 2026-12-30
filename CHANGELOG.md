@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-30
+- **Pestec baits sewer manholes, not catch basins** (David asked). Not live until both apps are published.
+  - What people see says "Sewer manhole" where it said "PG&E vault". The saved value was already "Sewer manhole", so no records change.
+  - Log activity, Review, Request baiting and Pestec's form offer a sewer manhole or a tree well burrow. Catch basin is no longer a choice.
+  - Older activity that says catch basin still opens. A supervisor changes what to treat in Review before it can go on a baiting request.
+  - An area request asks Pestec to check sewer manholes.
+  - Mosquito work is the same: treatment failures, repeat catch basins, and "PG&E vault" as a place with standing water or cockroaches.
 - **Follow-ups keep every finding, and sites that look the same can be told apart.** Not live until the staff app is published.
   - If findings for one follow-up are sent from two devices at the same moment, both are kept in the note. Before, the later one replaced the earlier one. Sending findings now takes about 2 seconds.
   - Assign a follow-up: sites with the same description, type and structure ID also show their GPS pin.

@@ -14,9 +14,11 @@ export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only
 /** On a first visit no earlier bait is there, so nobody is asked how much of it was eaten. */
 export const isFirstVisit = (visitType: string | null | undefined) => visitType === 'Initial baiting';
 export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
+/** Pestec baits sewer manholes and tree well burrows. "Catch basin" is offered only on a card that already says it, from an older request or draft. */
+export const structureChoices = (saved: string | null | undefined): ReadonlyArray<(typeof STRUCTURE_TYPES)[number]> => (saved === 'Catch basin' ? ['Catch basin', 'Sewer manhole', 'Burrow', 'Other'] : ['Sewer manhole', 'Burrow', 'Other']);
 /** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
-export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow', 'Sewer manhole': 'PG&E vault' };
-export const structureLabel = (structureType: string) => (structureType === 'Burrow' || structureType === 'Sewer manhole' ? STRUCTURE_LABELS[structureType] : structureType);
+export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow' };
+export const structureLabel = (structureType: string) => (structureType === 'Burrow' ? STRUCTURE_LABELS[structureType] : structureType);
 /** A burrow has no lid, hardware or standing water, so those questions are skipped. */
 export const isBurrow = (structureType: string | null | undefined) => structureType === 'Burrow';
 export const TREATED = ['Baited', 'Not baited'] as const;
@@ -166,7 +168,7 @@ export const visitSchema = z.object({
 
 export const submissionSchema = z.object({
   visit: visitSchema,
-  locations: z.array(locationSchema).min(1, 'Add at least one tree well burrow, catch basin or PG&E vault.').max(MAX_LOCATIONS),
+  locations: z.array(locationSchema).min(1, 'Add at least one sewer manhole or tree well burrow.').max(MAX_LOCATIONS),
 }).superRefine((value, ctx) => {
   value.locations.forEach((row, index) => {
     for (const [field, message] of eatenIssues(row, value.visit.visitType)) ctx.addIssue({ code: 'custom', path: ['locations', index, field], message });
@@ -317,7 +319,7 @@ export function placedSource(request: RequestSource) {
   };
 }
 
-/** What to do when DPH doesn't know which catch basin or vault is the source. The email says the same. */
+/** What to do when DPH doesn't know which manhole is the source. The email says the same. */
 export const areaInstruction = (request: RequestSource) => (request.sourceType === 'Area'
-  ? `Check catch basins and PG&E vaults within ${request.areaFeet || 150} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
+  ? `Check sewer manholes within ${request.areaFeet || 150} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
   : '');

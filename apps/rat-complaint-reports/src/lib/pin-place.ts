@@ -85,7 +85,7 @@ type ComplaintPoint = { latitude: number | null; longitude: number | null };
 const isAtPoint = (pin: DraftPin, complaint: ComplaintPoint) => pin.latitude === complaint.latitude && pin.longitude === complaint.longitude;
 
 /**
- * Whether to ask if the complaint's map point is right. A catch basin, vault or tree well burrow is out on the street,
+ * Whether to ask if the complaint's map point is right. A catch basin, manhole or tree well burrow is out on the street,
  * and can be some way from the address. Once the pin has moved, the question stays so it can be put back.
  */
 export function asksAddress(pin: DraftPin, complaint: ComplaintPoint | undefined): boolean {

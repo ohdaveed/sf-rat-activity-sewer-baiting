@@ -396,7 +396,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
       </Card>
 
       <div className="space-y-1">
-        <h2 className="px-1 text-base font-bold">Tree well burrows, catch basins and PG&amp;E vaults</h2>
+        <h2 className="px-1 text-base font-bold">Sewer manholes and tree well burrows</h2>
         <p className="px-1 text-sm text-muted-foreground">One card for each location you treated or checked{request.locationId ? ` under Location ID ${request.locationId}` : ''}. Remove any you didn’t visit.</p>
         {request.whatsDifferent && <p className="break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><strong className="font-semibold">Second request.</strong> What’s different this time: {request.whatsDifferent}</p>}
         {request.areaInstruction && <p className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm font-medium">{request.areaInstruction}</p>}
@@ -407,7 +407,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
           onLocating={on => setLocatingCards(current => [...current.filter(key => key !== row.key), ...(on ? [row.key] : [])])} onChange={patch => setLocation(row.key, patch)} onRemove={state.locations.length > 1 ? () => removeLocation(row, index) : undefined} />
       ))}
       {state.locations.length < MAX_LOCATIONS && (
-        <Button type="button" variant="outline" className="h-auto min-h-12 w-full whitespace-normal border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4 shrink-0" />Add another burrow, catch basin or PG&amp;E vault</Button>
+        <Button type="button" variant="outline" className="h-auto min-h-12 w-full whitespace-normal border-dashed" onClick={addLocation}><Plus className="mr-2 h-4 w-4 shrink-0" />Add another manhole or tree well burrow</Button>
       )}
 
       <Card asChild className="p-4 sm:p-6">

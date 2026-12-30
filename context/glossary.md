@@ -100,7 +100,7 @@ What the Requests list shows in place of Awaiting Pestec while a sent request ha
 _Avoid_: Awaiting Pestec beside a resend pill
 
 **Source**:
-The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
+The sewer manhole, tree well burrow or area a baiting request asks Pestec to treat. Pestec does not bait catch basins: it treats those for mosquitoes. Requests and reports from before December 30, 2026 can still name one.
 _Avoid_: Target, sewer entrance
 
 **Supporting Activity**:

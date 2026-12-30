@@ -96,7 +96,7 @@ export type BaitingRequestEmail = {
   isUpdate: boolean;
   /** The address and ZIP, or '' when none was recorded. */
   address: string;
-  /** Such as "1 burrow, 2 catch basins", or '' when there is nothing to count. */
+  /** Such as "1 tree well burrow, 2 sewer manholes", or '' when there is nothing to count. */
   treat: string;
   /** What to do for an area request, which has no list of places. */
   instruction: string;
@@ -131,7 +131,7 @@ export function baitingRequestEmail(item: BaitingRequestEmail): { subject: strin
   const due = item.link ? treatBy() : '';
   const treated = item.spots.filter(spot => needsTreatment(spot.treat));
   const toTreat = treated.length;
-  // What the form asks for. Standing water and mosquitoes are asked about catch basins and vaults only, never a tree well burrow.
+  // What the form asks for. Standing water and mosquitoes are asked about manholes only, never a tree well burrow.
   const burrowsOnly = toTreat > 0 && treated.every(spot => spot.treat === 'Burrow');
   const toReport = [
     `whether you baited each ${burrowsOnly ? 'burrow' : 'site'}`, 'what bait you applied', 'anything that blocked access',

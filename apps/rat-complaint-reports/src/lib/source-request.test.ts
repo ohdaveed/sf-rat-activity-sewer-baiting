@@ -19,57 +19,74 @@ const bait = (dateDay: string, over: Partial<MapPestecLocationItem> = {}) => ({
 describe('suggestedSources', () => {
   it('offers anything Pestec can treat, nearest first', () => {
     const areas = [
-      area('far', { treatmentPoint: 'Sewer manhole', latitude: 37.7905 }), area('near', { treatmentPoint: 'Catch basin' }),
+      area('far', { treatmentPoint: 'Sewer manhole', latitude: 37.7905 }), area('near', { treatmentPoint: 'Sewer manhole' }),
       area('burrow', { treatmentPoint: 'Burrow', latitude: 37.7902 }), area('n', { treatmentPoint: 'None' }),
     ];
     assert.deepEqual(suggestedSources(areas, center, 300).map(item => item.id), ['near', 'burrow', 'far']);
     assert.deepEqual(suggestedSources(areas, center, 150).map(item => item.id), ['near', 'burrow']);
   });
   it('leaves out one another request covers', () => {
-    assert.deepEqual(suggestedSources([area('done', { treatmentPoint: 'Catch basin', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })], center, 300), []);
+    assert.deepEqual(suggestedSources([area('done', { treatmentPoint: 'Sewer manhole', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })], center, 300), []);
   });
   it('leaves out one that is already on a request', () => {
-    assert.deepEqual(suggestedSources([area('sent', { treatmentPoint: 'Catch basin', state: 'sent' })], center, 300), []);
+    assert.deepEqual(suggestedSources([area('sent', { treatmentPoint: 'Sewer manhole', state: 'sent' })], center, 300), []);
   });
   it('leaves out one without rats, such as a basin with larvae', () => {
-    assert.deepEqual(suggestedSources([area('larvae', { treatmentPoint: 'Catch basin', otherPestsOnly: true })], center, 300), []);
+    assert.deepEqual(suggestedSources([area('larvae', { treatmentPoint: 'Sewer manhole', otherPestsOnly: true })], center, 300), []);
+  });
+});
+
+describe('a catch basin logged before Pestec\'s baiting moved to manholes', () => {
+  const basin = area('old', { treatmentPoint: 'Catch basin', locationRecordId: 'l1' });
+  it('cannot start a request', () => {
+    assert.deepEqual(suggestedSources([basin], center, 300), []);
+    assert.deepEqual(findSources([basin], null), []);
+  });
+  it('says why, and sends the supervisor to Review', () => {
+    assert.deepEqual(sourceBlock(basin), { reason: 'Pestec baits sewer manholes and tree well burrows, not catch basins.', fix: 'Change what to treat in Review' });
+  });
+  it('still counts as supporting activity', () => {
+    assert.deepEqual(supportingCandidates([basin], center, { feet: 300, range: '90', today: '2026-12-21' }).map(item => item.id), ['old']);
+  });
+  it('is not a kind of source to place on the map', () => {
+    assert.match(sourceProblem({ source: { type: 'Catch basin', ...center, address: '1 A St', crossStreet: '', exactSpot: 'NW corner' }, supportingIds: ['a'] }), /sewer manhole, tree well burrow or area/);
   });
 });
 
 describe('findSources', () => {
-  const basin = (id: string, over: Partial<MapActivityAreaItem> = {}) => area(id, { treatmentPoint: 'Catch basin', location: '', crossStreet: '', zipCode: '', complaintId: '', locationId: '', ...over });
+  const manhole = (id: string, over: Partial<MapActivityAreaItem> = {}) => area(id, { treatmentPoint: 'Sewer manhole', location: '', crossStreet: '', zipCode: '', complaintId: '', locationId: '', ...over });
   it('finds activity across the city, nearest first', () => {
-    const areas = [basin('across town', { latitude: 37.72 }), basin('here')];
+    const areas = [manhole('across town', { latitude: 37.72 }), manhole('here')];
     assert.deepEqual(findSources(areas, center).map(item => item.id), ['here', 'across town']);
   });
   it('lists the newest first when there is no pin', () => {
-    const areas = [basin('old', { dateDay: '2026-11-01' }), basin('new', { dateDay: '2026-12-19' })];
+    const areas = [manhole('old', { dateDay: '2026-11-01' }), manhole('new', { dateDay: '2026-12-19' })];
     assert.deepEqual(findSources(areas, null).map(item => item.id), ['new', 'old']);
   });
   it('leaves out what a request cannot start from, with or without a pin on the page', () => {
-    const areas = [basin('sent', { state: 'sent' }), basin('none', { treatmentPoint: 'None' }), basin('no pin', { latitude: null }), basin('larvae', { otherPestsOnly: true }), basin('covered', { coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })];
+    const areas = [manhole('sent', { state: 'sent' }), manhole('none', { treatmentPoint: 'None' }), manhole('no pin', { latitude: null }), manhole('larvae', { otherPestsOnly: true }), manhole('covered', { coveredBy: { id: 'r1', requestNumber: 'SBR-1' } })];
     assert.deepEqual(findSources(areas, center), []);
     assert.deepEqual(findSources(areas, null), []);
   });
   it('matches every word against the address, cross street, ZIP, Complaint ID and what to treat', () => {
     const areas = [
-      basin('a', { location: '1455 Golden Gate Ave', crossStreet: 'Steiner St', zipCode: '94115', complaintId: '9-108001' }),
-      basin('b', { location: '20 Golden Gate Ave', treatmentPoint: 'Sewer manhole' }),
+      manhole('a', { location: '1455 Golden Gate Ave', crossStreet: 'Steiner St', zipCode: '94115', complaintId: '9-108001' }),
+      manhole('b', { location: '20 Golden Gate Ave', treatmentPoint: 'Burrow' }),
     ];
     const ids = (search: string) => findSources(areas, null, search).map(item => item.id);
     assert.deepEqual(ids('golden gate'), ['a', 'b']);
     assert.deepEqual(ids(' STEINER  golden '), ['a']);
     assert.deepEqual(ids('94115'), ['a']);
     assert.deepEqual(ids('108001'), ['a']);
-    assert.deepEqual(ids('pg&e'), ['b']);
+    assert.deepEqual(ids('burrow'), ['b']);
     assert.deepEqual(ids('valencia'), []);
   });
 });
 
 describe('sourceBlock', () => {
-  const basin = (over: Partial<MapActivityAreaItem> = {}) => area('a', { treatmentPoint: 'Catch basin', locationRecordId: 'l1', ...over });
-  const reason = (over: Partial<MapActivityAreaItem>) => sourceBlock(basin(over))?.reason;
-  it('lets activity that can be sent through', () => assert.equal(sourceBlock(basin()), null));
+  const manhole = (over: Partial<MapActivityAreaItem> = {}) => area('a', { treatmentPoint: 'Sewer manhole', locationRecordId: 'l1', ...over });
+  const reason = (over: Partial<MapActivityAreaItem>) => sourceBlock(manhole(over))?.reason;
+  it('lets activity that can be sent through', () => assert.equal(sourceBlock(manhole()), null));
   it('says why the rest cannot be sent', () => {
     assert.match(reason({ noActivityObserved: true })!, /No activity was found/);
     assert.match(reason({ otherPestsOnly: true })!, /no rats or mice/);
@@ -79,8 +96,8 @@ describe('sourceBlock', () => {
     assert.match(reason({ latitude: null })!, /no pin/);
   });
   it('points to Review for what Review can fix', () => {
-    assert.equal(sourceBlock(basin({ locationRecordId: '' }))?.fix, 'Choose its location in Review');
-    assert.equal(sourceBlock(basin({ treatmentPoint: '' }))?.fix, 'Choose what to treat in Review');
+    assert.equal(sourceBlock(manhole({ locationRecordId: '' }))?.fix, 'Choose its location in Review');
+    assert.equal(sourceBlock(manhole({ treatmentPoint: '' }))?.fix, 'Choose what to treat in Review');
   });
 });
 
@@ -126,11 +143,11 @@ describe('streetSpotAt', () => {
 });
 
 describe('sourceProblem', () => {
-  const pin = { type: 'Catch basin', latitude: 37.79, longitude: -122.39, address: '100 Main St', crossStreet: '', exactSpot: 'NW corner' };
+  const pin = { type: 'Sewer manhole', latitude: 37.79, longitude: -122.39, address: '100 Main St', crossStreet: '', exactSpot: 'NW corner' };
   const problem = (over: Partial<Omit<typeof pin, 'latitude'>> & { latitude?: number | null }, supportingIds = ['a']) => sourceProblem({ source: { ...pin, ...over }, supportingIds });
   it('says what is missing', () => {
     assert.equal(sourceProblem({ source: null, supportingIds: [] }), 'Choose what Pestec should treat.');
-    assert.equal(problem({ type: 'None' }), 'Say whether this is a catch basin, PG&E vault, tree well burrow or area.');
+    assert.equal(problem({ type: 'None' }), 'Say whether this is a sewer manhole, tree well burrow or area.');
     assert.equal(problem({ latitude: null }), 'Drop a pin on the source.');
     assert.equal(problem({ address: ' ' }), 'Enter the nearest address.');
     assert.equal(problem({ exactSpot: '' }), 'Say where exactly, such as "NW corner".');
@@ -194,8 +211,8 @@ describe('mainPoint', () => {
 
 describe('areaInstruction', () => {
   it('names the area to search', () => {
-    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: 150, crossStreet: '16th St & Mission St' }), 'Check catch basins and PG&E vaults within 150 feet of 16th St & Mission St. Add a card for each one you check.');
-    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: null, crossStreet: '', locationOfSewer: '100 Main St' }), 'Check catch basins and PG&E vaults within 150 feet of 100 Main St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: 150, crossStreet: '16th St & Mission St' }), 'Check sewer manholes within 150 feet of 16th St & Mission St. Add a card for each one you check.');
+    assert.equal(areaInstruction({ sourceType: 'Area', areaFeet: null, crossStreet: '', locationOfSewer: '100 Main St' }), 'Check sewer manholes within 150 feet of 100 Main St. Add a card for each one you check.');
     assert.equal(areaInstruction({ sourceType: 'Catch basin' }), '');
   });
 });
@@ -226,7 +243,7 @@ describe('supportByActivity', () => {
 
 describe('canCoverTogether', () => {
   it('leaves out tree well burrows, which need their own treatment', () => {
-    assert.deepEqual(canCoverTogether([{ id: 'a', treatmentPoint: 'Catch basin' }, { id: 'b', treatmentPoint: 'Burrow' }, { id: 'c', treatmentPoint: '' }]), ['a', 'c']);
+    assert.deepEqual(canCoverTogether([{ id: 'a', treatmentPoint: 'Sewer manhole' }, { id: 'b', treatmentPoint: 'Burrow' }, { id: 'c', treatmentPoint: '' }]), ['a', 'c']);
   });
 });
 

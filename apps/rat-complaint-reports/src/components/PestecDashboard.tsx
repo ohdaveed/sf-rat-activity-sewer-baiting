@@ -649,7 +649,7 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
     {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">In the last {rangeLabel}: {obstructed} obstructed · {missingHardware} missing wire or PVC, not replaced.</p>}
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems" searchHint="Search address, request, structure…"
-      empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
+      empty={`No obstructed manholes or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
       searchText={row => [row.requestNumber, row.complaintId, row.location, row.locationOfSewer, row.zipCode, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
         { header: 'Obstruction', cell: row => obstruction(row) || <Blank>None</Blank>, csv: obstruction },
@@ -671,7 +671,7 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
   return (
     <>
-    <p className="mb-3 text-sm text-muted-foreground">Catch basins and vaults where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
+    <p className="mb-3 text-sm text-muted-foreground">Manholes and catch basins where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search address, request, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}

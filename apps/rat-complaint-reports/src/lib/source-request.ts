@@ -1,14 +1,14 @@
 import { highestLevel } from './activity-groups';
 import type { MapActivityAreaItem, MapPestecLocationItem, MapRange } from './activity-map.types';
 import { addDays } from './pestec-timing';
-import { addressKey, feetBetween, needsTreatment, treatmentPointLabel, type LocationSummary } from './locations';
+import { addressKey, feetBetween, isOldPoint, needsTreatment, OLD_POINT_PROBLEM, treatmentPointLabel, type LocationSummary } from './locations';
 import { cutoffDayForRange } from './map-filters';
 import { isOtherPestsOnly } from './pest-details';
 
 // A baiting request made from the map: one source or a small area to treat, backed by activity nearby.
 
-/** "Area" is for when nobody knows which catch basin or vault is the source. */
-export const SOURCE_TYPES = ['Catch basin', 'Sewer manhole', 'Burrow', 'Area'] as const;
+/** "Area" is for when nobody knows which manhole is the source. A request sent before Dec 30, 2026 can also say "Catch basin". */
+export const SOURCE_TYPES = ['Sewer manhole', 'Burrow', 'Area'] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
 export const SUPPORT_FEET = [150, 300, 500, 1320] as const;
@@ -38,11 +38,11 @@ function nearest(areas: readonly MapActivityAreaItem[], center: SourcePoint, fee
     .sort((a, b) => a.feet - b.feet || a.id.localeCompare(b.id));
 }
 
-/** Logged activity a request can start from: rats at a catch basin, vault or tree well burrow, with a pin, that no request deals with yet. */
+/** Logged activity a request can start from: rats at a manhole or tree well burrow, with a pin, that no request deals with yet. */
 export const canStartRequest = (area: MapActivityAreaItem) =>
-  area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && needsTreatment(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
+  area.state === 'unsent' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && needsTreatment(area.treatmentPoint) && !isOldPoint(area.treatmentPoint) && area.latitude !== null && area.longitude !== null;
 
-/** Catch basins, vaults and tree well burrows technicians logged nearby that are not on a request yet. */
+/** Manholes and tree well burrows technicians logged nearby that are not on a request yet. */
 export function suggestedSources(areas: readonly MapActivityAreaItem[], center: SourcePoint, feet: number): Nearby[] {
   return nearest(areas.filter(canStartRequest), center, feet);
 }
@@ -59,6 +59,7 @@ export function sourceBlock(area: MapActivityAreaItem): { reason: string; fix?: 
   if (area.treatmentPoint === 'None') return { reason: 'It has nothing for Pestec to treat. You can still tick it as supporting activity.' };
   if (area.latitude === null || area.longitude === null) return { reason: 'It has no pin on the map.' };
   if (!area.locationRecordId) return { reason: 'It needs a location first.', fix: 'Choose its location in Review' };
+  if (isOldPoint(area.treatmentPoint)) return { reason: OLD_POINT_PROBLEM, fix: 'Change what to treat in Review' };
   return needsTreatment(area.treatmentPoint) ? null : { reason: 'Nobody has said what Pestec should treat there.', fix: 'Choose what to treat in Review' };
 }
 
@@ -127,7 +128,7 @@ export type PlacedSource = { type: string; latitude: number | null; longitude: n
 export function sourceProblem({ source, supportingIds }: { source: { activityId: string } | PlacedSource | null; supportingIds: readonly string[] }): string {
   if (!source) return 'Choose what Pestec should treat.';
   if ('activityId' in source) return '';
-  if (!(SOURCE_TYPES as readonly string[]).includes(source.type)) return 'Say whether this is a catch basin, PG&E vault, tree well burrow or area.';
+  if (!(SOURCE_TYPES as readonly string[]).includes(source.type)) return 'Say whether this is a sewer manhole, tree well burrow or area.';
   if (source.latitude === null || source.longitude === null) return 'Drop a pin on the source.';
   if (!source.address.trim()) return 'Enter the nearest address.';
   if (source.type === 'Area' && !source.crossStreet.trim()) return 'Enter the nearest intersection.';
@@ -155,9 +156,9 @@ export function mainPoint(location: SourcePoint | null, newSpots: ReadonlyArray<
   return { latitude: only.latitude, longitude: only.longitude };
 }
 
-/** What Pestec is asked to do when nobody knows which catch basin or vault is the source. The Pestec form says the same. */
+/** What Pestec is asked to do when nobody knows which manhole is the source. The Pestec form says the same. */
 export const areaInstruction = (request: { sourceType?: string | null; areaFeet?: number | null; crossStreet?: string | null; locationOfSewer?: string | null }) => (request.sourceType === 'Area'
-  ? `Check catch basins and PG&E vaults within ${request.areaFeet || DEFAULT_AREA_REQUEST_FEET} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
+  ? `Check sewer manholes within ${request.areaFeet || DEFAULT_AREA_REQUEST_FEET} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
   : '');
 
 /** One request and the activity that backs it. */

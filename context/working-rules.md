@@ -32,7 +32,7 @@ Rules from David, the workspace owner, for anyone or any agent changing these ap
 - Meet WCAG 2.2 AA: tap targets at least 44 px, visible focus, status shown with words and not color alone.
 - Write in plain language, at about a grade 5 to 8 reading level: short sentences, common words, sentence case.
 - Use the words in `context/glossary.md`. For example: "activity", not "activity area"; "visit", never "inspection" for a trip to a location; "baiting request", not "referral".
-- Some stored values differ from what people see. Change the label, never the stored value: "Sewer manhole" is shown as "PG&E vault", "Burrow" as "Tree well burrow", complaint status "Inspected" as "Activity logged", Pestec status "Responded" as "Not finished" or "Partly treated".
+- Some stored values differ from what people see. Change the label, never the stored value: "Burrow" is shown as "Tree well burrow", complaint status "Inspected" as "Activity logged", Pestec status "Responded" as "Not finished" or "Partly treated".
 - **A form must not start with an answer nobody gave.** Ask before adding a preset answer.
 
 ## Decided: do not undo without asking
