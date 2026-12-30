@@ -24,7 +24,7 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 // Says what the time is the time of. The report above has its own time, for when the mosquitoes were seen.
 export const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
-/** Each product applied, what was corrected, and a way to edit it. */
+/** Each product applied, what was corrected, and a way for a supervisor to edit it until it is in PUR. */
 export function PesticideList({ items, location, showTime = true, label = 'Pesticide applied', className }: { items: Applied[]; location: string; showTime?: boolean; label?: string; className?: string }) {
   if (!items.length) return null;
   return (

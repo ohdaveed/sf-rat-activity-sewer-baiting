@@ -3,7 +3,7 @@ import { stringList, text } from './row-values';
 import { isSupervisor } from './access.server';
 import { appliedDays, type AppliedRange } from './pur-log';
 import { staffPestDetails } from './baiting-logic';
-import { readCorrections, readPurHistory } from './pesticide';
+import { isInPur, readCorrections, readPurHistory } from './pesticide';
 import { activitiesByPur, PESTICIDE_LINE_SQL } from './pesticide.server';
 import { ACTIVITY_LOCATION_SQL } from './sql-pages';
 
@@ -103,17 +103,22 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
   const ids = page.rows.map(row => text(row.id));
   const applications = ids.length ? await zite.sql({
       query: `SELECT p.id::text AS id, ap."activityAreasId"::text AS "activityId", p.product, p."registrationNumber" AS registration, p.amount, p.unit,
-          p."appliedAt" AS "appliedAt", p."appliedBy"->>0 AS "appliedBy", p."enteredByMistake" AS mistake, p.corrections, p."purHistory" AS "purHistory"
+          p."appliedAt" AS "appliedAt", p."enteredByMistake" AS mistake, p.corrections, p."purHistory" AS "purHistory"
         FROM "PesticideApplications" p JOIN "ActivityAreasPesticideApplications" ap ON ap."pesticideApplicationsId" = p.id
         WHERE ap."activityAreasId" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)::uuid)) ORDER BY p."applicationKey"`,
       params: [JSON.stringify(ids)],
     }) : { rows: [] };
-  const pesticides = applications.rows.map(row => ({
-    id: text(row.id), activityId: text(row.activityId), product: text(row.product), registration: text(row.registration),
-    amount: number(row.amount), unit: text(row.unit), appliedAt: text(row.appliedAt), mistake: row.mistake === true,
-    corrections: readCorrections(row.corrections), canCorrect: supervisor || text(row.appliedBy) === user.id,
-    purHistory: readPurHistory(row.purHistory),
-  }));
+  const pesticides = applications.rows.map(row => {
+    const purHistory = readPurHistory(row.purHistory);
+    return {
+      id: text(row.id), activityId: text(row.activityId), product: text(row.product), registration: text(row.registration),
+      amount: number(row.amount), unit: text(row.unit), appliedAt: text(row.appliedAt), mistake: row.mistake === true,
+      corrections: readCorrections(row.corrections),
+      // The same rule as the save (pesticide.server.ts): only a supervisor, and not while it is in PUR.
+      canCorrect: supervisor && !isInPur({ purHistory }),
+      purHistory,
+    };
+  });
   return {
     total: Number(count.rows[0]?.total ?? 0),
     pageSize: PAGE_SIZE,

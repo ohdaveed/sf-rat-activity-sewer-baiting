@@ -8,7 +8,7 @@ import { Checkbox } from '@project/components/ui/checkbox';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { sfDateTime } from '../lib/activity-row';
 import { amountText } from '../lib/pest-details';
-import { isPurDue, PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
+import { PUR_MARK_MAX, purStatus, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 import { canCopyForPur, pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
 import { PUR_BADGES } from '../lib/status';
@@ -16,13 +16,13 @@ import { AddressLink } from './AddressLink';
 import { CopyButton } from './CopyButton';
 import { CopyNumber } from './CopyNumber';
 import { SendMissedAlert } from './MosquitoCorrection';
-import { MOSQUITO_RESULTS_ID, PurBlocked, PurDone, PurMarkButton, PurNotNeeded, PurToChange, usePur } from './PurStatus';
+import { MOSQUITO_RESULTS_ID, PurBlocked, PurDone, PurMarkButton, PurNotNeeded, usePur } from './PurStatus';
 
 type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
 type Marked = { records: Array<{ id: string; seen: number }>; undo?: string };
 
 const reportsText = (count: number) => (count === 1 ? '1 report' : `${count} reports`);
-const isDue = (report: Report) => report.pesticides.some(item => isPurDue(purTask(item).task));
+const isDue = (report: Report) => report.pesticides.some(item => purTask(item) === 'add');
 
 /** Marks the pesticide on several reports with one save, so one Undo takes it all back. */
 function useMarkSelected(reports: readonly Report[], onMarked: () => void) {
@@ -64,7 +64,7 @@ export function PurTable({ reports }: { reports: readonly Report[] }) {
   // Only what is on the page counts, so a filter or a mark never leaves something picked out of sight.
   const chosen = selectable.filter(report => picked.includes(report.id));
   const due = chosen.filter(isDue);
-  const leftOut = chosen.flatMap(report => report.pesticides).filter(item => purTask(item).task === 'blocked').length;
+  const leftOut = chosen.flatMap(report => report.pesticides).filter(item => purTask(item) === 'blocked').length;
   const records = due.flatMap(report => report.pesticides.map(item => ({ id: item.id, seen: item.corrections.length })));
   const tooMany = records.length > PUR_MARK_MAX;
   const all = selectable.length > 0 && chosen.length === selectable.length;
@@ -132,8 +132,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
       <td className="space-y-sm px-sm py-md">
         {/* An entered report says so in the line below, with who and when. */}
         {status && status !== 'added' && <Badge tone={PUR_BADGES[status].tone} icon={PUR_BADGES[status].icon}>{PUR_BADGES[status].label}</Badge>}
-        <PurToChange pur={pur} />
-        <PurBlocked pur={pur} technicianName={report.technicianName} />
+        <PurBlocked pur={pur} />
         <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} />
         <PurDone pur={pur} />
         <PurMarkButton pur={pur} quiet className="w-full [&>button:first-child]:min-w-0 [&>button:first-child]:whitespace-normal [&>button:first-child]:px-sm" />

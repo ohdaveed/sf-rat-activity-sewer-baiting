@@ -3,7 +3,7 @@ import { ZiteError } from 'zitejs/start';
 import type { SaveActivityInput } from './activity.server';
 import type { PesticideUnit } from './pest-details';
 import { isSupervisor } from './access.server';
-import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, isPurDue, lastPurMark, purStatus, purTask, readCorrections, readPurHistory, withMarkTimes, type CorrectionReason } from './pesticide';
+import { appliedAtProblem, correctionProblem, correctPesticide, currentPurMark, forPur, isInPur, lastPurMark, purStatus, purTask, readCorrections, readPurHistory, type CorrectionReason } from './pesticide';
 
 /** The unit as `amountText` writes it: "1 briquet", "2 briquets", "1.5 fl oz". */
 const unitSql = (amount: string, unit: string) =>
@@ -89,13 +89,15 @@ export type ApplicationCorrection = {
   note: string;
 };
 
-/** Corrects a saved application and keeps the old value. */
+/**
+ * Corrects a saved application and keeps the old value. A technician can't change one after logging it. A supervisor can until
+ * it is marked in PUR, so what the state was told and what is saved here stay the same.
+ */
 export async function correctApplication(input: ApplicationCorrection, user: { id: string; email: string; name?: string | null }) {
   const record = await zite.pesticideApplications.findOne({ id: input.id });
   if (!record) throw new ZiteError('NOT_FOUND', 'This pesticide record no longer exists.');
-  if (![record.appliedBy ?? []].flat().includes(user.id) && !(await isSupervisor(user.email))) {
-    throw new ZiteError('FORBIDDEN', 'Only the technician who applied it or a supervisor can correct this.');
-  }
+  if (!(await isSupervisor(user.email))) throw new ZiteError('FORBIDDEN', 'Only a supervisor can change a pesticide after it is logged.');
+  if (isInPur({ purHistory: readPurHistory(record.purHistory) })) throw new ZiteError('CONFLICT', 'This is marked as added to PUR, so it can’t be changed. Undo the PUR mark first.');
   const history = readCorrections(record.corrections);
   if (history.length !== input.seen) throw new ZiteError('CONFLICT', 'Someone else just corrected this. Close this and open it again.');
   const timeOnly = input.code === 'Wrong date or time';
@@ -114,7 +116,6 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
     record: {
       ...(applied && { product: applied.product, registrationNumber: applied.registration, amount: applied.amount, unit: applied.unit }),
       ...(timeOnly && { appliedAt: next.appliedAt }),
-      ...(timeOnly && saved.appliedAt && record.purHistory && { purHistory: JSON.stringify(withMarkTimes(readPurHistory(record.purHistory), saved.appliedAt)) }),
       enteredByMistake: next.mistake,
       corrections: JSON.stringify(corrections),
     },
@@ -123,7 +124,7 @@ export async function correctApplication(input: ApplicationCorrection, user: { i
 }
 
 /**
- * Records that PUR now matches the pesticide on one report, or on several marked together, or with `undo`, takes back the mark made at that time. `seen` is how
+ * Records that the pesticide is in PUR for one report, or on several marked together, or with `undo`, takes back the mark made at that time. `seen` is how
  * many corrections the person saw on each record, so nobody marks an amount they didn't see. Marking twice is safe. Returns
  * the time of the mark, so it can be undone, or null when someone had already marked everything.
  *
@@ -143,7 +144,7 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
   });
   if (input.undo && lastPurMark(found)?.at !== input.undo) throw new ZiteError('CONFLICT', 'Someone else just changed this. Check it, then try again.');
   // Undo still works on a record with no number, because it only takes back a mark.
-  if (!input.undo && !found.some(item => isPurDue(purTask(item).task)) && found.some(item => purTask(item).task === 'blocked')) {
+  if (!input.undo && !found.some(item => purTask(item) === 'add') && found.some(item => purTask(item) === 'blocked')) {
     throw new ZiteError('BAD_REQUEST', 'Add the EPA registration number first. PUR won’t take the pesticide without it.');
   }
   const at = new Date().toISOString();
@@ -153,7 +154,7 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
     const current = currentPurMark(item.purHistory);
     const next = input.undo
       ? current?.at === input.undo && item.purHistory.map(mark => (mark === current ? { ...mark, undone: { by, at } } : mark))
-      : isPurDue(purTask(item).task) && [...item.purHistory, { inPur: forPur(item), by, at }];
+      : purTask(item) === 'add' && [...item.purHistory, { inPur: forPur(item), by, at }];
     if (!next) continue;
     try {
       await zite.pesticideApplications.update({ id: item.id, record: { purHistory: JSON.stringify(next) } });
@@ -171,8 +172,8 @@ export async function savePurMark(input: { records: readonly { id: string; seen:
 const PUR_PAGE = 1_500;
 
 /**
- * Where each activity's pesticide stands with PUR, by the same rule as the badge and the button: still to add, change or
- * remove, blocked because the EPA registration number is missing, or entered. One whose records were all entered by mistake
+ * Where each activity's pesticide stands with PUR, by the same rule as the badge and the button: still to add,
+ * blocked because the EPA registration number is missing, or entered. One whose records were all entered by mistake
  * and never put in PUR is in no list.
  */
 export async function activitiesByPur(): Promise<{ toDo: string[]; blocked: string[]; entered: string[] }> {
@@ -198,7 +199,7 @@ export async function activitiesByPur(): Promise<{ toDo: string[]; blocked: stri
   }
   const status = [...byActivity].map(([id, items]) => [id, purStatus(items)] as const);
   return {
-    toDo: status.filter(([, value]) => value === 'pending' || value === 'needs_updating').map(([id]) => id),
+    toDo: status.filter(([, value]) => value === 'pending').map(([id]) => id),
     blocked: status.filter(([, value]) => value === 'blocked').map(([id]) => id),
     entered: status.filter(([, value]) => value === 'added').map(([id]) => id),
   };

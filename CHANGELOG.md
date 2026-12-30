@@ -9,6 +9,11 @@
   - Repeated and empty details are gone. A baiting request no longer lists its location, cross street and date again under the title. Locations no longer show counts of zero.
   - Dashes in tables are words, such as "No request" and "Nothing missing". Cross streets always read "Near 14th Street".
   - Pestec results: Sewer problems, Mosquitoes and To review show the address. Before, they showed only the request number. Sewer problems and Mosquitoes show where Pestec says the structure is, and name the request's address under it when that is a different one.
+- **A logged pesticide can't be changed by the technician** (David asked). Not live until the staff app is published.
+  - Once a pesticide is logged, only a supervisor can correct it, and only until the report is marked as added to PUR. To fix one after that, undo the PUR mark first. Log activity says so under the product and amount.
+  - "PUR needs updating", the yellow "What to change in PUR" box and "Mark as updated in PUR" are gone. A report changed after an older mark says "Added to PUR".
+  - Only a supervisor can add a missing EPA registration number.
+  - The rest of a mosquito report can still be edited, as before.
 - **Less on Review and the PUR Log** (David asked). Not live until the staff app is published.
   - Review: the summary above the tabs is gone, and so is the count of demo records. The numbers on the tabs say the same.
   - PUR Log cards show what goes into PUR: the address, the status, the site, when and who, and each product. Notes, what was seen, products entered by mistake, PUR history and the map links are under More details.

@@ -24,7 +24,7 @@ export const correctPesticideApplication = signedInFn({ method: 'POST', descript
   }))
   .handler(({ data, context }) => correctApplication(data, context.user));
 
-export const markPur = signedInFn({ method: 'POST', description: "Records that the state's Pesticide Use Report matches the pesticide on one or more mosquito reports, or undoes that" })
+export const markPur = signedInFn({ method: 'POST', description: "Records that the pesticide on one or more mosquito reports is in the state's Pesticide Use Report, or undoes that" })
   .validator(z.object({
     records: z.array(z.object({ id: z.string().uuid(), seen: z.number().int().min(0) })).min(1).max(PUR_MARK_MAX),
     /** The time of the mark to take back. */

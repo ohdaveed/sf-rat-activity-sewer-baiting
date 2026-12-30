@@ -2,11 +2,10 @@ import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Banner } from '@project/components/ui/banner';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
-import { isPurDue, lastPurMark, lastPurUndo, purTask, purTaskText } from '../lib/pesticide';
+import { isInPur, lastPurMark, lastPurUndo, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
 import { AddEpaNumber } from './PesticideCorrection';
 import { RichTooltip } from './RichTooltip';
@@ -48,14 +47,11 @@ export function usePur(items: Applied[], location: string) {
       }, 100);
     },
   });
-  const tasks = items.map(item => ({ id: item.id, ...purTask(item), text: purTaskText(item) }));
   const last = lastPurMark(items);
   const undone = lastPurUndo(items);
-  const due = tasks.some(item => isPurDue(item.task));
-  const blocked = items.filter((_, index) => tasks[index]!.task === 'blocked');
-  // Nothing from this report is in PUR yet, so the pesticide list already says what to add.
-  const isNew = tasks.every(item => !item.inPur);
-  return { save, place, location, tasks, last, undone, due, blocked, isNew, label: isNew ? 'Mark as added to PUR' : 'Mark as updated in PUR', earlier: (due && last ? 1 : 0) + (undone ? 1 : 0) };
+  const due = items.some(item => purTask(item) === 'add');
+  const blocked = items.filter(item => purTask(item) === 'blocked');
+  return { save, place, location, last, undone, due, blocked, inPur: items.some(isInPur), earlier: (due && last ? 1 : 0) + (undone ? 1 : 0) };
 }
 
 type Pur = ReturnType<typeof usePur>;
@@ -65,47 +61,29 @@ export function PurMarkButton({ pur, quiet = false, className }: { pur: Pur; qui
   if (!pur.due) return null;
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      {/* Solid for a new entry, outlined for a change to one PUR already has, so the two don't look alike down a list. `quiet` outlines both, for a table where the
-          status beside each row tells them apart and the solid button is the one for every selected row. */}
-      <Button type="button" variant={pur.isNew && !quiet ? 'default' : 'outline'} className="min-h-tap flex-1 font-label text-label-md" disabled={pur.save.isPending} aria-label={`${pur.label}: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : pur.label}</Button>
+      {/* `quiet` is for the table, where the solid button is the one for every selected row. */}
+      <Button type="button" variant={quiet ? 'outline' : 'default'} className="min-h-tap flex-1 font-label text-label-md" disabled={pur.save.isPending} aria-label={`Mark as added to PUR: ${pur.location}`} onClick={() => pur.save.mutate(undefined)}>{pur.save.isPending ? 'Saving…' : 'Mark as added to PUR'}</Button>
       <RichTooltip title="CDPR PUR tracking" description="Records that this pesticide use was entered in the state’s PUR site. Never edits the field report, and you can undo the mark." label="About CDPR PUR tracking" />
     </span>
   );
 }
 
-/** Takes back the last PUR mark. It never changes the report or what the technician edited. */
+/** Takes back the last PUR mark. It never changes the report. After it, a supervisor can correct the pesticide. */
 function PurUndo({ pur, words = 'Undo' }: { pur: Pur; words?: string }) {
   const { last } = pur;
   if (!last) return null;
   return <Button type="button" variant="link" className="min-h-tap min-w-tap justify-start px-0 font-label text-label-md text-link underline" disabled={pur.save.isPending} aria-label={`Undo PUR mark: ${pur.location}`} onClick={() => pur.save.mutate(last.at)}>{words}</Button>;
 }
 
-/** The yellow list of what to change on the state's site, for a report edited after it was marked. */
-export function PurToChange({ pur, className }: { pur: Pur; className?: string }) {
-  if (!pur.due || pur.isNew) return null;
-  return (
-    <Banner
-      announce="off"
-      aria-busy={pur.save.isPending}
-      className={cn('p-md', className)}
-      title={<span className="flex items-center gap-1.5">What to change in PUR<RichTooltip title="Edited after marking" description="A technician updated this report after it was marked in PUR. Update the matching entry on the state site, then mark updated." label="About edited PUR reports" /></span>}
-    >
-      <ul className="list-disc space-y-1 pl-4">
-        {pur.tasks.map(item => item.text && <li key={item.id}>{item.text}</li>)}
-      </ul>
-    </Banner>
-  );
-}
-
 /** What keeps a product out of PUR, and the way to fix it for whoever can. */
-export function PurBlocked({ pur, technicianName, className }: { pur: Pur; technicianName: string; className?: string }) {
+export function PurBlocked({ pur, className }: { pur: Pur; className?: string }) {
   if (!pur.blocked.length) return null;
   return (
     <ul aria-label="Missing EPA registration numbers" className={cn('space-y-sm font-body text-body-sm', className)}>
       {pur.blocked.map(item => (
         <li key={item.id} className="space-y-xs">
           <p className="break-words"><span className="font-medium">{item.product || 'This product'}</span> can’t go in PUR without an EPA registration number.</p>
-          {item.canCorrect ? <AddEpaNumber item={item} location={pur.location} /> : <p className="text-muted-foreground">Ask {technicianName || 'the technician'} or a supervisor to add it.</p>}
+          {item.canCorrect ? <AddEpaNumber item={item} location={pur.location} /> : <p className="text-muted-foreground">Ask a supervisor to add it.</p>}
         </li>
       ))}
     </ul>
@@ -118,7 +96,7 @@ export function PurNotNeeded({ pur, olderPesticide, className }: { pur: Pur; old
   return <p className={cn('font-body text-body-sm text-muted-foreground', className)}>{olderPesticide ? 'Logged with an older form, so it can’t be marked here. Check that it is in PUR.' : 'No PUR action needed'}</p>;
 }
 
-/** Who marked an up-to-date report, with Undo in view. */
+/** Who marked it in PUR, with Undo in view. */
 export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
   const { last } = pur;
   if (pur.due || !last) return null;
@@ -126,7 +104,7 @@ export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
     <div className={cn('flex flex-wrap items-center gap-x-3 font-body text-body-sm', className)}>
       <p className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-        <span><span className="font-medium">{pur.isNew ? 'Removed from PUR' : pur.blocked.length ? 'The rest was added to PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
+        <span><span className="font-medium">{!pur.inPur ? 'Removed from PUR' : pur.blocked.length ? 'The rest was added to PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
       </p>
       <PurUndo pur={pur} />
     </div>

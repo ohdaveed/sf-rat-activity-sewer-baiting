@@ -796,6 +796,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
                       </div>
                     );
                   })}
+                  {pin.pesticides.length > 0 && <p className="font-body text-body-sm text-muted-foreground">Check the product and amount. After you send this, only a supervisor can change them.</p>}
                   {isBackdated(pin) && (
                     <Question ask="appliedAt" problem={problem} label="When did you apply it?" htmlFor={id('applied')}>
                       <Input id={id('applied')} type="datetime-local" className={fieldInputClass} max={latestLocalNow} value={pin.appliedAt || seenAt(pin)} onChange={event => onChange({ appliedAt: event.target.value })} />

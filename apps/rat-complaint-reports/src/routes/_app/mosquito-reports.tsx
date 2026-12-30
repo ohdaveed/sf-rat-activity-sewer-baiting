@@ -25,7 +25,7 @@ import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
 import { PesticideList, appliedTime } from '../../components/PesticideCorrection';
-import { MOSQUITO_RESULTS_ID, PurBlocked, PurDone, PurHistoryList, PurMarkButton, PurNotNeeded, PurToChange, usePur } from '../../components/PurStatus';
+import { MOSQUITO_RESULTS_ID, PurBlocked, PurDone, PurHistoryList, PurMarkButton, PurNotNeeded, usePur } from '../../components/PurStatus';
 import { directionsFromHere } from '../../lib/directions-from-here';
 import { directionsUrl, googleMapsUrl } from '../../lib/map-pins';
 import { purStatus } from '../../lib/pesticide';
@@ -237,7 +237,7 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
   // A report with no pesticide records keeps what was seen in view: there is nothing to enter, and on an older report that line
   // can be the only place a pesticide is named.
   const seen = report.summary.charAt(0).toUpperCase() + report.summary.slice(1);
-  // A product entered by mistake has nothing to type into PUR. When it has to come out of PUR, the yellow box says so.
+  // A product entered by mistake has nothing to type into PUR.
   const [applied, mistakes] = [report.pesticides.filter(item => !item.mistake), report.pesticides.filter(item => item.mistake)];
   // One time for the card when every product shares it. Products applied at different times each keep their own.
   const times = [...new Set((applied.length ? applied : mistakes).map(item => item.appliedAt))];
@@ -264,10 +264,9 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       </p>
       {!treated && <p className="mt-1 font-body text-body-sm">{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
       {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} />}
-      <PurToChange pur={pur} className="mt-2" />
       <PesticideList items={applied} location={report.location} showTime={times.length > 1} className="mt-3" />
       {report.pesticides.some(canCopyForPur) && <CopyButton className="-ml-4 mt-1 min-h-tap" done="Summary copied." aria-label={`Copy summary: ${report.location}`} text={() => purSummaryText(report)}>Copy summary</CopyButton>}
-      <PurBlocked pur={pur} technicianName={report.technicianName} className="mt-3" />
+      <PurBlocked pur={pur} className="mt-3" />
       <PurNotNeeded pur={pur} olderPesticide={report.olderPesticide} className="mt-3" />
       <PurDone pur={pur} className="mt-3" />
       {(hasDetails || pur.due) && (

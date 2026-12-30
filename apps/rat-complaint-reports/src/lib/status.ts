@@ -1,7 +1,7 @@
 // One entry per status, shared by every screen in both apps. This is the only place that says which
 // status gets which words and which tone. A pill is only for an exception, in one of four tiers:
 //   danger   urgent, act now        Overdue, Needs resend, Needs follow-up, Could not treat
-//   caution  pending or incomplete  Not in PUR yet, PUR needs updating, Not confirmed, Not finished, Partly treated
+//   caution  pending or incomplete  Not in PUR yet, Not confirmed, Not finished, Partly treated
 //   info     a label, no action     Backdated
 //   test     not the real thing     Test send, Test mode, Demo
 // A normal status is `plain` text and a finished one is `quiet` gray text. `arrangeBadges` at the end of this
@@ -10,7 +10,7 @@
 //
 // The keys here are for the screen only. Stored values ("Responded", "76-100%", "Inspected") never change:
 // each family has a function that turns the stored value into a key.
-import { RefreshCw, type LucideIcon } from 'lucide-react';
+import { type LucideIcon } from 'lucide-react';
 import type { BadgeTone } from '@project/components/lib/badge-tones';
 
 export { BADGE_TONES, isPillTone, type BadgeTone } from '@project/components/lib/badge-tones';
@@ -122,11 +122,10 @@ export const treatedTone = (treated: string): BadgeTone => (treated === 'Baited'
 
 // ── PUR: is the pesticide in the state's Pesticide Use Report? ───────────────────────────────────────
 
-export type PurStatus = 'pending' | 'needs_updating' | 'blocked' | 'added';
+export type PurStatus = 'pending' | 'blocked' | 'added';
 
 export const PUR_BADGES: Record<PurStatus, BadgeSpec> = {
   pending: badge('Not in PUR yet', 'caution'),
-  needs_updating: { ...badge('PUR needs updating', 'caution'), icon: RefreshCw },
   blocked: badge('Missing EPA Reg. No.', 'danger'),
   added: badge('Added to PUR', 'quiet'),
 };
@@ -228,7 +227,7 @@ export const MAX_PILLS = 2;
  */
 export const ACTION_ORDER = [
   'Needs resend', 'Edited: resend', 'No link: resend', 'May be sent: resend', 'Could not treat', 'Overdue', 'Needs follow-up',
-  'Not finished', 'PUR needs updating', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed',
+  'Not finished', 'Not in PUR yet', 'Needs updating', 'Partly treated', 'Not confirmed',
   // Not in David's order. He asked for it under the two-pill limit, so it comes after everything he ranked.
   'Mosquito larvae',
 ] as const;

@@ -106,19 +106,20 @@ describe('purStatus, the badge on a PUR Log report', () => {
     // The other product can still go in.
     assert.equal(purStatus([record({ registration: '' }), record()]), 'pending');
     assert.equal(purStatus([record({ registration: '' }), record({ purHistory: [marked(briquet)] })]), 'blocked');
-    // It has to come out of PUR, or never went in, so its number doesn't matter.
-    assert.equal(purStatus([record({ registration: '', mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
+    // It never went in, so its number doesn't matter.
     assert.equal(purStatus([record({ registration: '', mistake: true })]), null);
   });
   it('is pending until someone marks it, and again after that mark is undone', () => {
     assert.equal(purStatus([record()]), 'pending');
     assert.equal(purStatus([record({ purHistory: [marked(briquet, true)] })]), 'pending');
   });
-  it('is added once PUR holds what was applied', () => assert.equal(purStatus([record({ purHistory: [marked(briquet)] })]), 'added'));
-  it('needs updating after a correction, or when one product of two is still to add', () => {
-    assert.equal(purStatus([record({ amount: 2, purHistory: [marked(briquet)] })]), 'needs_updating');
-    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet)] })]), 'needs_updating');
-    assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'needs_updating');
+  it('is added once it is marked, and stays so for one changed before changes were locked', () => {
+    assert.equal(purStatus([record({ purHistory: [marked(briquet)] })]), 'added');
+    assert.equal(purStatus([record({ amount: 2, purHistory: [marked(briquet)] })]), 'added');
+    assert.equal(purStatus([record({ mistake: true, purHistory: [marked(briquet)] })]), 'added');
+  });
+  it('is pending while one product of two is still to add', () => {
+    assert.equal(purStatus([record({ purHistory: [marked(briquet)] }), record({ product: 'CocoBear Oil' })]), 'pending');
   });
   it('has none for a mistake that never reached PUR, or was taken back out', () => {
     assert.equal(purStatus([record({ mistake: true })]), null);
