@@ -56,6 +56,7 @@ const NAV_ICONS: Record<NavSection, LucideIcon> = {
   baiting: Send,
   pestec: BarChart3,
   mosquito: Bug,
+  surveillance: BarChart3,
   emails: Mail,
 };
 
@@ -83,6 +84,8 @@ function AppLayout() {
                 ? 'pestec'
                 : pathname.startsWith('/mosquito-reports')
                   ? 'mosquito'
+                  : pathname.startsWith('/surveillance')
+                    ? 'surveillance'
                   : pathname.startsWith('/email-samples')
                     ? 'emails'
                     : 'complaints';

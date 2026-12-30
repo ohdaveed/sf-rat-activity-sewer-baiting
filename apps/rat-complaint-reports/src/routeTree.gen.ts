@@ -19,6 +19,7 @@ import { Route as AppMosquitoReportsRouteImport } from './routes/_app/mosquito-r
 import { Route as AppPestecRouteImport } from './routes/_app/pestec'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSurveillanceRouteImport } from './routes/_app/surveillance'
 import { Route as AppTreatmentSitesRouteImport } from './routes/_app/treatment-sites'
 import { Route as AppBaitingRequestsIndexRouteImport } from './routes/_app/baiting-requests/index'
 import { Route as AppBaitingRequestsIdRouteImport } from './routes/_app/baiting-requests/$id'
@@ -80,6 +81,11 @@ const AppReviewRoute = AppReviewRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSurveillanceRoute = AppSurveillanceRouteImport.update({
+  id: '/surveillance',
+  path: '/surveillance',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTreatmentSitesRoute = AppTreatmentSitesRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/pestec': typeof AppPestecRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
+  '/surveillance': typeof AppSurveillanceRoute
   '/treatment-sites': typeof AppTreatmentSitesRoute
   '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
   '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/pestec': typeof AppPestecRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
+  '/surveillance': typeof AppSurveillanceRoute
   '/treatment-sites': typeof AppTreatmentSitesRoute
   '/': typeof AppIndexRoute
   '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/_app/pestec': typeof AppPestecRoute
   '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/surveillance': typeof AppSurveillanceRoute
   '/_app/treatment-sites': typeof AppTreatmentSitesRoute
   '/_app/': typeof AppIndexRoute
   '/_app/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/pestec'
     | '/review'
     | '/settings'
+    | '/surveillance'
     | '/treatment-sites'
     | '/baiting-requests/$id'
     | '/baiting-requests/new'
@@ -257,6 +267,7 @@ export interface FileRouteTypes {
     | '/pestec'
     | '/review'
     | '/settings'
+    | '/surveillance'
     | '/treatment-sites'
     | '/'
     | '/baiting-requests/$id'
@@ -282,6 +293,7 @@ export interface FileRouteTypes {
     | '/_app/pestec'
     | '/_app/review'
     | '/_app/settings'
+    | '/_app/surveillance'
     | '/_app/treatment-sites'
     | '/_app/'
     | '/_app/baiting-requests/$id'
@@ -372,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/surveillance': {
+      id: '/_app/surveillance'
+      path: '/surveillance'
+      fullPath: '/surveillance'
+      preLoaderRoute: typeof AppSurveillanceRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/treatment-sites': {
@@ -477,6 +496,7 @@ interface AppRouteChildren {
   AppPestecRoute: typeof AppPestecRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSurveillanceRoute: typeof AppSurveillanceRoute
   AppTreatmentSitesRoute: typeof AppTreatmentSitesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppBaitingRequestsIdRoute: typeof AppBaitingRequestsIdRoute
@@ -502,6 +522,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPestecRoute: AppPestecRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSurveillanceRoute: AppSurveillanceRoute,
   AppTreatmentSitesRoute: AppTreatmentSitesRoute,
   AppIndexRoute: AppIndexRoute,
   AppBaitingRequestsIdRoute: AppBaitingRequestsIdRoute,

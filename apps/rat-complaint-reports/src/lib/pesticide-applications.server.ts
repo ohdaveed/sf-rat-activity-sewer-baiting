@@ -20,7 +20,7 @@ const notPractice = (row: string) => `COALESCE(${row}.location, '') NOT ILIKE 'T
 const sfDay = (column: string) => `(${column} AT TIME ZONE 'America/Los_Angeles')::date`;
 
 /** Every application from `start` up to, but not including, `end`. Both are San Francisco days, YYYY-MM-DD. */
-export async function loadApplications(start: string, end: string): Promise<ReportedApplication[]> {
+export async function loadApplications(start: string, end: string, includePractice = false): Promise<ReportedApplication[]> {
   const found: ReportedApplication[] = [];
   for (let offset = 0; ; offset += PAGE) {
     const { rows } = await zite.sql({
@@ -32,14 +32,14 @@ export async function loadApplications(start: string, end: string): Promise<Repo
           -- Only applications tied to staff activity belong in the staff PUR summary.
           AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" staff WHERE staff."pesticideApplicationsId" = p.id)
           ${archiveTablesOn() ? '' : 'AND NOT EXISTS (SELECT 1 FROM "PestecTreatmentLocationsPesticideApplications" contractor WHERE contractor."pesticideApplicationsId" = p.id)'}
-          AND ${notPractice('p')}
+          AND ${includePractice ? 'true' : notPractice('p')}
         UNION ALL
         -- Activity logged with the older form has its one product on the activity itself.
         SELECT a.id::text, a."pesticideProduct", NULL, a."pesticideAmount", a."pesticideUnit", a."loggedAt", a.location, a."crossStreet", a."zipCode", a.latitude, a.longitude
         FROM "ActivityAreas" a
         WHERE COALESCE(a."pesticideProduct", '') <> ''
           AND ${sfDay('a."loggedAt"')} >= $1::date AND ${sfDay('a."loggedAt"')} < $2::date
-          AND ${notPractice('a')}
+          AND ${includePractice ? 'true' : notPractice('a')}
           AND NOT EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" link WHERE link."activityAreasId" = a.id)
         ORDER BY "appliedAt", id
         LIMIT ${PAGE} OFFSET $3`,
