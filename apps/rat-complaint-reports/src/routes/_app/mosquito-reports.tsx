@@ -18,9 +18,9 @@ import { Disclosure } from '@project/components/ui/disclosure';
 import { AddressLink } from '../../components/AddressLink';
 import { CopyButton } from '../../components/CopyButton';
 import { FilterSelect } from '../../components/FilterSelect';
-import { PurMonthlySummary } from '../../components/PurMonthlySummary';
+import { monthlySummaryQuery, PurMonthlySummary } from '../../components/PurMonthlySummary';
 import { PurTable } from '../../components/PurTable';
-import { APPLIED_LABELS, APPLIED_RANGES, canCopyForPur, purSummaryText, type AppliedRange } from '../../lib/pur-log';
+import { APPLIED_LABELS, APPLIED_RANGES, canCopyForPur, purSummaryText, recentMonths, type AppliedRange } from '../../lib/pur-log';
 import { CorrectionHistory } from '../../components/CorrectionHistory';
 import { LevelText } from '../../components/LevelText';
 import { CorrectMosquitoReport, SendMissedAlert } from '../../components/MosquitoCorrection';
@@ -55,10 +55,13 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
   head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
   loaderDeps: ({ search }) => ({ report: search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report }),
   loader: async ({ context, deps }) => {
+    const months = recentMonths();
     await Promise.all([
       !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
+      deps.monthly && context.queryClient.query(monthlySummaryQuery(months[0].value)).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
+    return { months };
   },
   component: MosquitoReportsPage,
 });
@@ -68,6 +71,7 @@ const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeSty
 const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen ${dateTime.format(new Date(value))}` : 'Time not recorded');
 
 function MosquitoReportsPage() {
+  const { months } = Route.useLoaderData();
   const { report, pur, q, tech, applied: appliedSearch, untreated: untreatedSearch, view, layout } = Route.useSearch();
   const navigate = Route.useNavigate();
   const missingEpa = pur === 'missing-epa' && !report;
@@ -123,7 +127,7 @@ function MosquitoReportsPage() {
             <TabsTrigger value="reports" className="flex-1 sm:flex-none">By report</TabsTrigger>
             <TabsTrigger value="monthly" className="flex-1 sm:flex-none">Monthly summary</TabsTrigger>
           </TabsList>
-          <TabsContent value="monthly" className="mt-5"><PurMonthlySummary /></TabsContent>
+          <TabsContent value="monthly" className="mt-5"><PurMonthlySummary months={months} /></TabsContent>
           <TabsContent value="reports" className="mt-5 space-y-5">{list()}</TabsContent>
         </Tabs>
       )}

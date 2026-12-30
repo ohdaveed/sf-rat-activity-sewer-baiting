@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { Loading } from '@project/components/ui/loading';
 import { EmptyState } from '@project/components/ui/empty-state';
@@ -10,19 +10,25 @@ import { NativeSelect } from '@project/components/ui/native-select';
 import { saveFile, withExcelMark } from '../lib/csv-file';
 import { getMonthlyPesticideSummary } from '../lib/mosquito-reports.functions';
 import { amountText } from '../lib/pest-details';
-import { SUMMARY_HEADERS, pasteRows, recentMonths, summaryCells, summaryCsv, type SummaryRow } from '../lib/pur-log';
+import { SUMMARY_HEADERS, pasteRows, summaryCells, summaryCsv, type SummaryRow } from '../lib/pur-log';
 import { CopyButton } from './CopyButton';
 import { CopyNumber } from './CopyNumber';
 
 const total = (row: SummaryRow) => (row.applications === row.noAmount ? 'Amount not recorded' : amountText(row.total, row.unit));
 const missing = (row: SummaryRow) => (row.noAmount && row.noAmount < row.applications ? `Leaves out ${row.noAmount} with no amount` : '');
 
+/** The PUR Log's loader and this summary share this, so the page arrives with the first month's totals. */
+export const monthlySummaryQuery = (month: string) => queryOptions({
+  queryKey: ['mosquitoReports', 'summary', month],
+  queryFn: () => getMonthlyPesticideSummary({ data: { month } }),
+  staleTime: 30_000,
+});
+
 /** One month's pesticide by product, for the state's monthly summary report. It reads the same records as the monthly pesticide report email. */
-export function PurMonthlySummary() {
-  const [months] = useState(() => recentMonths());
+export function PurMonthlySummary({ months }: { months: Array<{ value: string; label: string }> }) {
   const [month, setMonth] = useState(months[0].value);
   const label = months.find(item => item.value === month)?.label ?? month;
-  const summary = useQuery({ queryKey: ['mosquitoReports', 'summary', month], queryFn: () => getMonthlyPesticideSummary({ data: { month } }), staleTime: 30_000 });
+  const summary = useQuery(monthlySummaryQuery(month));
   const rows = summary.data;
   const applications = rows?.reduce((sum, row) => sum + row.applications, 0) ?? 0;
   const counted = `${rows?.length === 1 ? '1 row' : `${rows?.length ?? 0} rows`}, ${applications === 1 ? '1 application' : `${applications} applications`}`;
