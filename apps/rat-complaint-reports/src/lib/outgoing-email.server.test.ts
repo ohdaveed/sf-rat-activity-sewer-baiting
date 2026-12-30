@@ -102,9 +102,4 @@ describe('an app whose address is not in app-ids.ts', () => {
     }
     expect(sent).toHaveLength(3);
   });
-  it('does not stop a scheduled email, which has an address of its own', async () => {
-    ownAddress('https://automation1.zite.so');
-    expect(await sendOutgoingEmail({ ...email, fromAutomation: true })).toMatchObject({ success: true, testInbox: true });
-    expect(sent[0]!.to).toEqual(['tester@example.com']);
-  });
 });

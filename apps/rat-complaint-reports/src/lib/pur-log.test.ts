@@ -1,7 +1,6 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
-import type { ReportedApplication } from './pesticide-report-email';
-import { appliedDays, monthDays, pasteRows, purRowsText, purSummaryText, recentMonths, summaryCsv, summaryRows } from './pur-log';
+import { appliedDays, monthDays, pasteRows, purRowsText, purSummaryText, recentMonths, summaryCsv, summaryRows, type ReportedApplication } from './pur-log';
 
 // 6 PM on December 31 in San Francisco, already January 1 in UTC.
 const NEW_YEARS_EVE = new Date('2027-01-01T02:00:00Z');

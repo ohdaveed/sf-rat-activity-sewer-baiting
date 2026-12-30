@@ -3,9 +3,20 @@ import { serializeCsv } from './complaints-csv';
 import { amountText } from './pest-details';
 import { sfDayOf } from './pestec-timing';
 import { purTask, type PurMark, type PurTask } from './pesticide';
-import type { ReportedApplication } from './pesticide-report-email';
 
 // What the PUR Log filters by, copies and totals.
+
+/** One pesticide application, as the monthly summary reads it. */
+export type ReportedApplication = {
+  product: string | null;
+  registrationNumber: string | null;
+  amount: number | string | null;
+  unit: string | null;
+  appliedAt: string | null;
+  location: string | null;
+  crossStreet: string | null;
+  zipCode: string | null;
+};
 
 export const APPLIED_RANGES = ['7d', '30d', 'this_month', 'last_month'] as const;
 export type AppliedRange = (typeof APPLIED_RANGES)[number];
