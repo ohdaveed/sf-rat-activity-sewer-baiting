@@ -5,6 +5,10 @@ import { Loader } from '@googlemaps/js-api-loader';
 import { ChevronRight, Map as MapIcon, List, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Input } from '@project/components/ui/input';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@project/components/ui/tabs';
 import { Loading } from '@project/components/ui/loading';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { getMyAccess } from '../lib/reports.functions';
@@ -16,10 +20,10 @@ import { formatDay } from '../lib/dates';
 import { MAP_COLORS, PIN_SVG_PATHS } from '../lib/map-pins';
 
 const registryKey=['treatment-sites','dashboard'];
-const dashboardQuery=queryOptions({queryKey:registryKey,queryFn:()=>getTreatmentSiteDashboard(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
+export const treatmentSitesAccessQuery=queryOptions({queryKey:['supervisors','me'],queryFn:()=>getMyAccess(),staleTime:60_000,retry:false});
+export const treatmentSiteDashboardQuery=queryOptions({queryKey:registryKey,queryFn:()=>getTreatmentSiteDashboard(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
 const historyKey=(id:string)=>['treatment-sites','timeline',id];
 const PAGE=25;
-const control='min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const panel='rounded-xl border bg-card';
 const reviewLabel={activity:'Staff activity',contractor:'Pestec visit',request:'Baiting request'};
 const distanceLabel=(m:number|null)=>m===null?'Distance not recorded':m+' m apart';
@@ -35,11 +39,11 @@ function SiteStatus({status}:{status:string}){
 }
 function FollowUp(){const badge=treatmentSiteFollowUpBadge;return <Badge tone={badge.tone}>{badge.label}</Badge>;}
 function ConfirmCheck({checked,onChange,children}:{checked:boolean;onChange:(v:boolean)=>void;children:React.ReactNode}){
-  return <label className="flex min-h-11 items-start gap-3 rounded border bg-background p-3 cursor-pointer text-sm"><input className="mt-0.5 h-5 w-5 shrink-0 accent-primary focus-visible:ring-2 focus-visible:ring-ring" type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/><span>{children}</span></label>;
+  return <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded border bg-background p-3 text-sm"><Checkbox checked={checked} onCheckedChange={value=>onChange(value===true)}/><span>{children}</span></label>;
 }
 
 export function TreatmentSitesDashboard(){
-  const access=useQuery({queryKey:['supervisors','me'],queryFn:()=>getMyAccess(),staleTime:60_000,retry:false});
+  const access=useQuery(treatmentSitesAccessQuery);
   if(access.isPending)return <Loading label="Checking access"><Skeleton className="h-24"/></Loading>;
   if(access.isError)return <Problem message="Could not check your access." retry={()=>void access.refetch()}/>;
   if(!access.data.isSupervisor)return <div className="max-w-xl space-y-2"><h1 className="font-headline text-headline-md">Treatment sites</h1><p role="alert">Only supervisors can view treatment sites.</p></div>;
@@ -47,7 +51,7 @@ export function TreatmentSitesDashboard(){
 }
 
 function SupervisorDashboard(){
-  const data=useQuery(dashboardQuery);
+  const data=useQuery(treatmentSiteDashboardQuery);
   const qc=useQueryClient();
   const [tab,setTab]=useState<'sites'|'review'>('sites');
   const [query,setQuery]=useState('');
@@ -91,19 +95,20 @@ function SupervisorDashboard(){
     </dl>
     <p className="text-xs text-muted-foreground">As of {format(results.asOf)}. Signals are advisory; no requests or notices are sent here.</p>
     {message&&<div role="status" className="flex items-center gap-2 rounded border bg-success-soft p-3 text-sm text-success"><CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true"/>{message}</div>}
-    <div className="flex gap-2 border-b" aria-label="Treatment site sections">
-      <button type="button" aria-pressed={tab==='sites'} onClick={()=>setTab('sites')} className={'min-h-11 px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(tab==='sites'?'border-b-2 border-primary text-primary':'text-muted-foreground')}>Sites</button>
-      <button type="button" aria-pressed={tab==='review'} onClick={()=>setTab('review')} className={'min-h-11 px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(tab==='review'?'border-b-2 border-primary text-primary':'text-muted-foreground')}>Review queue ({results.review.length+results.pairs.length})</button>
-    </div>
-    {tab==='sites'?<>
+    <Tabs value={tab} onValueChange={value=>setTab(value as 'sites'|'review')}>
+      <TabsList aria-label="Treatment site sections">
+        <TabsTrigger value="sites">Sites</TabsTrigger>
+        <TabsTrigger value="review">Review queue ({results.review.length+results.pairs.length})</TabsTrigger>
+      </TabsList>
+      <TabsContent value="sites" className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <label className="min-w-0 space-y-1 text-sm font-semibold">Find a site<input type="search" className={control+' font-normal'} placeholder="Address or site ID" value={query} onChange={e=>{setQuery(e.target.value);setShown(PAGE);}}/></label>
-        <label className="min-w-0 space-y-1 text-sm font-semibold">Identity<select className={control+' font-normal'} value={status} onChange={e=>{setStatus(e.target.value);setShown(PAGE);}}><option value="all">All statuses</option><option>Provisional</option><option>Verified</option><option>Retired</option><option value="unknown">Not recorded</option></select></label>
-        <label className="min-w-0 space-y-1 text-sm font-semibold">Site type<select className={control+' font-normal'} value={type} onChange={e=>{setType(e.target.value);setShown(PAGE);}}><option value="all">All types</option>{types.map(t=><option key={t}>{t}</option>)}</select></label>
+        <label className="min-w-0 space-y-1 text-sm font-semibold">Find a site<Input type="search" placeholder="Address or site ID" value={query} onChange={e=>{setQuery(e.target.value);setShown(PAGE);}}/></label>
+        <label className="min-w-0 space-y-1 text-sm font-semibold">Identity<NativeSelect value={status} onChange={e=>{setStatus(e.target.value);setShown(PAGE);}}><option value="all">All statuses</option><option value="Provisional">Provisional</option><option value="Verified">Verified</option><option value="Retired">Retired</option><option value="unknown">Not recorded</option></NativeSelect></label>
+        <label className="min-w-0 space-y-1 text-sm font-semibold">Site type<NativeSelect value={type} onChange={e=>{setType(e.target.value);setShown(PAGE);}}><option value="all">All types</option>{types.map(t=><option key={t} value={t}>{t}</option>)}</NativeSelect></label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-primary" checked={followUp} onChange={e=>{setFollowUp(e.target.checked);setShown(PAGE);}}/>Needs attention only</label>
-        <div className="flex rounded-md border bg-card p-1" aria-label="Site display"><Button variant={map?'ghost':'secondary'} className="min-h-11" aria-pressed={!map} onClick={()=>setMap(false)}><List className="mr-1 h-4 w-4" aria-hidden="true"/>List</Button><Button variant={map?'secondary':'ghost'} className="min-h-11" aria-pressed={map} onClick={()=>setMap(true)}><MapIcon className="mr-1 h-4 w-4" aria-hidden="true"/>Map</Button></div>
+        <label className="flex min-h-11 items-center gap-2 text-sm"><Checkbox aria-label="Show treatment sites needing attention only" checked={followUp} onCheckedChange={value=>{setFollowUp(value===true);setShown(PAGE);}}/>Needs attention only</label>
+        <div role="group" aria-label="Site display" className="flex rounded-md border bg-card p-1"><Button variant={map?'ghost':'secondary'} className="min-h-11" aria-pressed={!map} onClick={()=>setMap(false)}><List className="mr-1 h-4 w-4" aria-hidden="true"/>List</Button><Button variant={map?'secondary':'ghost'} className="min-h-11" aria-pressed={map} onClick={()=>setMap(true)}><MapIcon className="mr-1 h-4 w-4" aria-hidden="true"/>Map</Button></div>
       </div>
       {map&&<TreatmentSiteMap sites={found} selected={selected} onSelect={select}/>}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -116,7 +121,11 @@ function SupervisorDashboard(){
           {selectedSite?<SiteDetail key={selectedSite.id} site={selectedSite} onVerify={()=>verify.mutate(selectedSite)} verifying={verify.isPending} error={verify.isError&&verify.variables?.id===selectedSite.id?errorText(verify.error):''} onReset={()=>verify.reset()}/>:<p className="p-5 text-sm text-muted-foreground">Select a site to see its identity, activity, and treatment history.</p>}
         </section>
       </div>
-    </>:<ReviewQueue data={results} siteById={siteById} onSelect={select} onLink={(row,site)=>link.mutate({row,site})} linking={link.isPending} activeId={link.variables?.row.id} error={link.isError?errorText(link.error):''} onReset={()=>link.reset()}/>}
+      </TabsContent>
+      <TabsContent value="review" className="mt-0">
+        <ReviewQueue data={results} siteById={siteById} onSelect={select} onLink={(row,site)=>link.mutate({row,site})} linking={link.isPending} activeId={link.variables?.row.id} error={link.isError?errorText(link.error):''} onReset={()=>link.reset()}/>
+      </TabsContent>
+    </Tabs>
   </div>;
 }
 
@@ -166,7 +175,7 @@ function ReviewCard({row,siteById,onLink,linking,active,error,onReset}:{row:Revi
     {row.matches.length>0&&<ul className="space-y-2">{row.matches.map(match=><li key={match.siteId} className="rounded border bg-card p-2 text-sm"><p className="font-medium break-words">{match.description}</p><p className="text-xs text-muted-foreground">{distanceLabel(match.distanceM)} · {treatmentSiteStatusBadge(match.identityStatus).label}{match.exact?' · Exact evidence':''}{!match.canLink?' · Cannot link here':''}</p></li>)}</ul>}
     {row.unresolvedNearby>0&&<p className="text-xs text-muted-foreground">{row.unresolvedNearby} other unlinked {row.unresolvedNearby===1?'report is':'reports are'} a possible match.</p>}
     {linkable.length===0?<p className="text-sm text-muted-foreground">No existing site can be safely selected. Check the physical point before adding or changing a site.</p>:<>
-      <label className="block text-sm font-semibold space-y-1">Choose the existing site<select className={control+' font-normal'} value={selection} onChange={e=>{setSelection(e.target.value);setConfirmed(false);onReset();}}><option value="">Select a site</option>{linkable.map(m=><option key={m.siteId} value={m.siteId}>{m.description} ({distanceLabel(m.distanceM)})</option>)}</select></label>
+      <label className="block space-y-1 text-sm font-semibold">Choose the existing site<NativeSelect value={selection} onChange={e=>{setSelection(e.target.value);setConfirmed(false);onReset();}}><option value="">Select a site</option>{linkable.map(m=><option key={m.siteId} value={m.siteId}>{m.description} ({distanceLabel(m.distanceM)})</option>)}</NativeSelect></label>
       {chosen&&<ConfirmCheck checked={confirmed} onChange={v=>{setConfirmed(v);onReset();}}>I checked both records and confirmed the same physical point.</ConfirmCheck>}
       <Button className="w-full min-h-11 sm:w-auto" disabled={!chosen||!confirmed||linking} onClick={()=>{if(chosen)onLink(row,chosen);}}>{active&&linking?'Linking…':'Link report'}</Button>
     </>}

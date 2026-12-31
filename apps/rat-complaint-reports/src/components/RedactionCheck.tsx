@@ -119,11 +119,6 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
   const endDrag = () => { drag.current = null; };
   const onKey = (event: KeyboardEvent, index: number) => {
     if (busy) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      setSelected(current => current === index ? null : index);
-      return;
-    }
     if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeBox(index); return; }
     const by = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }[event.key];
     if (!by) return;
@@ -171,12 +166,14 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
         <div ref={pageRef} className="relative select-none" style={{ width: zoomed ? '220%' : '100%' }} onPointerDown={() => setSelected(null)}>
           <img src={page.url} alt={`Page ${pageIndex + 1} of ${fileName}`} className="block w-full" draggable={false} />
           {page.boxes.map((box, index) => (
-            <div
+            <button
               key={index}
-              role="button"
-              tabIndex={0}
+              type="button"
               aria-label={`Black box ${index + 1} of ${page.boxes.length}. Press Enter or Space to select or deselect it. Arrow keys move it, Shift with arrow keys resizes it, Delete removes it.`}
               aria-pressed={selected === index}
+              onClick={event => {
+                if (event.detail === 0) setSelected(current => current === index ? null : index);
+              }}
               onKeyDown={event => onKey(event, index)}
               onPointerDown={event => startDrag(event, index, false)}
               onPointerMove={onDrag}
@@ -199,7 +196,7 @@ export function RedactionCheck({ check, fileName, onApprove, onFailed }: {
                   <span className="h-4 w-4 rounded-full border-2 border-white bg-primary" />
                 </span>
               )}
-            </div>
+            </button>
           ))}
         </div>
       </div>
