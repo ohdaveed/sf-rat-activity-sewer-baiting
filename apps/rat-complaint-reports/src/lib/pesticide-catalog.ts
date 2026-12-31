@@ -18,11 +18,14 @@ export function staffProductLink(catalog: readonly ProductCatalogRow[], product:
   return matches.length === 1 ? matches[0]?.id : undefined;
 }
 
+/** Pestec's invoice counts bait pieces as "Each", and the catalog and Pestec's form count the same pieces as "Blocks". */
+const pieces = (unit: string | null | undefined) => (key(unit) === 'Each' ? 'Blocks' : key(unit));
+
 /** Pestec does not enter a registration number in its form. Never infer one or link an unverified entry. */
 export function contractorProductLink(catalog: readonly ProductCatalogRow[], product: string | null | undefined, unit: string | null | undefined): string | undefined {
   if (!key(product) || !key(unit)) return undefined;
   const matches = catalog.filter(row => active(row) && row.productCategory === 'Rodenticide'
-    && key(row.productName) === key(product) && key(row.recordedUnit) === key(unit));
+    && key(row.productName) === key(product) && pieces(row.recordedUnit) === pieces(unit));
   return matches.length === 1 && matches[0]?.catalogStatus === 'Verified' && key(matches[0].recordedRegistrationNumber)
     ? matches[0].id : undefined;
 }

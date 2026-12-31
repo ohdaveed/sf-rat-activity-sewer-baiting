@@ -99,6 +99,19 @@ describe('a correction to a sent visit', () => {
     expect(places()[0]).toMatchObject({ baitProduct: null, baitProductRecord: [] });
   });
 
+  it('keeps the invoice’s ounces for each piece when Pestec fixes a count', async () => {
+    const card = (baitPlaced: number, baitUnit = 'Each') => place({ treated: 'Baited', baitProduct: 'Bait A', baitPlaced, baitUnit, baitEaten: 'None eaten', baitConsumed: 0 });
+    await send(report({}, card(6)));
+    expect(places()[0]!.undilutedQtyOz).toBeUndefined();
+    // As the invoice import files it: its own row key, and the ounces.
+    Object.assign(places()[0]!, { rowKey: 'key-1:abcd:0', undilutedQtyOz: 1.6932 });
+    await correct(report({}, card(12)));
+    expect(places()).toHaveLength(1);
+    expect(places()[0]).toMatchObject({ baitPlaced: 12, baitUnit: 'Each', undilutedQtyOz: 3.3864 });
+    await correct(report({}, card(12, 'oz')));
+    expect(places()[0]).toMatchObject({ baitUnit: 'oz', undilutedQtyOz: null });
+  });
+
   it('puts the visit back on the review list and tells staff', async () => {
     await send(report());
     Object.assign(visits()[0]!, { reviewStatus: 'Reviewed', reviewedBy: ['u1'], reviewedAt: '2026-12-21T00:00:00Z' });

@@ -13,6 +13,10 @@ describe('pesticide catalog identity', () => {
   });
   it('only links unambiguous verified contractor rodenticide products', () => {
     expect(contractorProductLink([bait], 'Bait A', 'Blocks')).toBe('bait');
+    // Pestec's invoice calls the same pieces "Each".
+    expect(contractorProductLink([bait], 'Bait A', 'Each')).toBe('bait');
+    expect(contractorProductLink([{...bait, recordedUnit:'Each'}], 'Bait A', 'Each')).toBe('bait');
+    expect(contractorProductLink([bait], 'Bait A', 'oz')).toBeUndefined();
     expect(contractorProductLink([{...bait, catalogStatus:'Needs verification'}], 'Bait A', 'Blocks')).toBeUndefined();
     expect(contractorProductLink([{...bait, productCategory:'Larvicide'}], 'Bait A', 'Blocks')).toBeUndefined();
     expect(contractorProductLink([{...bait, recordedRegistrationNumber:''}], 'Bait A', 'Blocks')).toBeUndefined();

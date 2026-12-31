@@ -41,6 +41,20 @@ const toNumber = (value: string) => {
 /** The mosquito questions show for standing water, or once someone says they saw adults. */
 export const mosquitoShown = (row: Pick<FormLocation, 'standingWater' | 'showMosquito'>) => row.standingWater === 'Yes' || row.showMosquito;
 
+/** Some words in "Evidence of activity" also answer a question further down the card, so nobody has to say it twice. */
+export function pickEvidence(row: Pick<FormLocation, 'evidence' | 'missingHardware' | 'mosquitoesSeen' | 'standingWater' | 'showMosquito'>, evidence: FormLocation['evidence']): Partial<FormLocation> {
+  const added = (item: FormLocation['evidence'][number]) => evidence.includes(item) && !row.evidence.includes(item);
+  const removed = (item: FormLocation['evidence'][number]) => !evidence.includes(item) && row.evidence.includes(item);
+  const otherHardware = row.missingHardware.filter(item => item !== 'None' && item !== 'Wire');
+  return {
+    evidence,
+    ...(added('No wire') ? { missingHardware: [...otherHardware, 'Wire' as const] } : removed('No wire') ? { missingHardware: otherHardware } : {}),
+    ...(added('Inaccessible') ? { obstructed: true } : {}),
+    // Opens "Mosquitoes seen?", which asks which kind.
+    ...(added('Mosquitoes') ? { showMosquito: true } : removed('Mosquitoes') && !row.mosquitoesSeen ? { showMosquito: false } : {}),
+  };
+}
+
 /** The shape the shared schema checks. Only answers still on screen are in it. */
 export function toSubmission(state: FormState) {
   return {

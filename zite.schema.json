@@ -2928,6 +2928,11 @@
                   "value": "resr",
                   "label": "lb",
                   "color": "blue"
+                },
+                {
+                  "value": "shQV",
+                  "label": "Each",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -3044,6 +3049,41 @@
                   "value": "r8hS",
                   "label": "Other",
                   "color": "lime"
+                },
+                {
+                  "value": "jt4B",
+                  "label": "American cockroaches",
+                  "color": "purple"
+                },
+                {
+                  "value": "hivD",
+                  "label": "No wire",
+                  "color": "orange"
+                },
+                {
+                  "value": "or5W",
+                  "label": "Inaccessible",
+                  "color": "blue"
+                },
+                {
+                  "value": "k968",
+                  "label": "Sightings",
+                  "color": "gray"
+                },
+                {
+                  "value": "bovn",
+                  "label": "Moldy bait",
+                  "color": "red"
+                },
+                {
+                  "value": "iQe7",
+                  "label": "Not found",
+                  "color": "yellow"
+                },
+                {
+                  "value": "ta2G",
+                  "label": "Mosquitoes",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -3365,6 +3405,18 @@
             "name": "PUC ID",
             "type": "single_line_text",
             "template": {}
+          }
+        },
+        {
+          "id": "fwBqpa4SbDK",
+          "sdkName": "undilutedQtyOz",
+          "definition": {
+            "name": "Undiluted Qty (oz)",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 4
+            }
           }
         }
       ]

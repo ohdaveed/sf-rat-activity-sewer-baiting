@@ -392,6 +392,14 @@ describe('hardware, evidence and obstruction notes', () => {
     assert.deepEqual(normalizeEvidence('None seen'), ['None seen']);
     assert.equal(normalizeEvidence('None, droppings'), null);
   });
+
+  it('reads the words on Pestec’s log sheet, and what they say about other columns', () => {
+    assert.deepEqual(normalizeEvidence('No Wire, American Cockroaches, Moldy Bait'), ['No wire', 'American cockroaches', 'Moldy bait']);
+    assert.deepEqual(normalizeEvidence('None, No Wire'), ['None seen', 'No wire']);
+    const { problems, readyVisits } = check(row('', '', 'No Wire', '', 'No'), row('', '', 'Inaccessible', '', 'No'), row('No', '', 'Mosquitoes', '', 'No'));
+    assert.deepEqual(readyVisits.flatMap(visit => visit.locations).map(loc => [loc.obstructed, loc.missingHardware]), [[false, ['Wire']], [true, []]]);
+    assert.deepEqual(problems.map(item => item.reasons), [['Evidence of Activity says Mosquitoes, but Mosquitoes Seen does not say which kind']]);
+  });
 });
 
 describe('the two manhole numbers', () => {

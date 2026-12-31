@@ -1,4 +1,4 @@
-import { pucIdSql, zite } from './db.server';
+import { pucIdSql, undilutedOzSql, zite } from './db.server';
 import { text } from './row-values';
 import { daysBetween, responsePeriod, responseWeeks, withEveryMonth, withEveryWeek, type SentRequest } from './pestec-response';
 import { loadStillMissed } from './missed-places.server';
@@ -134,7 +134,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     zite.sql({
       query: `
         SELECT COALESCE(NULLIF(trim(loc."baitProduct"), ''), 'Not recorded') AS product, COALESCE(loc."baitUnit", '') AS unit,
-          COUNT(*) AS locations, SUM(loc."baitPlaced") AS placed, SUM(loc."baitConsumed") AS consumed
+          COUNT(*) AS locations, SUM(loc."baitPlaced") AS placed, SUM(${undilutedOzSql()}) AS "undilutedOz", SUM(loc."baitConsumed") AS consumed
         ${LOCATION_JOINS}
         WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date AND loc.treated = 'Baited'
         GROUP BY 1, 2
@@ -261,7 +261,7 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
   }));
 
   const productRows: ProductRow[] = products.rows.map(raw => ({
-    product: text(raw.product), unit: text(raw.unit), locations: num(raw.locations), placed: amount(raw.placed), consumed: amount(raw.consumed),
+    product: text(raw.product), unit: text(raw.unit), locations: num(raw.locations), placed: amount(raw.placed), undilutedOz: amount(raw.undilutedOz), consumed: amount(raw.consumed),
   }));
 
   return {

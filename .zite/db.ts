@@ -672,9 +672,9 @@ export type PestecTreatmentLocationsRecordType = {
   baitPlaced?: number;
   /** "Bait Consumed". 2 decimal places, format: local (e.g. 1,000,000.50) */
   baitConsumed?: number;
-  baitUnit?: "Blocks" | "oz" | "lb" | string;
+  baitUnit?: "Blocks" | "oz" | "lb" | "Each" | string;
   baitEaten?: "None eaten" | "1-25%" | "26-50%" | "51-75%" | "76-100%" | "All gone - station empty" | "Not eaten - bait spoiled" | "Bait missing - station damaged or removed" | "Could not check" | string;
-  evidenceOfActivity?: ("Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | string)[];
+  evidenceOfActivity?: ("Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | "American cockroaches" | "No wire" | "Inaccessible" | "Sightings" | "Moldy bait" | "Not found" | "Mosquitoes" | string)[];
   obstructed?: boolean;
   obstructionTypes?: ("Parked vehicle" | "Paved or sealed over" | "Debris or trash" | "Lid stuck or rusted" | "Flooded or high water" | "Unsafe traffic" | "Other" | string)[];
   obstructionNotes?: string;
@@ -700,6 +700,8 @@ export type PestecTreatmentLocationsRecordType = {
   /** Links to pesticideApplications ("Pesticide Applications"). Single record only. "Pesticide Applications" */
   pesticideApplications?: string | string[];
   pucId?: string;
+  /** "Undiluted Qty (oz)". 4 decimal places, format: local (e.g. 1,000,000.50) */
+  undilutedQtyOz?: number;
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Locations" table. */
@@ -715,9 +717,9 @@ export type PestecTreatmentLocationsRecordInput = {
   baitProduct: string | null;
   baitPlaced: string | number | null;
   baitConsumed: string | number | null;
-  baitUnit: "Blocks" | "oz" | "lb" | string | null;
+  baitUnit: "Blocks" | "oz" | "lb" | "Each" | string | null;
   baitEaten: "None eaten" | "1-25%" | "26-50%" | "51-75%" | "76-100%" | "All gone - station empty" | "Not eaten - bait spoiled" | "Bait missing - station damaged or removed" | "Could not check" | string | null;
-  evidenceOfActivity: "Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | string | ("Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | string)[] | null;
+  evidenceOfActivity: "Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | "American cockroaches" | "No wire" | "Inaccessible" | "Sightings" | "Moldy bait" | "Not found" | "Mosquitoes" | string | ("Bait eaten" | "Gnawing" | "Droppings" | "Rub marks" | "Live rodent" | "Dead rodent" | "Burrows" | "None seen" | "Other" | "American cockroaches" | "No wire" | "Inaccessible" | "Sightings" | "Moldy bait" | "Not found" | "Mosquitoes" | string)[] | null;
   obstructed: string | boolean | null;
   obstructionTypes: "Parked vehicle" | "Paved or sealed over" | "Debris or trash" | "Lid stuck or rusted" | "Flooded or high water" | "Unsafe traffic" | "Other" | string | ("Parked vehicle" | "Paved or sealed over" | "Debris or trash" | "Lid stuck or rusted" | "Flooded or high water" | "Unsafe traffic" | "Other" | string)[] | null;
   obstructionNotes: string | null;
@@ -737,6 +739,7 @@ export type PestecTreatmentLocationsRecordInput = {
   gpsAccuracyM: string | number | null;
   pesticideApplications: string | string[] | null;
   pucId: string | null;
+  undilutedQtyOz: string | number | null;
 };
 
 /** A record in the "Locations" table, as it is read back. */

@@ -708,15 +708,16 @@ function ProductList({ rows, rangeLabel }: { rows: ProductRow[]; rangeLabel: str
       columns={[
         { header: 'Bait product', cell: row => <span className="font-medium">{row.product}</span>, csv: row => row.product },
         { header: 'Locations', cell: row => <span className="tabular-nums">{row.locations}</span>, csv: row => row.locations, sort: row => row.locations, className: 'text-right' },
-        // No sorting by amount: blocks, oz and lb can't be ranked against each other.
+        // No sorting by amount: each, blocks, oz and lb can't be ranked against each other.
         { header: 'Placed', cell: row => <span className="tabular-nums">{amount(row.placed, row.unit)}</span>, csv: row => row.placed ?? '', className: 'text-right' },
+        { header: 'Undiluted', cell: row => <span className="tabular-nums">{amount(row.undilutedOz, 'oz')}</span>, csv: row => row.undilutedOz ?? '', className: 'text-right' },
         { header: 'Eaten', cell: row => <span className="tabular-nums">{amount(row.consumed, row.unit)}</span>, csv: row => row.consumed ?? '', className: 'text-right' },
         { header: 'Unit', csv: row => row.unit, csvOnly: true },
       ]}
       card={row => (
         <div className="flex items-start justify-between gap-3">
           <div><p className="font-medium">{row.product}</p><p className="text-xs text-muted-foreground">{plural(row.locations, 'location')}</p></div>
-          <p className="text-right text-sm tabular-nums">{amount(row.placed, row.unit)} placed<br /><span className="text-muted-foreground">{amount(row.consumed, row.unit)} eaten</span></p>
+          <p className="text-right text-sm tabular-nums">{amount(row.placed, row.unit)} placed<br />{row.undilutedOz !== null && <>{amount(row.undilutedOz, 'oz')} undiluted<br /></>}<span className="text-muted-foreground">{amount(row.consumed, row.unit)} eaten</span></p>
         </div>
       )}
     />

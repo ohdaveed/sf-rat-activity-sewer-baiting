@@ -212,7 +212,7 @@ function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: Pestec
 function LocationRow({ row }: { row: PestecLocationView }) {
   const unit = row.baitUnit ? ` ${row.baitUnit}` : '';
   const bait = row.treated === 'Baited'
-    ? [row.baitProduct, row.baitPlaced !== null ? `${row.baitPlaced}${unit} placed` : '', row.baitConsumed !== null ? `${row.baitConsumed}${unit} eaten` : '', row.baitEaten].filter(Boolean).join(' · ')
+    ? [row.baitProduct, row.baitPlaced !== null ? `${row.baitPlaced}${unit} placed` : '', row.undilutedOz !== null ? `${row.undilutedOz} oz undiluted` : '', row.baitConsumed !== null ? `${row.baitConsumed}${unit} eaten` : '', row.baitEaten].filter(Boolean).join(' · ')
     : 'Not baited';
   const mapUrl = row.latitude !== null && row.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${row.latitude},${row.longitude}` : '';
   const facts: Array<[string, string]> = ([

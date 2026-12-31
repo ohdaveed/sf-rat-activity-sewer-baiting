@@ -149,6 +149,14 @@ describe('importing an order from an invoice', () => {
     expect(await importPestecVisitsBatchServer(supervisor, [routine])).toMatchObject({ visitsCreated: 0, skippedDuplicates: 1 });
   });
 
+  it('saves the count in Each with its undiluted ounces, and links the product the catalog counts in Blocks', async () => {
+    tables.pesticideProducts = [{ id: 'catalog1', productName: 'Bait A', recordedRegistrationNumber: '123-45', recordedUnit: 'Blocks', productCategory: 'Rodenticide', catalogStatus: 'Verified' }];
+    const bait = { ...location, baitProduct: 'Bait A', baitPlaced: 6, baitUnit: 'Each', undilutedOz: 1.6932 };
+    await importPestecVisitsBatchServer(supervisor, [{ ...routine, locations: [bait, { ...bait, location: '102 Main St', treated: 'Not baited' }] } as unknown as NormalizedPestecVisitImport]);
+    expect(tables.pestecTreatmentLocations![0]).toMatchObject({ baitPlaced: 6, baitUnit: 'Each', undilutedQtyOz: 1.6932, baitProductRecord: ['catalog1'] });
+    expect(tables.pestecTreatmentLocations![1]).toMatchObject({ baitPlaced: null, baitUnit: null, undilutedQtyOz: null });
+  });
+
   it('still needs a request number for a spreadsheet', async () => {
     const result = await importPestecVisitsBatchServer(supervisor, [{ ...visit, requestNumber: '' }]);
     expect(result.failed[0]?.error).toBe('This visit has no Request Number.');

@@ -24,7 +24,9 @@ export const structureLabel = (structureType: string) => (structureType === 'Bur
 /** A burrow has no lid, hardware or standing water, so those questions are skipped. */
 export const isBurrow = (structureType: string | null | undefined) => structureType === 'Burrow';
 export const TREATED = ['Baited', 'Not baited'] as const;
-export const BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
+export const BAIT_UNITS = ['Each', 'Blocks', 'oz', 'lb'] as const;
+/** "Each" is the invoice's unit. It is offered only on a card that already has it, so nobody has to choose between it and Blocks. */
+export const baitUnitChoices = (current: string | null) => BAIT_UNITS.filter(unit => unit !== 'Each' || current === 'Each');
 export const BAIT_EATEN = [
   'None eaten', '1-25%', '26-50%', '51-75%', '76-100%', 'All gone - station empty',
   'Not eaten - bait spoiled', 'Bait missing - station damaged or removed', 'Could not check',
@@ -34,7 +36,17 @@ const STATION_ANSWERS = new Set<string>(['All gone - station empty', 'Bait missi
 export const baitEatenChoices = (structureType: string | null | undefined): ReadonlyArray<(typeof BAIT_EATEN)[number]> => (isBurrow(structureType) ? BAIT_EATEN.filter(answer => !STATION_ANSWERS.has(answer)) : BAIT_EATEN);
 /** Bait Eaten answers that allow the amounts to be left blank. */
 export const AMOUNTS_OPTIONAL = new Set<string>(['Could not check', 'Bait missing - station damaged or removed', 'Not eaten - bait spoiled']);
-export const EVIDENCE = ['Bait eaten', 'Gnawing', 'Droppings', 'Rub marks', 'Live rodent', 'Dead rodent', 'Burrows', 'None seen', 'Other'] as const;
+/** "Evidence of activity": the words on Pestec's log sheet first, then the form's earlier choices. "None" on the sheet is "None seen". */
+export const EVIDENCE = [
+  'None seen', 'Droppings', 'American cockroaches', 'Gnawing', 'Sightings', 'Mosquitoes', 'Moldy bait', 'No wire', 'Inaccessible', 'Not found',
+  'Bait eaten', 'Rub marks', 'Live rodent', 'Dead rodent', 'Burrows', 'Other',
+] as const;
+/** Words in that column that say something about the visit, not that rodents or roaches were there. "None seen" can sit beside them. */
+const NOT_A_SIGN = new Set<string>(['Mosquitoes', 'Moldy bait', 'No wire', 'Inaccessible', 'Not found']);
+export const noneBesideSigns = (evidence: readonly string[]) => evidence.includes('None seen') && evidence.some(item => item !== 'None seen' && !NOT_A_SIGN.has(item));
+/** A tree well burrow has no wire, and its card doesn't ask about mosquitoes. */
+const SEWER_EVIDENCE = new Set<string>(['No wire', 'Mosquitoes']);
+export const evidenceChoices = (structureType: string | null | undefined) => (isBurrow(structureType) ? EVIDENCE.filter(item => !SEWER_EVIDENCE.has(item)) : EVIDENCE);
 export const OBSTRUCTION_TYPES = ['Parked vehicle', 'Paved or sealed over', 'Debris or trash', 'Lid stuck or rusted', 'Flooded or high water', 'Unsafe traffic', 'Other'] as const;
 /** A burrow has no lid either. */
 const LID_STUCK = 'Lid stuck or rusted';
@@ -130,7 +142,10 @@ function cardIssues(row: LocationAnswers): Issue[] {
   if (row.obstructed && blockedBy.length === 0) issue('obstructionTypes', 'Pick at least one obstruction.');
   if (row.obstructed && blockedBy.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
   if (row.missingHardware?.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
-  if (row.evidence?.includes('None seen') && row.evidence.length > 1) issue('evidence', '“None seen” cannot go with other signs.');
+  if (noneBesideSigns(row.evidence ?? [])) issue('evidence', '“None seen” cannot go with other signs.');
+  const unreached = row.evidence?.find(item => item === 'Inaccessible' || item === 'Not found');
+  if (row.treated === 'Baited' && unreached) issue('evidence', `“${unreached}” cannot go with Baited.`);
+  if (row.evidence?.includes('Mosquitoes') && !isBurrow(row.structureType) && (!row.mosquitoesSeen || row.mosquitoesSeen === 'None')) issue('mosquitoesSeen', 'You picked “Mosquitoes” above. Pick which kind.');
   if (row.mosquitoesSeen && row.mosquitoesSeen !== 'None' && !row.mosquitoLevel) issue('mosquitoLevel', 'Pick how many mosquitoes.');
   return issues;
 }
@@ -225,7 +240,7 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   ...seed,
 });
 
-type HideableAnswers = Pick<LocationInput, 'structureId' | 'pucId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
+type HideableAnswers = Pick<LocationInput, 'structureId' | 'pucId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'evidence' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
   // Null on the page until Pestec answers.
   & { structureType: LocationInput['structureType'] | null; treated: LocationInput['treated'] | null; obstructed: boolean | null };
 
@@ -238,6 +253,7 @@ export function dropHiddenAnswers<T extends HideableAnswers>(row: T, visitType?:
   if (next.treated !== 'Baited') Object.assign(next, { baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: null, baitEaten: null });
   if (isFirstVisit(visitType)) Object.assign(next, { baitConsumed: null, baitEaten: null });
   if (isBurrow(next.structureType) && next.baitEaten && STATION_ANSWERS.has(next.baitEaten)) next.baitEaten = null;
+  if (isBurrow(next.structureType)) next.evidence = next.evidence.filter(item => !SEWER_EVIDENCE.has(item));
   if (isBurrow(next.structureType)) next.obstructionTypes = next.obstructionTypes.filter(type => type !== LID_STUCK);
   if (next.baitProduct !== OTHER_PRODUCT) next.baitProductOther = '';
   if (!next.obstructed) Object.assign(next, { obstructionTypes: [], obstructionNotes: '' });

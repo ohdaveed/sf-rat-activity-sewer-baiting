@@ -1,4 +1,4 @@
-import { archiveTablesOn, pucIdSql, zite, type SewerBaitingRequestsRecordType } from './db.server';
+import { archiveTablesOn, pucIdSql, undilutedOzSql, zite, type SewerBaitingRequestsRecordType } from './db.server';
 import { requireSupervisor } from './access.server';
 import { loadProductCatalog } from './pesticide-catalog.server';
 import { contractorProductLink } from './pesticide-catalog';
@@ -97,7 +97,7 @@ export const savedImportRows = () => `
       OR EXISTS (SELECT 1 FROM "ComplaintNotes" n WHERE n."submissionKey" = 'pestec-' || TRIM(v."submissionKey"))
     ) AS "noteSaved",
     loc.location AS location, loc."structureType" AS "structureType", loc."structureId" AS "structureId", ${pucIdSql()} AS "pucId", loc.treated AS treated,
-    loc."baitProduct" AS "baitProduct", loc."baitPlaced" AS "baitPlaced", loc."baitConsumed" AS "baitConsumed", loc."baitUnit" AS "baitUnit",
+    loc."baitProduct" AS "baitProduct", loc."baitPlaced" AS "baitPlaced", loc."baitConsumed" AS "baitConsumed", loc."baitUnit" AS "baitUnit", ${undilutedOzSql()} AS "undilutedOz",
     loc."baitEaten" AS "baitEaten", loc."evidenceOfActivity" AS "evidenceOfActivity", loc.obstructed AS obstructed,
     loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes", loc."missingHardware" AS "missingHardware",
     loc."hardwareReplaced" AS "hardwareReplaced", loc."standingWater" AS "standingWater", loc."mosquitoesSeen" AS "mosquitoesSeen",
@@ -342,6 +342,7 @@ export async function importPestecVisitsBatchServer(
           baitPlaced: loc.treated === 'Baited' ? loc.baitPlaced : null,
           baitConsumed: loc.treated === 'Baited' ? loc.baitConsumed : null,
           baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,
+          ...(archiveTablesOn() ? {} : { undilutedQtyOz: loc.treated === 'Baited' ? loc.undilutedOz ?? null : null }),
           baitEaten: loc.treated === 'Baited' ? loc.baitEaten : null,
           evidenceOfActivity: loc.evidenceOfActivity,
           obstructed: loc.obstructed,

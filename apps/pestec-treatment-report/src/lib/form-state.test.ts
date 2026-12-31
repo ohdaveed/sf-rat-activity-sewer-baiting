@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clearOldDrafts, draftStore, technicianName } from './drafts';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, pickEvidence, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
 import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
@@ -300,5 +300,31 @@ describe('“Mosquitoes seen?” once it shows', () => {
     const loaded = store.report();
     assert.ok(loaded);
     assert.equal(submissionErrors(toSubmission(loaded.state))[key], 'Pick what mosquitoes you saw, or None.');
+  });
+});
+
+describe('evidence of activity, in the words of Pestec’s log sheet', () => {
+  const card = newFormLocation({ structureType: 'Sewer manhole', location: '1 Main St', treated: 'Not baited', obstructed: false, standingWater: 'No', notes: 'Another reason. Test.', missingHardware: ['PVC bait station'] });
+  const errors = (change: Partial<FormLocation>) => Object.keys(submissionErrors(toSubmission(formWithCard({ ...card, ...change })))).map(key => key.replace('locations.0.', ''));
+  const formWithCard = (location: FormLocation): FormState => ({ visit: { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'T', overallNotes: '', photos: [] }, locations: [location] });
+
+  it('carries a word down to the question it also answers, and back', () => {
+    const noWire = pickEvidence(card, ['No wire']);
+    assert.deepEqual(noWire.missingHardware, ['PVC bait station', 'Wire']);
+    assert.deepEqual(pickEvidence({ ...card, ...noWire }, []).missingHardware, ['PVC bait station']);
+    assert.equal(pickEvidence(card, ['Inaccessible']).obstructed, true);
+    assert.equal(pickEvidence(card, ['Mosquitoes']).showMosquito, true);
+    assert.deepEqual(pickEvidence(card, ['Droppings']), { evidence: ['Droppings'] });
+  });
+
+  it('asks which mosquitoes, and refuses bait in a manhole nobody reached', () => {
+    assert.deepEqual(errors({}), []);
+    assert.deepEqual(errors({ evidence: ['Mosquitoes'], showMosquito: true }), ['mosquitoesSeen']);
+    assert.deepEqual(errors({ evidence: ['Mosquitoes'], showMosquito: true, mosquitoesSeen: 'Larvae', mosquitoLevel: 'Low' }), []);
+    assert.deepEqual(errors({ evidence: ['None seen', 'No wire'] }), []);
+    assert.deepEqual(errors({ evidence: ['None seen', 'Droppings'] }), ['evidence']);
+    assert.ok(errors({ treated: 'Baited', evidence: ['Inaccessible'] }).includes('evidence'));
+    // A burrow's card has neither word, so one left from before is dropped.
+    assert.deepEqual(toSubmission(formWithCard({ ...card, structureType: 'Burrow', evidence: ['No wire', 'Droppings'] })).locations[0]!.evidence, ['Droppings']);
   });
 });

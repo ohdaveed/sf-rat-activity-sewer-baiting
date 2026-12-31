@@ -9,10 +9,10 @@ import { Textarea } from '@project/components/ui/textarea';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
 import {
-  AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, BAIT_UNITS, EVIDENCE, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
+  AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, baitUnitChoices, evidenceChoices, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
   MOSQUITO_LEVEL_HELP, obstructionChoices, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, structureChoices, structureLabel, TREATED, whyNotChoices, reasonOf,
 } from '../lib/pestec-form';
-import { mosquitoShown, type FormLocation } from '../lib/form-state';
+import { mosquitoShown, pickEvidence, type FormLocation } from '../lib/form-state';
 import { withReason, withStructure, withTreated } from '../lib/not-baited';
 import { ChoiceChips, Field, MultiChips, YesNo, pressedClass } from './controls';
 import { PhotoPicker, type Photo, type PhotoStatus } from './PhotoPicker';
@@ -157,14 +157,14 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
                 <Input id={id('baitConsumed')} inputMode="decimal" className="h-11 text-base sm:text-sm" value={value.baitConsumed} onChange={event => onChange({ baitConsumed: event.target.value })} />
               </Field>}
               <Field label="Unit" className="col-span-2 sm:col-span-1" error={err('baitUnit')}>
-                <ChoiceChips name="Unit" columns={3} options={BAIT_UNITS} value={value.baitUnit} onChange={baitUnit => onChange({ baitUnit })} />
+                <ChoiceChips name="Unit" columns={3} options={baitUnitChoices(value.baitUnit)} value={value.baitUnit} onChange={baitUnit => onChange({ baitUnit })} />
               </Field>
             </div>
           </div>
         )}
 
-        <Field label="Signs of rodent activity (optional)" error={err('evidence')}>
-          <MultiChips name="Signs of rodent activity" options={EVIDENCE} value={value.evidence ?? []} exclusive="None seen" onChange={evidence => onChange({ evidence })} />
+        <Field label="Evidence of activity (optional)" error={err('evidence')}>
+          <MultiChips name="Evidence of activity" options={evidenceChoices(value.structureType)} value={value.evidence ?? []} exclusive="None seen" onChange={evidence => onChange(pickEvidence(value, evidence))} />
         </Field>
 
         <div className="grid gap-5 border-t pt-5">

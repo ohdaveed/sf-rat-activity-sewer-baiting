@@ -1,6 +1,6 @@
 // Header auto-matcher, field normalizers, and visit validator
 // for Supervisor-only Pestec CSV/XLSX imports (zero external dependencies).
-import { EVIDENCE, MISSING_HARDWARE } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import { EVIDENCE, MISSING_HARDWARE, noneBesideSigns } from '../../../pestec-treatment-report/src/lib/pestec-form';
 import { looksLikePucId } from './structure-ids';
 
 export const PESTEC_IMPORT_FIELD_KEYS = [
@@ -73,7 +73,7 @@ export type PestecStructureType = (typeof PESTEC_STRUCTURE_TYPES)[number];
 export const PESTEC_TREATED_VALUES = ['Baited', 'Not baited'] as const;
 export type PestecTreatedValue = (typeof PESTEC_TREATED_VALUES)[number];
 
-export const PESTEC_BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
+export const PESTEC_BAIT_UNITS = ['Each', 'Blocks', 'oz', 'lb'] as const;
 export type PestecBaitUnit = (typeof PESTEC_BAIT_UNITS)[number];
 
 export const PESTEC_BAIT_EATEN_VALUES = [
@@ -156,6 +156,8 @@ export type NormalizedPestecLocationImport = {
   baitPlaced: number | null;
   baitConsumed: number | null;
   baitUnit: PestecBaitUnit | null;
+  /** "Undiluted Qty" on Pestec's invoice, for the bait placed. A spreadsheet doesn't have it. */
+  undilutedOz?: number | null;
   baitEaten: PestecBaitEatenValue | null;
   obstructed: boolean;
   obstructionTypes: PestecObstructionType[];
@@ -473,6 +475,7 @@ export function normalizeBaitUnit(raw: string): PestecBaitUnit | null {
   const cleaned = cleanCellText(raw);
   if (!cleaned) return null;
   const low = cleaned.toLowerCase();
+  if (low === 'each' || low === 'ea') return 'Each';
   if (low === 'block' || low === 'blocks' || low === 'blk') return 'Blocks';
   if (low === 'oz' || low === 'ounce' || low === 'ounces') return 'oz';
   if (low === 'lb' || low === 'lbs' || low === 'pound' || low === 'pounds') return 'lb';
@@ -527,7 +530,7 @@ export function normalizeObstructionTypes(raw: string): PestecObstructionType[] 
 const NOTHING = ['none', 'none seen', 'none missing', 'no', 'n', 'n/a', 'na', '0', 'false'];
 
 /** Turns a list such as "wire, PVC" into the form's choices. Null when a part isn't one of them, or "none" sits beside another. */
-function normalizeChoices<T extends string>(raw: string, none: T, words: ReadonlyArray<readonly [RegExp, T]>): T[] | null {
+function normalizeChoices<T extends string>(raw: string, none: T, words: ReadonlyArray<readonly [RegExp, T]>, clash = (found: readonly T[]) => found.includes(none) && found.length > 1): T[] | null {
   const cleaned = cleanCellText(raw).toLowerCase();
   if (!cleaned) return [];
   if (NOTHING.includes(cleaned)) return [none];
@@ -537,13 +540,16 @@ function normalizeChoices<T extends string>(raw: string, none: T, words: Readonl
     if (!choice) return null;
     found.add(choice);
   }
-  return found.has(none) && found.size > 1 ? null : [...found];
+  return clash([...found]) ? null : [...found];
 }
 
 export const normalizeEvidence = (raw: string) => normalizeChoices<PestecEvidenceValue>(raw, 'None seen', [
   [/^bait (?:eaten|take)/, 'Bait eaten'], [/^gnaw/, 'Gnawing'], [/^dropping/, 'Droppings'], [/^(?:rub|grease)/, 'Rub marks'],
   [/^live\b/, 'Live rodent'], [/^dead\b/, 'Dead rodent'], [/^burrow/, 'Burrows'], [/^other/, 'Other'],
-]);
+  // The words on Pestec's log sheet.
+  [/cockroach/, 'American cockroaches'], [/^sighting/, 'Sightings'], [/^mosquito/, 'Mosquitoes'], [/^mou?ldy/, 'Moldy bait'], [/^no wire/, 'No wire'],
+  [/^inaccessible/, 'Inaccessible'], [/^not found/, 'Not found'],
+], noneBesideSigns);
 
 export const normalizeMissingHardware = (raw: string) => normalizeChoices<PestecMissingHardwareValue>(raw, 'None', [
   [/^(?:missing )?wire/, 'Wire'], [/^(?:missing )?(?:pvc|bait station)/, 'PVC bait station'],
@@ -597,8 +603,9 @@ export function parseNonNegativeNumber(raw: string): { ok: true; value: number |
 
 /** The unit written next to the amount. */
 function inferUnitFromAmountText(raw: string): PestecBaitUnit | null {
-  const word = cleanCellText(raw).toLowerCase().match(/(?<![a-z])(?:blocks?|oz|ounces?|lbs?|pounds?)\b/)?.[0];
+  const word = cleanCellText(raw).toLowerCase().match(/(?<![a-z])(?:each|ea|blocks?|oz|ounces?|lbs?|pounds?)\b/)?.[0];
   if (!word) return null;
+  if (word.startsWith('ea')) return 'Each';
   if (word.startsWith('block')) return 'Blocks';
   return word.startsWith('o') ? 'oz' : 'lb';
 }
@@ -640,8 +647,9 @@ export function rowCode(row: SavedAnswers): RowCode {
       list(row.evidenceOfActivity), String(Boolean(row.obstructed)), list(row.obstructionTypes), text(row.obstructionNotes), list(row.missingHardware),
       String(Boolean(row.hardwareReplaced)), text(row.standingWater), text(row.mosquitoesSeen), text(row.mosquitoLevel), text(row.notes),
       number(row.latitude), number(row.longitude),
-      // Only when there is one, so rows saved before this column keep their code.
+      // Only when there is one, so rows saved before these columns keep their code.
       ...(text(row.pucId) ? [text(row.pucId)] : []),
+      ...(number(row.undilutedOz) ? [`oz${number(row.undilutedOz)}`] : []),
     ].join('|')),
   };
 }
@@ -774,7 +782,10 @@ export function validatePestecImportRows(params: {
     if (looksLikePucId(structureId)) reasons.push(`Node ID (${structureId}) looks like a PUC ID. Move it to the PUC ID column`);
 
     const rawObstructed = cellOf(rawRow, 'obstructed');
-    const obstructed = normalizeBooleanFlag(rawObstructed);
+    // On Pestec's log sheet, some words under "Evidence of activity" answer other columns too.
+    const rawEvidence = cellOf(rawRow, 'evidenceOfActivity');
+    const evidenceOfActivity = normalizeEvidence(rawEvidence);
+    const obstructed = !rawObstructed && evidenceOfActivity?.includes('Inaccessible') ? true : normalizeBooleanFlag(rawObstructed);
     if (obstructed === null) {
       reasons.push(`Unrecognized Obstructed value (${rawObstructed})`);
     }
@@ -814,12 +825,10 @@ export function validatePestecImportRows(params: {
       reasons.push(rawTreated ? `Unrecognized Treated value (${rawTreated})` : 'Treated is blank. Enter Baited or Not baited');
     }
 
-    const rawEvidence = cellOf(rawRow, 'evidenceOfActivity');
-    const evidenceOfActivity = normalizeEvidence(rawEvidence);
     if (!evidenceOfActivity) reasons.push(`Unrecognized Evidence of Activity (${rawEvidence})`);
 
     const rawMissingHardware = cellOf(rawRow, 'missingHardware');
-    const missingHardware = normalizeMissingHardware(rawMissingHardware);
+    const missingHardware = !rawMissingHardware && evidenceOfActivity?.includes('No wire') ? ['Wire' as const] : normalizeMissingHardware(rawMissingHardware);
     if (!missingHardware) reasons.push(`Unrecognized Missing Hardware (${rawMissingHardware})`);
     const hardwareIsMissing = Boolean(missingHardware?.some(item => item !== 'None'));
 
@@ -839,6 +848,7 @@ export function validatePestecImportRows(params: {
     if (!mosquitoesSeen) {
       reasons.push(`Unrecognized Mosquitoes Seen (${rawMosquitoesSeen})`);
     }
+    if (mosquitoesSeen === 'None' && evidenceOfActivity?.includes('Mosquitoes')) reasons.push('Evidence of Activity says Mosquitoes, but Mosquitoes Seen does not say which kind');
 
     const rawMosquitoLevel = cellOf(rawRow, 'mosquitoLevel');
     let mosquitoLevel = normalizeMosquitoLevel(rawMosquitoLevel);

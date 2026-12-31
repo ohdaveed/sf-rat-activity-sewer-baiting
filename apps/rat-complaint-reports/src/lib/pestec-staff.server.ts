@@ -19,6 +19,7 @@ export function toPestecLocationView(row: PestecTreatmentLocationsRecordType) {
     baitPlaced: row.baitPlaced ?? null,
     baitConsumed: row.baitConsumed ?? null,
     baitUnit: row.baitUnit ?? '',
+    undilutedOz: row.undilutedQtyOz ?? null,
     baitEaten: row.baitEaten ?? '',
     evidence: row.evidenceOfActivity ?? [],
     obstructed: Boolean(row.obstructed),

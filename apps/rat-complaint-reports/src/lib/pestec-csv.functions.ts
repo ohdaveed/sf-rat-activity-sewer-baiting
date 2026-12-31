@@ -32,6 +32,7 @@ const pestecLocationImportSchema = z.object({
   baitPlaced: z.number().finite().min(0).max(MAX_BAIT_AMOUNT).nullable(),
   baitConsumed: z.number().finite().min(0).max(MAX_BAIT_AMOUNT).nullable(),
   baitUnit: z.enum(PESTEC_BAIT_UNITS).nullable(),
+  undilutedOz: z.number().finite().min(0).max(MAX_BAIT_AMOUNT).nullable().default(null),
   baitEaten: z.enum(PESTEC_BAIT_EATEN_VALUES).nullable(),
   obstructed: z.boolean(),
   obstructionTypes: z.array(z.enum(PESTEC_OBSTRUCTION_TYPES)).max(PESTEC_OBSTRUCTION_TYPES.length).default([]),

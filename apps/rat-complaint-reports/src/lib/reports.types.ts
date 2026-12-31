@@ -90,7 +90,7 @@ export type RequestView = {
 };
 export type PestecLocationView = {
   id: string; location: string; structureType: string; structureId: string; pucId: string; latitude: number | null; longitude: number | null;
-  treated: string; baitProduct: string; baitPlaced: number | null; baitConsumed: number | null; baitUnit: string; baitEaten: string;
+  treated: string; baitProduct: string; baitPlaced: number | null; baitConsumed: number | null; baitUnit: string; undilutedOz: number | null; baitEaten: string;
   evidence: string[]; obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string; missingHardware: string[];
   hardwareReplaced: boolean; standingWater: string; mosquitoesSeen: string; mosquitoLevel: string; photos: AttachmentRef[];
   notes: string; sortOrder: number;

@@ -1,6 +1,7 @@
 // Turns the words on Pestec's invoice into visits. Words come from the PDF itself, or from reading a picture of the page,
 // and this file doesn't care which. It holds no names: the technician line on the sheet is never read.
-import { BLOCKED } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import { ouncesFor } from './bait-ounces';
+import { BLOCKED, noneBesideSigns } from '../../../pestec-treatment-report/src/lib/pestec-form';
 import {
   normalizePestecDate,
   normalizeRequestNumber,
@@ -29,7 +30,8 @@ export type InvoiceRow = Record<InvoiceField, string> & {
   mosquitoLevel: PestecMosquitoLevel | '';
 };
 export type LogSheet = { orderNumber: string; day: string; units: number | null; rows: InvoiceRow[] };
-export type ReportPage = { orderNumber: string; day: string; units: number | null; place: string };
+/** `units` is the invoice's "Finished Qty" in Each, and `ounces` its "Undiluted Qty" in Ounce. */
+export type ReportPage = { orderNumber: string; day: string; units: number | null; ounces: number | null; place: string };
 export type InvoiceOrder = {
   orderNumber: string;
   day: string;
@@ -37,6 +39,8 @@ export type InvoiceOrder = {
   otherDay: string;
   /** How much bait Pestec says it used, to check the rows against. */
   units: number | null;
+  /** What that bait weighs, undiluted. Null when the report page doesn't say. */
+  ounces: number | null;
   /** Where the job was, such as "3501 California Street". */
   place: string;
   rows: InvoiceRow[];
@@ -68,7 +72,8 @@ const textOf = (words: readonly Word[]) => words.map(word => word.text.trim()).j
 
 /** "12 /02/2026" to 2026-12-02. */
 const dayIn = (text: string | undefined) => normalizePestecDate((text ?? '').replace(/\s+/g, '')) ?? '';
-const wholeNumber = (text: string | undefined) => (text === undefined ? null : Math.round(Number(text.replace(/,/g, ''))));
+const amountIn = (text: string | undefined) => (text === undefined ? null : Number(text.replace(/,/g, '')));
+const wholeNumber = (text: string | undefined) => { const amount = amountIn(text); return amount === null ? null : Math.round(amount); };
 
 /** The page before each log sheet: the order, the day, how much bait, and where. Null for any other page. */
 export function readReportPage(words: readonly Word[]): ReportPage | null {
@@ -81,6 +86,7 @@ export function readReportPage(words: readonly Word[]): ReportPage | null {
     orderNumber,
     day: dayIn(text.match(/WORK DATE:\s*(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4})/i)?.[1]),
     units: wholeNumber(text.match(/([\d,]+(?:\.\d+)?) Each\b/i)?.[1]),
+    ounces: amountIn(text.match(/([\d,]+(?:\.\d+)?) Ounces?\b/i)?.[1]),
     place: place.trim(),
   };
 }
@@ -165,9 +171,9 @@ export function readLogSheet(words: readonly Word[]): LogSheet | null {
 /** Puts each log sheet with its report page. An order missing one of the two is still listed, so nothing is lost quietly. */
 export function buildOrders(pages: readonly ReportPage[], sheets: readonly LogSheet[]): InvoiceOrder[] {
   const orders = new Map<string, InvoiceOrder>();
-  for (const page of pages) orders.set(page.orderNumber, { orderNumber: page.orderNumber, day: page.day, otherDay: '', units: page.units, place: page.place, rows: [] });
+  for (const page of pages) orders.set(page.orderNumber, { orderNumber: page.orderNumber, day: page.day, otherDay: '', units: page.units, ounces: page.ounces, place: page.place, rows: [] });
   for (const sheet of sheets) {
-    const order = orders.get(sheet.orderNumber) ?? { orderNumber: sheet.orderNumber, day: '', otherDay: '', units: null, place: '', rows: [] };
+    const order = orders.get(sheet.orderNumber) ?? { orderNumber: sheet.orderNumber, day: '', otherDay: '', units: null, ounces: null, place: '', rows: [] };
     order.otherDay = order.day && sheet.day && order.day !== sheet.day ? sheet.day : order.otherDay;
     order.day ||= sheet.day;
     order.units ??= sheet.units;
@@ -180,26 +186,25 @@ export function buildOrders(pages: readonly ReportPage[], sheets: readonly LogSh
   return [...orders.values()];
 }
 
-type Signs = { evidence: PestecEvidenceValue[]; missingWire: boolean; moldy: boolean; mosquitoes: boolean; notReached: boolean; notFound: boolean; notes: string[]; unknown: string[] };
+type Signs = { evidence: PestecEvidenceValue[]; missingWire: boolean; moldy: boolean; mosquitoes: boolean; notReached: boolean; notFound: boolean; unknown: string[] };
 /** Pestec's words, each one whole. */
 const SIGNS: Array<[RegExp, (signs: Signs) => void]> = [
   [/^none$/, signs => { signs.evidence.push('None seen'); }],
   [/^gnaw/, signs => { signs.evidence.push('Gnawing'); }],
   [/^dropping/, signs => { signs.evidence.push('Droppings'); }],
-  [/^no wire$/, signs => { signs.missingWire = true; }],
-  [/^mou?ldy bait$/, signs => { signs.moldy = true; }],
-  [/^mosquito/, signs => { signs.mosquitoes = true; }],
-  [/^inaccessible$/, signs => { signs.notReached = true; }],
-  [/^not found$/, signs => { signs.notFound = true; }],
-  [/cockroach/, signs => { signs.evidence.push('Other'); signs.notes.push('American cockroaches.'); }],
-  // Pestec doesn't say what was sighted, so its own word is kept.
-  [/^sighting/, signs => { signs.evidence.push('Other'); signs.notes.push('Pestec wrote “Sightings”.'); }],
+  [/^no wire$/, signs => { signs.missingWire = true; signs.evidence.push('No wire'); }],
+  [/^mou?ldy bait$/, signs => { signs.moldy = true; signs.evidence.push('Moldy bait'); }],
+  [/^mosquito/, signs => { signs.mosquitoes = true; signs.evidence.push('Mosquitoes'); }],
+  [/^inaccessible$/, signs => { signs.notReached = true; signs.evidence.push('Inaccessible'); }],
+  [/^not found$/, signs => { signs.notFound = true; signs.evidence.push('Not found'); }],
+  [/cockroach/, signs => { signs.evidence.push('American cockroaches'); }],
+  [/^sighting/, signs => { signs.evidence.push('Sightings'); }],
 ];
 const SIGN_WORDS = /\b(?:none|gnaw(?:ing)?s?|droppings?|no wire|mou?ldy bait|mosquito(?:e?s)?|inaccessible|not found|(?:american )?cockroach(?:es)?|sightings?)\b/gi;
 
-/** Pestec's "Evidence of activity" mixes signs, missing parts, and why a manhole was skipped. This sorts them. */
+/** Pestec's "Evidence of activity" mixes signs, missing parts, and why a manhole was skipped. Every word is saved as it is, and some also answer another question. */
 export function readEvidence(text: string): Signs {
-  const signs: Signs = { evidence: [], missingWire: false, moldy: false, mosquitoes: false, notReached: false, notFound: false, notes: [], unknown: [] };
+  const signs: Signs = { evidence: [], missingWire: false, moldy: false, mosquitoes: false, notReached: false, notFound: false, unknown: [] };
   for (const part of text.replace(/\s+/g, ' ').split(/[,;]/)) {
     // A list that runs on to a second line can lose its comma, so a part can hold more than one sign.
     for (const [found] of part.matchAll(SIGN_WORDS)) SIGNS.find(([word]) => word.test(found.toLowerCase()))![1](signs);
@@ -207,7 +212,7 @@ export function readEvidence(text: string): Signs {
     const left = part.replace(SIGN_WORDS, ' ').replace(/\s+/g, ' ').trim();
     if (/[^\s.]/.test(left)) signs.unknown.push(left);
   }
-  return { ...signs, evidence: [...new Set(signs.evidence)], notes: [...new Set(signs.notes)] };
+  return { ...signs, evidence: [...new Set(signs.evidence)] };
 }
 
 const NUMBER = /^\d{1,4}$/;
@@ -229,7 +234,7 @@ export function rowProblems(row: InvoiceRow): RowProblem[] {
   else if (Number(applied) > 0 && skipped) problem('applied', 'The sheet says Pestec didn’t get to this manhole, but it has bait. Fix one of them.');
   if (consumed && !NUMBER.test(consumed)) problem('consumed', 'Enter a whole number.');
   if (signs.unknown.length) problem('evidence', `This page doesn’t know “${signs.unknown.join('”, “')}”. Fix the spelling or take it out.`);
-  else if (signs.evidence.includes('None seen') && signs.evidence.length > 1) problem('evidence', '“None” can’t go with other signs.');
+  else if (noneBesideSigns(signs.evidence)) problem('evidence', '“None” can’t go with other signs.');
   if (signs.mosquitoes && !row.mosquitoesSeen) problem('mosquitoesSeen', 'The sheet says mosquitoes, but not which kind.');
   if (signs.mosquitoes && !row.mosquitoLevel) problem('mosquitoLevel', 'Pick how many mosquitoes.');
   return problems;
@@ -249,12 +254,12 @@ export function listProblems({ rows, units }: Pick<InvoiceOrder, 'rows' | 'units
   if (missing.length) problems.push(`${list(missing)} on the sheet couldn’t be read.`);
   if (twice.length) problems.push(`${list(twice)} ${twice.length === 1 ? 'is' : 'are'} here more than once.`);
   const total = unitsIn(rows);
-  if (units !== null && total !== units) problems.push(`These rows add up to ${total} blocks. Pestec’s total is ${units}.`);
+  if (units !== null && total !== units) problems.push(`These rows add up to ${total} each. Pestec’s total is ${units}.`);
   return problems;
 }
 
-/** The answers one row becomes. Only call it for a row with no problems. */
-export function toLocation(row: InvoiceRow, index: number): NormalizedPestecLocationImport {
+/** The answers one row becomes. Only call it for a row with no problems. `order` gives the ounces: the log sheet only counts pieces. */
+export function toLocation(row: InvoiceRow, index: number, order: Pick<InvoiceOrder, 'units' | 'ounces'>): NormalizedPestecLocationImport {
   const signs = readEvidence(row.evidence);
   const baited = isBaited(row);
   const consumed = row.consumed.trim() ? Number(row.consumed) : null;
@@ -270,8 +275,9 @@ export function toLocation(row: InvoiceRow, index: number): NormalizedPestecLoca
     baitProduct: baited ? PRODUCT : '',
     baitPlaced: baited ? Number(row.applied) : null,
     baitConsumed: baited ? consumed : null,
-    // Pestec's own invoice counts them as blocks.
-    baitUnit: baited ? 'Blocks' : null,
+    // The invoice's own unit.
+    baitUnit: baited ? 'Each' : null,
+    undilutedOz: baited ? ouncesFor(Number(row.applied), { each: order.units, ounces: order.ounces }) : null,
     // The sheet gives a count, not how much of the old bait was eaten, so that answer stays blank.
     baitEaten: baited && signs.moldy ? 'Not eaten - bait spoiled' : null,
     obstructed: signs.notReached,
@@ -283,7 +289,7 @@ export function toLocation(row: InvoiceRow, index: number): NormalizedPestecLoca
     standingWater: 'Not checked',
     mosquitoesSeen: signs.mosquitoes && row.mosquitoesSeen ? row.mosquitoesSeen : null,
     mosquitoLevel: signs.mosquitoes && row.mosquitoLevel ? row.mosquitoLevel : null,
-    notes: [why, signs.moldy && 'Moldy bait.', !baited && consumed ? `${consumed} blocks consumed.` : '', ...signs.notes].filter(Boolean).join(' '),
+    notes: [why, !baited && consumed ? `${consumed} each consumed.` : ''].filter(Boolean).join(' '),
     latitude: null,
     longitude: null,
   };
@@ -297,7 +303,7 @@ export const toVisit = (order: InvoiceOrder, { requestNumber, visitType }: { req
   visitType,
   pestecTechnician: NO_TECHNICIAN,
   overallNotes: `From Pestec’s invoice, order ${order.orderNumber}.${order.place ? ` ${order.place}.` : ''}`.slice(0, 2000),
-  locations: order.rows.map(toLocation),
+  locations: order.rows.map((row, index) => toLocation(row, index, order)),
   rowNumbers: order.rows.map((row, index) => row.number ?? index + 1),
 });
 

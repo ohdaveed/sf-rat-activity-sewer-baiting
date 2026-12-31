@@ -25,6 +25,7 @@ import { EditPencil } from './EditPencil';
 import { Field, fieldInputClass, ToggleRow } from './field-controls';
 
 const plural = (total: number, word: string) => `${total} ${word}${total === 1 ? '' : 's'}`;
+const ounces = (amount: number) => amount.toLocaleString('en-US', { maximumFractionDigits: 4 });
 const rowName = (row: InvoiceRow) => (row.number === null ? 'Row with no number' : `Row ${row.number}`);
 const idLine = (row: InvoiceRow) => [row.nodeId && `Node ID ${row.nodeId}`, row.pucId && `PUC ID ${row.pucId}`].filter(Boolean).join(' · ') || 'No ID';
 const baitLine = (row: InvoiceRow) => (row.applied || row.consumed ? `${row.applied || '–'} applied, ${row.consumed || '–'} consumed` : 'No bait');
@@ -121,8 +122,9 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-lg">
       <p className="font-body text-body-sm tabular-nums text-muted-foreground">
-        {plural(order.rows.length, 'manhole')}, {order.rows.filter(isBaited).length} baited, {plural(total, 'block')} applied.
+        {plural(order.rows.length, 'manhole')}, {order.rows.filter(isBaited).length} baited, {total} each applied{order.ounces !== null && ` (${ounces(order.ounces)} oz undiluted on the invoice)`}.
         {!wrong.length && (order.units === null ? ' The sheet has no total to check against.' : ' This matches Pestec’s total.')}
+        {order.ounces === null && ' The invoice’s ounces couldn’t be read, so only the count is saved.'}
       </p>
 
       {wrong.length > 0 && (

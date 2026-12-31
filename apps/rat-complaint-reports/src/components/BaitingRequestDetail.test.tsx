@@ -34,7 +34,7 @@ const visit = (treated: string): PestecVisitView => ({
   source: '', reviewStatus: '', reviewedAt: '', submittedAt: '', reviewNote: '', mosquitoAlertSentAt: '',
   locations: [{
     id: 'l-1', location: 'Tree well 1', structureType: 'Tree well', structureId: '', pucId: '', latitude: null, longitude: null, treated,
-    baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: '', baitEaten: '', evidence: [], obstructed: false,
+    baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: '', undilutedOz: null, baitEaten: '', evidence: [], obstructed: false,
     obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, standingWater: '', mosquitoesSeen: '',
     mosquitoLevel: '', photos: [], notes: '', sortOrder: 0,
   }],

@@ -2,6 +2,7 @@ import { ZiteError } from 'zitejs/start';
 import { APP_ID } from '../../../rat-complaint-reports/src/lib/app-id';
 import { archiveTablesOn, zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from '../../../rat-complaint-reports/src/lib/db.server';
 import { loadProductCatalog } from '../../../rat-complaint-reports/src/lib/pesticide-catalog.server';
+import { ouncesFor } from '../../../rat-complaint-reports/src/lib/bait-ounces';
 import { contractorProductLink } from '../../../rat-complaint-reports/src/lib/pesticide-catalog';
 import { contractorSiteCandidate } from '../../../rat-complaint-reports/src/lib/treatment-site';
 import { resolveTreatmentSite } from '../../../rat-complaint-reports/src/lib/treatment-site.server';
@@ -332,6 +333,9 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
 
   const savedRows = existing ? (await zite.pestecTreatmentLocations.findAll({ filters: { visit: existing.id }, limit: 200 })).records : [];
   const savedByKey = new Map(savedRows.map(saved => [saved.rowKey ?? '', saved]));
+  // Pestec's form has no ounces. A visit saved from an invoice keeps the invoice's weight for each piece when Pestec corrects it.
+  const weighed = savedRows.filter(saved => saved.baitUnit === 'Each' && saved.baitPlaced && saved.undilutedQtyOz);
+  const invoiceBait = { each: weighed.reduce((sum, saved) => sum + Number(saved.baitPlaced), 0), ounces: weighed.reduce((sum, saved) => sum + Number(saved.undilutedQtyOz), 0) };
   const missing = rows.filter(fresh => !savedByKey.has(fresh.rowKey)).length;
   const sameSoFar = Boolean(existing) && sameAnswers(existing!, visitFields(visit)) && savedRows.length + missing === rows.length
     && rows.every((fresh, index) => { const saved = savedByKey.get(fresh.rowKey); return !saved || sameAnswers(saved, locationFields(locations[index]!)); });
@@ -384,7 +388,8 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
       const hadSite = [saved?.treatmentSite ?? []].flat().length > 0;
       const siteId = !hadSite || changedSite ? await resolveTreatmentSite(contractorSiteCandidate(fresh)) : undefined;
       const siteLink = !archiveTablesOn() && (siteId || (changedSite && hadSite)) ? { treatmentSite: siteId ? [siteId] : [] } : {};
-      linkedRows.push({ ...fresh, ...productLink, ...siteLink, visit: [visitId], baitingRequest: [request.id] });
+      const weight = weighed.length ? { undilutedQtyOz: fresh.baitUnit === 'Each' ? ouncesFor(fresh.baitPlaced, invoiceBait) : null } : {};
+      linkedRows.push({ ...fresh, ...weight, ...productLink, ...siteLink, visit: [visitId], baitingRequest: [request.id] });
   }
   await zite.pestecTreatmentLocations.bulkCreate({ records: linkedRows, matchOn: ['rowKey'] });
   const kept = new Set(rows.map(fresh => fresh.rowKey));
