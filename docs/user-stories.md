@@ -48,8 +48,8 @@ One person can have several of these jobs.
 | S7 | reassign many complaints at once | work continues when someone is out | ✅ |
 | S8 | see how much work each technician has, and how old it is | I can balance it | ❌ G11 |
 | S9 | flag a Pestec report that needs more work | it isn't lost after I read it | ✅ **Needs follow-up** with a note (G4, built) |
-| S10 | track a blocked or damaged sewer until it's fixed | Pestec can bait it next time | ❌ G9 |
-| S11 | know if baiting worked | I can stop, repeat or change it | ❌ G8 |
+| S10 | track a blocked or damaged sewer until it's fixed | Pestec can bait it next time | 🟡 G9. A supervisor can assign a follow-up visit to the site, but nothing marks the sewer fixed |
+| S11 | know if baiting worked | I can stop, repeat or change it | 🟡 G8. Treatment sites flags repeated rodent activity, but doesn't compare it with when the site was baited |
 
 ## Pesticide record keeper
 
@@ -132,11 +132,13 @@ Assigning or bulk reassigning sends nothing.
 - *Done when:* the new inspector gets one email per action, not one per complaint. Assigning to yourself sends none.
 
 **G8. Nobody is asked if baiting worked (S11) · M**
+**Partly built 2026-12-30 (PRs #268, #276):** Treatment sites flags a site with rodent activity on 2 or more days in the last 90, and a follow-up visit has a due date.
 A request is finished once a point is baited and all are reported. The app shows bait eaten, but not whether rats came back.
 - *Build:* flag new rat activity near a place treated in the last 90 days, and offer an optional recheck date.
 - *Decide first:* does the team recheck sites today? If not, build only the flag.
 
 **G9. Sewer problems have no ending (S10) · M**
+**Partly built 2026-12-30 (PR #276):** a supervisor can assign someone to visit the site by a due date. The list on Pestec results still works as described here.
 Blocked sewers and missing wire or PVC are listed by date. There is no owner, no "fixed" mark, and they drop off when the chosen period passes.
 - *Done when:* each one stays listed until someone marks it fixed or passed to another agency, with a date and note.
 
