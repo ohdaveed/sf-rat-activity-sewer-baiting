@@ -20,11 +20,8 @@ describe('the email samples', () => {
     expect(samples.map(item => item.id)).toEqual([...SAMPLE_IDS]);
     for (const { id, subject, html } of samples) {
       expect(`${subject} ${html}`).not.toMatch(/undefined|null|NaN|Invalid Date|\[object/);
-      // The weekday summary is counts only, with no place in it.
-      if (id === 'waiting-summary') continue;
-      // The monthly report covers many places, so its subject names the month.
       const where = id === 'baiting-intersection' ? 'Sample St & Example Ave' : '100 Sample St';
-      expect(subject).toContain(id === 'pesticide-report' ? 'November 2026' : where);
+      expect(subject).toContain(where);
       expect(html).toContain(where.replace('&', '&amp;'));
     }
   });
@@ -32,11 +29,11 @@ describe('the email samples', () => {
     for (const part of ['What’s different this time', 'The problem was fixed', 'This is a second request for']) expect(sample('baiting-repeat').html).toContain(part);
     expect(sample('baiting-request').html).not.toContain('What’s different this time');
   });
-  it('gives each catch basin at an intersection its own row', () => {
+  it('gives each manhole at an intersection its own row', () => {
     const { html } = sample('baiting-intersection');
     expect(html).toContain('We found rodent activity at the locations below.');
-    expect(html).toContain('3 catch basins');
-    for (const part of ['Where to treat (3)', '3. Catch basin', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
+    expect(html).toContain('3 sewer manholes');
+    for (const part of ['Where to treat (3)', '3. Sewer manhole', 'Northwest corner', 'Northeast corner', 'Southwest corner']) expect(html).toContain(part);
   });
   it('shows each version of the mosquito email', () => {
     expect(sample('mosquito-applied').html).toContain('Applied Dec 19, 2026, 10:45 AM');
@@ -50,15 +47,11 @@ describe('the email samples', () => {
     for (const part of ['Repeat detection — Southwest corner catch basin: Live mosquitoes found 2 times in the past 12 months', 'Logged after the visit', '>None<']) expect(sample('failure-repeat').html).toContain(part);
   });
   it('turns off every link in the preview and keeps the words', () => {
-    for (const { id, html } of samples) {
+    for (const { html } of samples) {
       const page = samplePage(html);
       expect(page).not.toMatch(/<a\b[^>]*\shref=/);
-      if (id !== 'pesticide-report' && id !== 'waiting-summary') expect(page).toContain('Google Maps');
+      expect(page).toContain('Google Maps');
     }
-  });
-  it('shows the weekday summary with every line and the overlap note', () => {
-    expect(sample('waiting-summary').subject).toBe('7 items waiting - SF Vector Activity and Treatment Tracker');
-    for (const part of ['Activity to review', 'Treatment failure notices to send', 'Overdue: no Pestec report', 'Not confirmed by Pestec', 'Pestec could not treat', 'Partly treated: locations not baited', 'The total counts it once.']) expect(sample('waiting-summary').html).toContain(part);
   });
   it('names the font on every table cell, which Outlook does not hand down from the page', () => {
     for (const { id, html } of samples) {

@@ -4,7 +4,7 @@ import { countLabel, countRequests, countToReview, withoutComplaintText } from '
 
 const now = new Date('2026-12-24T18:00:00Z');
 const row = (extra = {}) => ({ sentToPestecAt: '2026-12-23T18:00:00Z', emailFirstOpenedAt: '', acknowledgedAt: '', pestecStatus: 'Awaiting Pestec', firstVisitDay: '', unreviewed: 0, hasComplaint: true, ...extra });
-const old = '2026-12-01T18:00:00Z';
+const old = '2026-11-20T18:00:00Z';
 const zero = { overdue: 0, notConfirmed: 0, late: 0, couldNotTreat: 0, withoutComplaint: 0 };
 
 describe('requests waiting', () => {

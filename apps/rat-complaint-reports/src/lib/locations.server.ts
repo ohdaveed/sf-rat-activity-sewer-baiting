@@ -1,6 +1,6 @@
 import { ZiteError } from 'zitejs/start';
 import { maybeNum, text } from './row-values';
-import { recordSerial, zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
+import { archiveTablesOn, recordSerial, zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
 import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
@@ -307,6 +307,8 @@ const placeKey = (place: { location: string; latitude: number | null; longitude:
  * Returns where it went, with no address when it waits, or null when nothing had to move.
  */
 export async function saveAreaAtItsPlace(area: ActivityAreasRecordType, record: AreaEdit & { location: string; latitude: number; longitude: number }, user: User): Promise<{ address: string; stayed?: true } | null> {
+  // An edited point must no longer claim the old site's identity. Leave it for review instead of guessing.
+  if (!archiveTablesOn() && firstId(area.treatmentSite) && (record.location.trim() !== (area.location ?? '').trim() || record.latitude !== area.latitude || record.longitude !== area.longitude || (record.exactSpot !== undefined && (record.exactSpot ?? '') !== (area.exactSpot ?? '')) || (record.treatmentPoint !== undefined && record.treatmentPoint !== area.treatmentPoint))) record = { ...record, treatmentSite: [] };
   const inspectionId = firstId(area.inspection);
   const inspection = inspectionId ? await zite.inspections.findOne({ id: inspectionId }) : undefined;
   const current = inspection ? await resolveLocation(firstId(inspection.locationRecord)) : null;

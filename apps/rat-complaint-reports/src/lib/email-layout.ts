@@ -108,7 +108,6 @@ const DARK_RULES = '@media (prefers-color-scheme:dark){'
   + `.hhvc-link{color:${D.link}!important;}`
   + `.hhvc-line{border-color:${D.border}!important;}`
   + `.hhvc-edge{border-left-color:${D.edge}!important;}`
-  + `.hhvc-rule{border-bottom-color:${D.edge}!important;}`
   + `.hhvc-blue{background-color:${D.blueSoft}!important;color:${D.blueText}!important;border-color:${D.edge}!important;}`
   + `.hhvc-ghost{background-color:${D.card}!important;color:${D.blueText}!important;border-color:${D.edge}!important;}`
   + `.hhvc-amber{background-color:${D.amberBg}!important;color:${D.amberText}!important;}`

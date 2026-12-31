@@ -84,8 +84,8 @@ A request for Pestec to treat one location, source or area, sent by a supervisor
 _Avoid_: Sewer Baiting Request, referral
 
 **Overdue**:
-A baiting request with no report from Pestec 14 days after it was sent. A closed request is never overdue.
-_Avoid_: Past 14 days, late
+A baiting request with no report from Pestec 30 days after it was sent. A closed request is never overdue.
+_Avoid_: Past 30 days, late
 
 **Not Confirmed**:
 A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.
@@ -100,8 +100,16 @@ What the Requests list shows in place of Awaiting Pestec while a sent request ha
 _Avoid_: Awaiting Pestec beside a resend pill
 
 **Source**:
-The catch basin, PG&E vault, tree well burrow or area a baiting request asks Pestec to treat. A PG&E vault is saved as "Sewer manhole".
+The sewer manhole, tree well burrow or area a baiting request asks Pestec to treat. Pestec does not bait catch basins: it treats those for mosquitoes. Requests and reports from before December 30, 2026 can still name one.
 _Avoid_: Target, sewer entrance
+
+**Node ID and PUC ID**:
+The city's two numbers for one manhole. The node ID is digits. The PUC ID is SFPUC's Maximo asset ID and starts with "N-". Pestec's log sheet lists both, and either can be missing. The database field for the node ID is still named Structure ID.
+_Avoid_: Structure ID, manhole number, asset ID
+
+**Past Baiting**:
+Visits to one manhole in the city's open data, found by its node ID. It is read from the city each time and never saved here. It runs months behind and doesn't have every manhole, so it isn't a Pestec report and doesn't count in results.
+_Avoid_: Treatment visit, manhole history
 
 **Supporting Activity**:
 Activity near a source that shows why it needs treatment. The request does not treat it.

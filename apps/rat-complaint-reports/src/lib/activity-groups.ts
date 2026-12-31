@@ -201,7 +201,7 @@ export function requestFindings(newSpots: readonly ReviewSpot[], supporting: rea
   return { pests, signs, signLevels, activityLevel, dateObserved };
 }
 
-/** One pin on a Review card: "6:59 PM · Rats, Live Rodent (Moderate) · treat catch basin · 1 photo". */
+/** One pin on a Review card: "6:59 PM · Rats, Live Rodent (Moderate) · treat sewer manhole · 1 photo". */
 export function pinParts(spot: ReviewSpot): { seen: string; treat: string; photos: string } {
   return {
     seen: [sfTimeOn(spot.dateObserved, spot.loggedAt), [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded'].filter(Boolean).join(' · '),

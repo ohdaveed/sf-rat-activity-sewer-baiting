@@ -43,6 +43,7 @@ import {
   importPestecVisitsBatch,
 } from '../lib/pestec-csv.functions';
 import { checkFileSize, readXlsxRows } from '../lib/xlsx-reader';
+import { PestecInvoiceImport } from './PestecInvoiceImport';
 
 
 function todaySfIso(): string {
@@ -86,6 +87,8 @@ export function PestecCsvImportDialog() {
   const [dataRows, setDataRows] = useState<string[][]>([]);
   const [mapping, setMapping] = useState<PestecColumnTarget[]>([]);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [invoice, setInvoice] = useState<File | null>(null);
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
 
   const contextQuery = useQuery({
     queryKey: ['pestecCsvImport', 'context'],
@@ -123,11 +126,12 @@ export function PestecCsvImportDialog() {
     setDataRows([]);
     setMapping([]);
     setProgress(null);
+    setInvoice(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && progress?.running) return;
+    if (!next && (progress?.running || invoiceBusy)) return;
     setOpen(next);
     if (!next) resetState();
   };
@@ -138,8 +142,12 @@ export function PestecCsvImportDialog() {
     setProgress(null);
 
     const lower = file.name.toLowerCase();
+    if (lower.endsWith('.pdf')) {
+      setInvoice(file);
+      return;
+    }
     if (!lower.endsWith('.csv') && !lower.endsWith('.xlsx')) {
-      setParseError('Choose a .csv or .xlsx file exported with Pestec treatment rows.');
+      setParseError('Choose Pestec’s invoice (.pdf), or a .csv or .xlsx file with Pestec treatment rows.');
       return;
     }
 
@@ -269,22 +277,22 @@ export function PestecCsvImportDialog() {
       <DialogTrigger asChild>
         <Button type="button" variant="outline" className="min-h-11 gap-2">
           <Upload className="h-4 w-4" aria-hidden="true" />
-          Import Pestec CSV
+          Import from Pestec
         </Button>
       </DialogTrigger>
-      <DialogContent form className="max-w-3xl">
+      <DialogContent form className="max-w-3xl" onInteractOutside={event => { if (invoice) event.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle>Import Pestec treatment data</DialogTitle>
           <DialogDescription>
-            Upload a CSV or Excel (.xlsx) sheet of Pestec treatment rows. Rows match existing Baiting Requests by Request Number and deduplicate automatically.
+            Choose Pestec’s invoice, or a spreadsheet of its treatment rows. Visits already saved are skipped.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="flex items-start gap-2.5 rounded-lg border bg-secondary/40 p-3 text-xs text-foreground">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <p className="text-muted-foreground">
-              Supervisors only. Complainant identity columns are blocked automatically, and imported visits are saved with source <span className="font-medium text-foreground">CSV import</span>.
+              Supervisors only. An invoice is read on this device and isn’t uploaded. In a spreadsheet, columns about the person who complained are blocked.
             </p>
           </div>
 
@@ -299,19 +307,21 @@ export function PestecCsvImportDialog() {
             <Banner tone="error">{contextQuery.error instanceof Error ? contextQuery.error.message : 'Could not load import context.'}</Banner>
           )}
 
-          {contextQuery.data && !headers.length && (
+          {contextQuery.data && invoice && <PestecInvoiceImport file={invoice} context={contextQuery.data} onBusy={setInvoiceBusy} onReset={resetState} />}
+
+          {contextQuery.data && !headers.length && !invoice && (
             <Card className="p-6 text-center">
               <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-primary">
                 <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
               </div>
-              <p className="text-sm font-semibold text-foreground">Choose a Pestec CSV or Excel (.xlsx) file</p>
+              <p className="text-sm font-semibold text-foreground">Choose Pestec’s invoice (PDF), or a CSV or Excel file</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Expected columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Evidence of Activity, Obstructed, Obstruction Types, Obstruction Notes, Missing Hardware, Hardware Replaced, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
+                An invoice needs its “Pestec Manhole Log Sheet” pages. Spreadsheet columns: Request Number, Date Responded, Location, Visit Type, Pestec Technician, Structure Type, Node ID, PUC ID, Treated, Bait Product, Bait Placed, Bait Consumed, Bait Eaten, Evidence of Activity, Obstructed, Obstruction Types, Obstruction Notes, Missing Hardware, Hardware Replaced, Standing Water, Mosquitoes Seen, Mosquito Level, Notes, Latitude, Longitude.
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept=".pdf,.csv,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={event => void handleFileSelected(event.target.files?.[0] ?? null)}
                 className="hidden"
                 id="pestec-csv-file"
@@ -328,7 +338,7 @@ export function PestecCsvImportDialog() {
                   ) : (
                     <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
                   )}
-                  {parsingFile ? 'Reading file...' : 'Choose CSV or Excel file'}
+                  {parsingFile ? 'Reading file...' : 'Choose a file'}
                 </Button>
               </div>
               {parseError && (

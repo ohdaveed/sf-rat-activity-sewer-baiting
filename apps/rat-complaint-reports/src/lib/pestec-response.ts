@@ -4,7 +4,7 @@ import { addDays, PESTEC_RESPONSE_TARGET_DAYS } from './pestec-timing';
 
 export type SentRequest = { sentDay: string; firstVisitDay: string };
 export type ResponsePeriod = {
-  /** Requests sent in the period whose target day has passed, answered or not. */
+  /** Requests whose target day was in the period and has passed, answered or not. */
   due: number;
   /** Of those, how many were answered in time. */
   withinTarget: number;
@@ -33,12 +33,16 @@ const responseDays = (request: SentRequest) => Math.max(0, daysBetween(request.s
 const sentIn = (requests: readonly SentRequest[], from: string, to: string) => requests.filter(request => request.sentDay >= from && request.sentDay <= to);
 
 /**
- * Requests still inside their 14 days are left out of the target count, answered or not.
- * Counting only the quick answers would make the newest requests look better than they are.
+ * The target counts requests by the day they were due, not sent. The target is as long as the shortest period,
+ * so by the day sent nothing in that period would be due yet. Requests still inside their target days are left out,
+ * answered or not: counting only the quick answers would make the newest requests look better than they are.
  */
 export function responsePeriod(requests: readonly SentRequest[], from: string, to: string, today: string): ResponsePeriod {
   const sent = sentIn(requests, from, to);
-  const due = sent.filter(request => addDays(request.sentDay, PESTEC_RESPONSE_TARGET_DAYS) < today);
+  const due = requests.filter(request => {
+    const dueDay = addDays(request.sentDay, PESTEC_RESPONSE_TARGET_DAYS);
+    return dueDay >= from && dueDay <= to && dueDay < today;
+  });
   return {
     due: due.length,
     withinTarget: due.filter(request => request.firstVisitDay && responseDays(request) <= PESTEC_RESPONSE_TARGET_DAYS).length,

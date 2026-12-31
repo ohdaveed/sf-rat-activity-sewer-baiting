@@ -37,7 +37,7 @@ import { plainType, TREATMENT_LABELS, typeNoun } from '../lib/locations';
 import { LIFE_STAGES, ROACH_PLACES, STANDING_WATER, STREET_SIDES, WATER_SOURCES } from '../lib/pest-details';
 import { newPesticide, PESTICIDE_CHOICES, pesticideProblem } from '../lib/pesticide';
 import { BackdatedPill } from './BackdatedPill';
-import { addressProblem, asksAddress, newPlace, placeForComplaint, placeHint, placePayload, reachesReview, type PinPlace } from '../lib/pin-place';
+import { addressProblem, asksAddress, newPlace, pinHeading, placeForComplaint, placeHint, placePayload, reachesReview, type PinPlace } from '../lib/pin-place';
 import { ALERT_FAILED, createQueuedPhotoFile, generateSubmissionKey, isOfflineOrNetworkError, type OfflineActivityAreaPayload, type QueuedPhotoFile } from '../lib/offline-queue';
 import { addActivityArea } from '../lib/reports.functions';
 import type { ComplaintSummary } from '../lib/reports.types';
@@ -89,6 +89,10 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   useEffect(() => { setLatestLocalNow(localNow()); }, []);
   const [draft, setDraft] = useState<ActivityDraft>(emptyDraft);
   const [openPin, setOpenPin] = useState('');
+  const [mapOpen, setMapOpen] = useState(true);
+  const locationControlsRef = useRef<HTMLElement>(null);
+  const gpsButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingEntryFocus = useRef<string | null>(null);
   const [files, setFiles] = useState<Record<string, QueuedPhotoFile[]>>({});
   const [restored, setRestored] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -130,9 +134,23 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     return where.get(pin.id)?.choice ? null : { question: 'location', message: 'Choose a location for this pin.' };
   };
   const problemWith = (pin: DraftPin, where = placed) => problemAt(pin, where)?.message ?? '';
-  /** Pins that can't be sent yet. The Send bar names the first before anyone taps Send. */
-  const wrong = pins.filter(pin => problemWith(pin));
+  /** Pins that can't be saved yet. The save bar names the first before anyone taps Save. */
+  const problems = new Map(pins.map(pin => [pin.id, problemAt(pin)]));
+  const wrong = pins.filter(pin => problems.get(pin.id));
   const firstWrong = wrong[0];
+  const readyCount = pins.length - wrong.length;
+
+  // A new activity opens at its questions, rather than leaving the technician above the map.
+  useEffect(() => {
+    if (!openPin || pendingEntryFocus.current !== openPin) return;
+    pendingEntryFocus.current = null;
+    const frame = requestAnimationFrame(() => {
+      const card = listRef.current?.querySelector<HTMLElement>(`[data-pin="${openPin}"]`);
+      card?.querySelector<HTMLElement>('button[aria-expanded]')?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openPin]);
 
   // Pins stay on this phone until they're sent, so a closed tab doesn't lose the session.
   useEffect(() => {
@@ -140,6 +158,8 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
     try { saved = readActivityDraft(window.localStorage.getItem(key)); } catch { /* storage blocked */ }
     if (saved) {
       setDraft(saved);
+      setOpenPin(saved.pins[saved.pins.length - 1]?.id ?? '');
+      if (saved.pins.length) setMapOpen(false);
       toast.info(restoredDraftMessage(saved.pins.length), { id: 'activity-draft' });
     } else {
       addComplaintPin();
@@ -191,21 +211,37 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   const addPin = (point: { latitude: number; longitude: number }, seenNow = false) => {
     const id = generateSubmissionKey();
     setDraft(current => ({ ...current, pins: [...current.pins, { ...newPin(id, point, new Date()), seenNow }] }));
+    pendingEntryFocus.current = id;
     setOpenPin(id);
+    setMapOpen(false);
     return id;
   };
 
   /** Starts an entry at the complaint's own location. */
-  const addComplaintPin = () => {
+  const addComplaintPin = (focus = false) => {
     const pin = complaint && complaintPin(generateSubmissionKey(), complaint, new Date());
     if (!pin) return;
     setDraft(current => ({ ...current, pins: [...current.pins, pin] }));
     setFilled(pin);
+    if (focus) pendingEntryFocus.current = pin.id;
     setOpenPin(pin.id);
     if (pin.crossStreet) return;
     void lookupCrossStreet({ data: { latitude: pin.latitude, longitude: pin.longitude } })
       .then(result => { if (result.crossStreet) fillAt(pin.id, pin, { crossStreet: result.crossStreet }); })
       .catch(() => {});
+  };
+
+  /** Start another entry without forcing a GPS reading or an answer. */
+  const startAnother = () => {
+    if (atComplaint) {
+      addComplaintPin(true);
+      return;
+    }
+    setMapOpen(true);
+    requestAnimationFrame(() => {
+      gpsButtonRef.current?.focus({ preventScroll: true });
+      locationControlsRef.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    });
   };
 
   /** "Seen now" was true of the old spot, so it is worked out again. A date or time the technician entered stays. */
@@ -463,9 +499,9 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
       <header className="mb-lg">
         <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Log activity</h1>
         <p className="mt-xs font-body text-body-sm tabular-nums text-muted-foreground">
-          {complaint ? `For complaint ${complaint.complaintId}, ${complaint.address}. ` : ''}{LOG_ACTIVITY_COPY.intro}
+          {complaint && !atComplaint ? `Complaint ${complaint.complaintId} · ${complaint.address}. ` : ''}{LOG_ACTIVITY_COPY.intro}
         </p>
-        {!complaint && (
+        {!complaint && pins.length === 0 && (
           <p className="mt-xs font-body text-body-sm text-muted-foreground">
             Working on a complaint? <Link to="/" className="inline-flex min-h-tap items-center text-link underline underline-offset-2">Open it</Link> and tap Log activity there.
           </p>
@@ -480,23 +516,32 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
 
       <div className="min-[840px]:grid min-[840px]:grid-cols-12 min-[840px]:items-start min-[840px]:gap-xl">
         <div className="min-[840px]:col-span-5">
-          {complaint && atComplaint ? <ComplaintPlace complaint={complaint} /> : <section aria-label="Add a pin" className="space-y-md rounded-lg border bg-surface p-lg sm:p-xl">
-            <Button type="button" className="h-14 w-full font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
+          {complaint && atComplaint ? <ComplaintPlace complaint={complaint} /> : <section ref={locationControlsRef} aria-label="Add a location" className="scroll-mt-20 space-y-md rounded-lg border bg-surface p-md sm:p-lg">
+            <Button ref={gpsButtonRef} type="button" className="h-14 w-full font-label text-label-lg" onClick={() => void useMyLocation()} disabled={locating || sending}>
               {locating ? <Spinner className="size-5" /> : <Crosshair className="mr-2 h-5 w-5" aria-hidden="true" />}
               {locating ? 'Finding you…' : 'Use my location'}
             </Button>
-            {restored && (
-              <LocationPicker
-                center={complaint}
-                autoLocate={!complaint}
-                lookupRef={lookupRef}
-                pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
-                onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
-                onPinMove={movePin}
-                onPinDescribe={describe}
-                hint="Or tap the map to drop a pin. Drag a pin to move it."
-              />
+            {pins.length > 0 && (
+              <button type="button" aria-expanded={mapOpen} aria-controls="activity-location-map" className="flex min-h-12 w-full items-center justify-between gap-2 rounded border border-input px-md text-left font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[840px]:hidden" onClick={() => setMapOpen(value => !value)}>
+                <span className="flex items-center gap-2"><MapPin className="h-5 w-5 text-primary" aria-hidden="true" />{mapOpen ? 'Hide map' : 'Choose on map'}</span>
+                <ChevronDown className={`h-5 w-5 shrink-0 ${mapOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
             )}
+            {/* Keep the map mounted for GPS address lookup, even when its controls are folded on phones. */}
+            <div id="activity-location-map" className={pins.length > 0 && !mapOpen ? 'hidden min-[840px]:block' : ''}>
+              {restored && (
+                <LocationPicker
+                  center={complaint}
+                  autoLocate={!complaint}
+                  lookupRef={lookupRef}
+                  pins={pins.map((pin, index) => ({ id: pin.id, label: String(index + 1), latitude: pin.latitude, longitude: pin.longitude, locked: inSend.includes(pin.id) }))}
+                  onPinAdd={(latitude, longitude) => addPin({ latitude, longitude })}
+                  onPinMove={movePin}
+                  onPinDescribe={describe}
+                  hint="Tap the map to add a location. Drag a pin to move it."
+                />
+              )}
+            </div>
           </section>}
         </div>
 
@@ -505,16 +550,21 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
           {pins.length === 0 && !atComplaint && <EmptyState className="hidden min-[840px]:flex">No pins yet. Each pin you add shows here, with its questions.</EmptyState>}
           {pins.length > 0 && (
             <section aria-labelledby="pins-heading">
-              <h2 id="pins-heading" className="mb-sm font-headline text-headline-sm tabular-nums">{atComplaint && pins.length === 1 ? 'What you saw' : mapPinsHeading(pins.length)}</h2>
+              <div className="mb-sm flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="pins-heading" className="font-headline text-headline-sm tabular-nums">{atComplaint && pins.length === 1 ? 'What you saw' : mapPinsHeading(pins.length)}</h2>
+                <p className="font-label text-label-sm tabular-nums text-muted-foreground" aria-live="polite">{readyCount} of {pins.length} ready to save</p>
+              </div>
               <ol ref={listRef} className="space-y-md">
                 {pins.map((pin, index) => (
-                  <li key={pin.id} data-pin={pin.id} className="scroll-mt-4 rounded-lg border bg-surface">
+                  <li key={pin.id} data-pin={pin.id} className="scroll-mt-20 rounded-lg border bg-surface">
                     <PinCard
                       pin={pin}
+                      title={pinHeading(pin, complaint)}
                       number={index + 1}
                       open={openPin === pin.id}
                       locked={inSend.includes(pin.id)}
-                      problem={showProblems ? problemAt(pin) : null}
+                      problem={showProblems ? problems.get(pin.id) ?? null : null}
+                      ready={!problems.get(pin.id)}
                       place={placed.get(pin.id)}
                       listLoaded={Boolean(choices.data)}
                       pins={pins}
@@ -560,9 +610,9 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
             </section>
           )}
 
-          {atComplaint && !unanswered && (
-            <Button type="button" variant="outline" className="my-md min-h-tap w-full font-label text-label-md sm:w-auto" onClick={addComplaintPin} disabled={sending}>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />{pins.length ? 'Add another entry here' : 'Log activity here'}
+          {atComplaint && pins.length === 0 && (
+            <Button type="button" variant="outline" className="my-md min-h-tap w-full font-label text-label-md sm:w-auto" onClick={() => addComplaintPin(true)} disabled={sending}>
+              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />Log activity here
             </Button>
           )}
           {complaint && (pins.length === 0 || unanswered) && (
@@ -616,11 +666,18 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                 </p>
               )}
             </div>
-            {/* Never disabled for a missing answer: a tap takes the technician to it, and a disabled button can't say why. */}
-            <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-tap w-full font-label text-label-lg tabular-nums sm:w-auto sm:shrink-0 sm:px-xl ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
-              {sending ? <Spinner /> : <Save className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {sending ? LOG_ACTIVITY_COPY.saving : LOG_ACTIVITY_COPY.save}
-            </Button>
+            <div className={`grid gap-2 sm:shrink-0 ${unanswered ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {!unanswered && (
+                <Button type="button" variant="outline" className="min-h-12 whitespace-normal px-2 font-label text-label-md sm:px-md" onClick={startAnother} disabled={sending || locating}>
+                  <Plus className="mr-1.5 h-4 w-4 shrink-0" aria-hidden="true" />Add activity
+                </Button>
+              )}
+              {/* Never disabled for a missing answer: a tap takes the technician to it. */}
+              <Button type="button" variant={firstWrong ? 'outline' : 'default'} className={`min-h-12 whitespace-normal px-2 font-label text-label-md tabular-nums sm:px-md ${firstWrong ? 'border-primary text-primary' : ''}`} aria-describedby={firstWrong && !sending ? 'send-needs' : undefined} onClick={() => void send()} disabled={sending}>
+                {sending ? <Spinner /> : <Save className="mr-1.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+                {sending ? LOG_ACTIVITY_COPY.saving : firstWrong ? 'Check answers' : LOG_ACTIVITY_COPY.save}
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -649,7 +706,7 @@ function ComplaintPlace({ complaint }: { complaint: ComplaintSummary }) {
 /** The questions for one pest. */
 function PestSection({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-4 rounded-lg border p-3">
+    <section aria-label={title} className="space-y-4 border-t pt-md sm:rounded-lg sm:border sm:p-3">
       <div>
         <h3 className="font-label text-label-lg font-semibold">{title}</h3>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
@@ -684,14 +741,18 @@ function SpotField({ pin, problem, onChange }: { pin: DraftPin; problem: PinProb
   );
 }
 
-function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, address, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, title, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, latestLocalNow, address, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
+  /** The address, unless the page already shows it. */
+  title: string;
   number: number;
   open: boolean;
   /** Being sent, so its answers can be read but not changed. */
   locked: boolean;
   /** What still needs an answer, once Send has been tried. */
   problem: PinProblem | null;
+  /** All required answers and the location have been provided. */
+  ready: boolean;
   /** `settled` when the complaint already says which location it is, so there is nothing to choose. */
   place: (PinPlace & { settled: boolean }) | undefined;
   listLoaded: boolean;
@@ -724,8 +785,9 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
         <button type="button" aria-expanded={open} aria-controls={id('pin')} onClick={onToggle} className="flex min-h-tap min-w-0 flex-1 items-center gap-md rounded px-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted font-label text-label-md font-semibold tabular-nums">{number}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-label text-label-md font-semibold">{pinTitle(pin)}</span>
-            <span className="block truncate font-label text-label-sm tabular-nums text-muted-foreground">{locked ? 'Saving… You can’t change this map pin now.' : summary}</span>
+            <span className="block break-words font-label text-label-md font-semibold">{title}</span>
+            {!locked && <span className={`flex items-center gap-1 font-label text-label-sm ${ready ? 'text-success' : 'text-muted-foreground'}`}>{ready && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}{ready ? 'Ready to save' : 'Needs answers'}</span>}
+            <span className="block break-words font-label text-label-sm tabular-nums text-muted-foreground">{locked ? 'Saving… You can’t change this map pin now.' : summary}</span>
           </span>
           {level && <Badge tone={levelTone(level)}>{level}</Badge>}
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -738,7 +800,7 @@ function PinCard({ pin, number, open, locked, problem, place, listLoaded, pins, 
       </div>
       {problem && !open && <p role="alert" className="px-4 pb-3 text-xs font-medium text-destructive">{problem.message}</p>}
       {open && (
-        <fieldset id={id('pin')} disabled={locked} className="min-w-0 space-y-4 border-t p-4 disabled:opacity-60">
+        <fieldset id={id('pin')} disabled={locked} className="min-w-0 space-y-4 border-t p-md sm:p-4 disabled:opacity-60">
           <Question ask="pests" problem={problem} label="What did you see?" hint="Choose all that apply.">
             <MultiChips name="What did you see?" options={DRAFT_PESTS} labels={PEST_LABELS} value={pin.pests} onChange={pests => onChange({ pests: DRAFT_PESTS.filter(pest => pests.includes(pest)) })} />
           </Question>

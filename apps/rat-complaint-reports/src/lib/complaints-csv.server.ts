@@ -19,6 +19,7 @@ import type {
 } from './complaints-csv.types';
 import { isInSf } from './sf-bounds';
 import { resolveSfLocation, type SfLocation } from './sf-location.server';
+import { duplicate311CaseNumberMessage, find311CaseNumberConflict } from './complaint-case-number.server';
 
 
 const SAFE_EXPORT_FIELDS = [
@@ -221,6 +222,11 @@ export async function importComplaintsBatchServer(
         result.skippedDuplicates.push(row.complaintId);
         continue;
       }
+      const caseNumber = row.caseNumber.trim();
+      if (await find311CaseNumberConflict(caseNumber)) {
+        result.failed.push({ rowNumber: row.rowNumber, complaintId: row.complaintId, error: duplicate311CaseNumberMessage(caseNumber) });
+        continue;
+      }
 
       // Enforce assignment rules on the server: technicians always assign to themselves.
       const inspectorId = supervisor && validStaffIds.has(row.assignedInspectorId)
@@ -262,6 +268,14 @@ export async function importComplaintsBatchServer(
       });
 
       unfinishedId = created.id;
+
+      // Catch a matching 311 Case # created after the pre-save check; remove this new duplicate.
+      if (caseNumber && await find311CaseNumberConflict(caseNumber, created.id)) {
+        await zite.complaints.delete({ id: created.id });
+        unfinishedId = '';
+        result.failed.push({ rowNumber: row.rowNumber, complaintId: row.complaintId, error: duplicate311CaseNumberMessage(caseNumber) });
+        continue;
+      }
 
       // Concurrent duplicate race protection: earliest row keeps the ID.
       const owners = await complaintsWithId(row.complaintId);

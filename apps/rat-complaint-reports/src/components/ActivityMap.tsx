@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useMinWidth } from './complaint-section';
@@ -30,6 +30,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { FieldError } from '@project/components/ui/text-field';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { treatmentPointLabel } from '../lib/locations';
+import { idText } from '../lib/structure-ids';
 import { formatDay } from '../lib/dates';
 import { AddressLink, addressLinkClass } from './AddressLink';
 import { FilterSelect } from './FilterSelect';
@@ -85,6 +86,7 @@ import { FOUND_ZOOM, NEAR_ME_ZOOM, findPhone, nearMeHint, opensNearPhone, type N
 import { AreaControls, AreaLegend, AreaPanel, AreaTable, ViewPicker, useAreaPolygons, useAreaShapes, type AreaShape, type AreaViewState } from './ActivityAreas';
 import type { ActivityMapPayload, MapFilterState, MapLayer, MapRange, MapRecord } from '../lib/activity-map.types';
 import { LevelText } from './LevelText';
+import { MapKeyEntry } from './MapKeyEntry';
 
 const SF_CENTER = { lat: 37.7749, lng: -122.4194 };
 const SF_DEFAULT_ZOOM = 12;
@@ -241,12 +243,6 @@ export function ActivityMapView({
   // Phones put the map first and the number tiles under it. Matches Tailwind's `sm`.
   const wide = useMinWidth(640);
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-
-  const navigate = useNavigate();
-  const requestAtCenter = () => {
-    const center = mapRef.current?.getCenter();
-    void navigate({ to: '/map/request', search: center ? { lat: center.lat(), lng: center.lng() } : {} });
-  };
 
   const apiKey = import.meta.env.VITE_GOOGLEMAPS_API_KEY;
 
@@ -670,7 +666,7 @@ export function ActivityMapView({
   // On phones the whole panel folds, so the button counts every filter that isn't at its default.
   const sameLayers = [...filters.layers].sort().join() === [...DEFAULT_MAP_FILTERS.layers].sort().join();
   const foldedFilterCount = [
-    filters.pest, filters.level, filters.tech, filters.range !== defaultRangeFor(view),
+    filters.pest, filters.level, filters.tech,
     ...(areaMode ? [measure !== DEFAULT_AREA_MEASURE, areaView.compare] : [filters.repeats, filters.needsAction, !sameLayers]),
   ].filter(Boolean).length;
   const shows = (layer: MapLayer) => (areaMode ? measure === layer : filters.layers.includes(layer));
@@ -696,7 +692,9 @@ export function ActivityMapView({
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const requestButton = isSupervisor && (
-    <Button type="button" className="pointer-events-auto min-h-tap font-label text-label-md sm:shadow-md" onClick={requestAtCenter}><Target className="h-4 w-4" aria-hidden="true" />Request baiting at map center</Button>
+    <Button asChild className="pointer-events-auto min-h-tap font-label text-label-md sm:shadow-md">
+      <Link to="/map/request"><Target className="h-4 w-4" aria-hidden="true" />Request baiting</Link>
+    </Button>
   );
   const historyButton = isSupervisor && (
     <Button asChild variant="outline" className="min-h-tap bg-surface font-label text-label-md">
@@ -735,6 +733,9 @@ export function ActivityMapView({
       Address you searched
     </span>
   );
+  const keyEntry = (layer: MapLayer, content: React.ReactNode) => (
+    <MapKeyEntry active={filters.layers.includes(layer)}>{content}</MapKeyEntry>
+  );
   const legend = areaMode ? (
     <AreaLegend view={view} labels={measureLabels} range={filters.range} compare={compare} rateLimits={rateLimits} period={period} />
   ) : (
@@ -745,60 +746,22 @@ export function ActivityMapView({
           You are here
         </span>
       )}
-      <span className="inline-flex items-center gap-1.5">
-        <PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />
-        Complaint
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <PinGlyph layer="areas" fill={MAP_COLORS.moderate} />
-        Activity
-        <RichTooltip
-          title="Solid vs. faded activity pins"
-          description="Solid pins need a baiting request, or are on one that has not been sent yet. Faded pins do not: the request was sent, another request covers them, or there was nothing for Pestec to treat."
-          label="About activity pin colors"
-        />
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <PestGlyph pest="Mosquitoes" />
-        Mosquito activity
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <PestGlyph pest="Cockroaches" />
-        Cockroach activity
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <img src={pestPinUrl('Mosquitoes', { total: 5 })} alt="" width={30} height={20} className="shrink-0" />
-        Several reports, zoom in to separate
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <PestGlyph pest="Mosquitoes" count={2} />
-        Repeat catch basin
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <PinGlyph layer="requests" fill={MAP_COLORS.low} />
-        Baiting request
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <TreatmentVisitGlyph />
-        Treatment visit (color shows result)
-      </span>
-      <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
-      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span>Level / treatment result:</span>
-        <Swatch color={MAP_COLORS.low} label="Low / Baited" />
-        <Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" />
-        <Swatch color={MAP_COLORS.high} label="High / Mosquitoes" />
-        <Swatch color={MAP_COLORS.unset} label="Unknown" />
-      </span>
+      {keyEntry('complaints', <><PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />Complaint</>)}
+      {keyEntry('areas', <span className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-1.5"><PinGlyph layer="areas" fill={MAP_COLORS.moderate} />Activity<RichTooltip title="Solid vs. faded activity pins" description="Solid pins need a baiting request, or are on one that has not been sent yet. Faded pins do not: the request was sent, another request covers them, or there was nothing for Pestec to treat." label="About activity pin colors" /></span>
+        <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Mosquitoes" />Mosquito activity</span>
+        <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Cockroaches" />Cockroach activity</span>
+        <span className="inline-flex items-center gap-1.5"><img src={pestPinUrl('Mosquitoes', { total: 5 })} alt="" width={30} height={20} className="shrink-0" />Several reports, zoom in to separate</span>
+        <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Mosquitoes" count={2} />Repeat catch basin</span>
+      </span>)}
+      {keyEntry('requests', <><PinGlyph layer="requests" fill={MAP_COLORS.low} />Baiting request</>)}
+      {keyEntry('pestec', <span className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-1.5"><TreatmentVisitGlyph />Treatment visit (color shows result)</span>
+        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><span>Level / treatment result:</span><Swatch color={MAP_COLORS.low} label="Low / Baited" /><Swatch color={MAP_COLORS.moderate} label="Moderate / Obstructed" /><Swatch color={MAP_COLORS.high} label="High / Mosquitoes" /><Swatch color={MAP_COLORS.unset} label="Unknown" /></span>
+      </span>)}
       <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
       <span className="inline-flex items-center gap-1.5">
-        <span
-          className="inline-grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold text-white"
-          style={{ backgroundColor: MAP_COLORS.brand }}
-          aria-hidden="true"
-        >
-          5
-        </span>
+        <span className="inline-grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: MAP_COLORS.brand }} aria-hidden="true">5</span>
         Cluster / shared GPS
       </span>
     </>
@@ -846,10 +809,17 @@ export function ActivityMapView({
         </div>
       )}
 
-      {!wide && viewPicker}
+      {!wide && (
+        <div className="space-y-3">
+          {viewPicker}
+          <div className="space-y-xs">
+            <p className="font-label text-label-sm font-medium text-muted-foreground">Date range</p>
+            {rangePicker}
+          </div>
+        </div>
+      )}
 
       <div id="map-filter-panel" className={`${filtersOpen ? '' : 'hidden sm:block'} space-y-3 rounded-lg border bg-surface p-md panel-shadow`}>
-        {!wide && rangePicker}
         {(wide || areaMode) && (
           <div className="flex flex-wrap items-end gap-x-lg gap-y-sm sm:items-center">
             {wide && viewPicker}
@@ -857,80 +827,82 @@ export function ActivityMapView({
             {!wide && resetButton}
           </div>
         )}
-        {!areaMode && <div className="flex flex-wrap items-center gap-sm">
-          <span className="-mb-1 w-full font-label text-label-sm font-medium text-muted-foreground">Layers</span>
-          {MAP_LAYERS.map(layer => {
-            const active = filters.layers.includes(layer);
-            const count = filtered.layerCounts[layer].mapped;
-            return (
-              <FilterChip
-                key={layer}
-                on={active}
-                mark={<PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />}
-                onClick={() => toggleLayer(layer)}
-              >
-                <span>{LAYER_META[layer].plural}</span>
-                <span className="rounded-full bg-background/80 px-1.5 py-0.5 font-mono text-mono-sm tabular-nums text-foreground">
-                  {count.toLocaleString()}
+        {!areaMode && (
+          <div className="space-y-3" role="group" aria-label="Map layers and focus filters">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-md">
+                <span className="font-label text-label-sm font-medium text-muted-foreground">Layers</span>
+                <span className="font-label text-label-sm tabular-nums text-muted-foreground">{filters.layers.length} of {MAP_LAYERS.length} shown</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-sm">
+                {MAP_LAYERS.map(layer => {
+                  const active = filters.layers.includes(layer);
+                  const count = filtered.layerCounts[layer].mapped;
+                  return (
+                    <FilterChip
+                      key={layer}
+                      on={active}
+                      mark={<PinGlyph layer={layer} fill={LAYER_META[layer].legendFill} muted={!active} />}
+                      onClick={() => toggleLayer(layer)}
+                    >
+                      <span>{LAYER_META[layer].plural}</span>
+                      <span className="rounded-full bg-background/80 px-1.5 py-0.5 font-mono text-mono-sm tabular-nums text-foreground">{count.toLocaleString()}</span>
+                    </FilterChip>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="space-y-2 border-t pt-3" role="group" aria-label="Quick map filters">
+              <span className="font-label text-label-sm font-medium text-muted-foreground">Quick filters</span>
+              <div className="flex flex-wrap items-center gap-sm">
+                <span className="inline-flex items-center gap-1">
+                  <FilterChip on={filters.needsAction} icon={<ListTodo className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={toggleNeedsAction}>Needs action</FilterChip>
+                  <RichTooltip title="Needs action" description="Shows only work still to do, from all dates: open complaints, activity with no baiting request or treatment failure notice yet, and requests to send, send again or follow up with Pestec." label="About needs action" />
                 </span>
-              </FilterChip>
-            );
-          })}
-          <span className="inline-flex items-center gap-1">
-            <FilterChip on={filters.needsAction} icon={<ListTodo className="h-4 w-4 shrink-0" aria-hidden="true" />} onClick={toggleNeedsAction}>
-              Needs action
-            </FilterChip>
-            <RichTooltip
-              title="Needs action"
-              description="Shows only work still to do, from all dates: open complaints, activity with no baiting request or treatment failure notice yet, and requests to send, send again or follow up with Pestec."
-              label="About needs action"
-            />
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <FilterChip on={filters.repeats} mark={<PestGlyph pest="Mosquitoes" count={2} />} onClick={toggleRepeats}>
-              Only repeat catch basins
-            </FilterChip>
-            <RichTooltip
-              title="Repeat catch basins"
-              description="Shows catch basins with mosquito activity logged more than once in the last 12 months, indicating recurring failed treatment."
-              label="About repeat catch basins"
-            />
-          </span>
-          {!wide && resetButton}
-        </div>}
+                <span className="inline-flex items-center gap-1">
+                  <FilterChip on={filters.repeats} mark={<PestGlyph pest="Mosquitoes" count={2} />} onClick={toggleRepeats}>Only repeat catch basins</FilterChip>
+                  <RichTooltip title="Repeat catch basins" description="Shows catch basins with mosquito activity logged more than once in the last 12 months, indicating recurring failed treatment." label="About repeat catch basins" />
+                </span>
+                {!wide && resetButton}
+              </div>
+            </div>
+          </div>
+        )}
 
-        <div className="flex items-end gap-2.5">
-        <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3 md:gap-4">
-          <FilterSelect
-            id="map-filter-pest"
-            label="Pest"
-            value={filters.pest}
-            onChange={next => onFiltersChange({ ...filters, pest: next, level: levelForPest(next, level) })}
-            all="All pests"
-            options={MAP_PESTS.map(item => ({ value: item, label: item }))}
-          />
-          <FilterSelect
-            id="map-filter-level"
-            label="Activity level"
-            value={filters.level}
-            onChange={next => onFiltersChange({ ...filters, level: next })}
-            all={pest === 'Cockroaches' ? 'No levels for cockroaches' : 'All levels'}
-            disabled={pest === 'Cockroaches'}
-            options={MAP_LEVELS.map(item => ({ value: item, label: item }))}
-          />
-          <FilterSelect
-            id="map-filter-tech"
-            label="Technician"
-            value={filters.tech}
-            onChange={tech => onFiltersChange({ ...filters, tech })}
-            all="All technicians"
-            options={data.staff.map(member => ({ value: member.id, label: member.name }))}
-          />
+        <div className="space-y-2 border-t pt-3" role="group" aria-label="Narrow results">
+          <span className="font-label text-label-sm font-medium text-muted-foreground">Narrow results</span>
+          <div className="flex items-end gap-2.5">
+            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3 md:gap-4">
+              <FilterSelect
+                id="map-filter-pest"
+                label="Pest"
+                value={filters.pest}
+                onChange={next => onFiltersChange({ ...filters, pest: next, level: levelForPest(next, level) })}
+                all="All pests"
+                options={MAP_PESTS.map(item => ({ value: item, label: item }))}
+              />
+              <FilterSelect
+                id="map-filter-level"
+                label="Activity level"
+                value={filters.level}
+                onChange={next => onFiltersChange({ ...filters, level: next })}
+                all={pest === 'Cockroaches' ? 'No levels for cockroaches' : 'All levels'}
+                disabled={pest === 'Cockroaches'}
+                options={MAP_LEVELS.map(item => ({ value: item, label: item }))}
+              />
+              <FilterSelect
+                id="map-filter-tech"
+                label="Technician"
+                value={filters.tech}
+                onChange={tech => onFiltersChange({ ...filters, tech })}
+                all="All technicians"
+                options={data.staff.map(member => ({ value: member.id, label: member.name }))}
+              />
+            </div>
+            {wide && resetButton}
+          </div>
+          {filterNotes.map(note => <p key={note} className="text-xs text-muted-foreground">{note}</p>)}
         </div>
-        {wide && resetButton}
-        </div>
-
-        {filterNotes.map(note => <p key={note} className="text-xs text-muted-foreground">{note}</p>)}
       </div>
 
       <div className="space-y-3">
@@ -1084,7 +1056,7 @@ export function ActivityMapLoading() {
 function RangePicker({ value, onChange }: { value: MapRange; onChange: (range: MapRange) => void }) {
   return (
     <SegmentedButtons
-      label="Date range" mark="bar" className="grid shrink-0 grid-cols-5" value={value} onChange={onChange}
+      label="Date range" mark="bar" className="grid w-full shrink-0 grid-cols-5 sm:w-auto" value={value} onChange={onChange}
       options={MAP_RANGES.map(option => ({
         value: option,
         label: <><span className="lg:hidden">{RANGE_LABELS[option].short}</span><span className="hidden lg:inline">{RANGE_LABELS[option].full}</span></>,
@@ -1489,7 +1461,7 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
           <>
             <MetaRow label="Request #" value={record.requestNumber} mono />
             <MetaRow label="Date baited" value={formatDay(record.dateDay)} />
-            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), record.structureId].filter(Boolean).join(' ')} />
+            <MetaRow label="Structure" value={[treatmentPointLabel(record.structureType), idText(record)].filter(Boolean).join(' · ')} />
             <MetaRow label="Visit type" value={record.visitType} />
             <MetaRow label="Bait product" value={record.baitProduct} />
             <MetaRow label="Bait eaten" value={record.baitEaten} />

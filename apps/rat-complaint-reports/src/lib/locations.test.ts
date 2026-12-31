@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   addressKey, appLocationId, atRequestAddress, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  kindFromStored, kindOfType, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, plainType, sameAddress, SAVED_LOCATION_TYPES, storedType, tidyAddress, typeForPin, typeFromStored, typeNoun, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
+  kindFromStored, kindOfType, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, plainType, sameAddress, SAVED_LOCATION_TYPES, storedType, tidyAddress, typeForPin, typeFromStored, typeNoun, BAIT_POINTS, baitChoices, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
 } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
@@ -111,8 +111,13 @@ describe('choosing a location for a pin', () => {
 
 describe('treatment points', () => {
   it('shows Burrow as a tree well burrow and leaves the others alone', () => {
-    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'PG&E vault', 'None']);
-    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointText), ['tree well burrow', 'catch basin', 'PG&E vault', 'none']);
+    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'Sewer manhole', 'None']);
+    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointText), ['tree well burrow', 'catch basin', 'sewer manhole', 'none']);
+  });
+  it('offers manholes and tree well burrows, and a catch basin only where one is already saved', () => {
+    assert.deepEqual(BAIT_POINTS, ['Sewer manhole', 'Burrow', 'None']);
+    for (const saved of ['', 'None', 'Burrow', 'Sewer manhole']) assert.deepEqual(baitChoices(saved), BAIT_POINTS);
+    assert.deepEqual(baitChoices('Catch basin'), ['Catch basin', 'Sewer manhole', 'Burrow', 'None']);
   });
 });
 
@@ -149,6 +154,7 @@ describe('batches', () => {
     assert.equal(batchProblem(at, [{ treatmentPoint: 'Burrow' }], false), '');
     assert.match(batchProblem(at, [], false), /no new activity/);
     assert.match(batchProblem(at, [{ treatmentPoint: 'None' }, { treatmentPoint: '' }], false), /at least one/);
+    assert.match(batchProblem(at, [{ treatmentPoint: 'Burrow' }, { treatmentPoint: 'Catch basin' }], false), /not catch basins. Change what to treat/);
     assert.match(batchProblem({ ...at, latitude: null }, [{ treatmentPoint: 'Burrow' }], false), /no pin/);
     assert.match(batchProblem(at, [{ treatmentPoint: 'Burrow' }], true), /not sent/);
   });
@@ -238,7 +244,7 @@ describe('legacyIdOf', () => {
 describe('the Pestec word on a location page', () => {
   const now = new Date('2026-12-24T18:00:00Z');
   const request = (over = {}) => ({ status: 'Sent to Pestec', pestecStatus: 'Awaiting Pestec', sentAt: '2026-12-23T18:00:00Z', acknowledgedAt: '', visits: [], ...over });
-  const old = '2026-12-01T18:00:00Z';
+  const old = '2026-11-18T18:00:00Z';
 
   it('says how a request is late', () => {
     assert.equal(locationPestecState(request({ sentAt: old, acknowledgedAt: old }), now), 'Overdue');

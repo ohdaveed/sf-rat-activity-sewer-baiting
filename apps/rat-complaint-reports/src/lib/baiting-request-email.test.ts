@@ -22,7 +22,7 @@ describe('the baiting request email', () => {
     // The inbox line gives the count and the first step. The subject already has the address.
     expect(html).toMatch(/<div style="display:none[^>]*>Action required: Treat 2 catch basins by [A-Z][a-z]{2} \d+, \d{4}\. Please confirm receipt\.<\/div>/);
     // The headline has the day, so the sentence doesn't count days as well.
-    expect(text).not.toContain('within 14 days');
+    expect(text).not.toContain('within 30 days');
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
   it('gives each location a numbered card with its corner, finding, severity, time and map', () => {
@@ -51,15 +51,15 @@ describe('the baiting request email', () => {
     expect(words(email({ spots: [spot(), spot({ address: '9 Other St, 94110' })] }))).toContain('9 Other St, 94110');
   });
   it('gives an area request its instruction, not a list', () => {
-    const text = words(email({ treat: '', instruction: 'Check catch basins and PG&E vaults within 150 feet of York St.', spots: [], hasActivity: false }));
+    const text = words(email({ treat: '', instruction: 'Check sewer manholes within 150 feet of York St.', spots: [], hasActivity: false }));
     expect(text).toMatch(/Check this area by \w+ \d+, \d{4}/);
-    expect(text).toContain('Check catch basins and PG&E vaults within 150 feet of York St.');
+    expect(text).toContain('Check sewer manholes within 150 feet of York St.');
     expect(text).not.toContain('Where to treat');
   });
   it('asks for no receipt and gives no due date without a link', () => {
     const text = words(email({ link: null }));
     expect(text).toContain('Action required: Treat 1 catch basin We found rodent activity at the location below. Please treat each site listed under “Where to treat”.');
-    expect(text).not.toMatch(/confirm receipt|within 14 days|sign in/i);
+    expect(text).not.toMatch(/confirm receipt|within 30 days|sign in/i);
   });
   it('puts what is different right under the buttons', () => {
     const text = words(email({ different: 'The problem was fixed' }));
@@ -135,9 +135,9 @@ describe('the baiting request email', () => {
 
 describe('the day to treat by', () => {
   afterEach(() => { setSystemTime(); });
-  it('is 14 San Francisco days on, also when the clocks change in between', () => {
+  it('is 30 San Francisco days on, also when the clocks change in between', () => {
     // 12:30 AM on October 25, 2026. Clocks go back on November 1.
     setSystemTime(new Date('2026-10-25T07:30:00Z'));
-    expect(treatBy()).toBe('Nov 8, 2026');
+    expect(treatBy()).toBe('Nov 24, 2026');
   });
 });

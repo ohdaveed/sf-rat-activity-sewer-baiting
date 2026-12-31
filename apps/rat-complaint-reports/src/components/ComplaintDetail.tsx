@@ -411,14 +411,13 @@ export function ComplaintDetail({
   );
   const placeSection = (
     <>
-      <ComplaintLocationCard complaint={complaint} location={location} canEdit={access.canEdit && !archived} />
-      <ComplaintMiniMap
+      <ComplaintLocationCard
         complaint={complaint}
-        activityAreas={activityAreas}
+        location={location}
         canEdit={access.canEdit && !archived}
-        onPlacePin={onEdit}
+        map={<ComplaintMiniMap complaint={complaint} activityAreas={activityAreas} canEdit={access.canEdit && !archived} onPlacePin={onEdit} />}
       />
-  
+
       <CollapsibleSection title="Assignment" icon={<UserRound />} summary={assignmentSummary}>
         {!access.canEdit && !archived && <p className="mb-4 flex items-start gap-2 rounded bg-muted/60 p-3 font-body text-body-sm text-muted-foreground"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Only the assigned inspector or a supervisor can change these.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -528,7 +527,7 @@ export function ComplaintDetail({
 
       <NeedsAttention requests={requests} />
 
-      {/* Wide screens: 12-column grid (left 7: activity, record, notes; right 5: location, map, assignment). Phones/tablets: single column. */}
+      {/* Wide screens: 12-column grid (left 7: activity, record, notes; right 5: location with its map, assignment). Phones/tablets: single column. */}
       {wide ? (
         <div className="grid items-start gap-6 min-[840px]:grid-cols-12">
           <div className="min-w-0 space-y-6 min-[840px]:col-span-7">{activitySection}{recordSection}{notesSection}</div>

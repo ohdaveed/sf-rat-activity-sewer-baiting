@@ -29,7 +29,7 @@ export function withTreated(row: Answers, treated: NonNullable<FormLocation['tre
 export function withStructure(row: Answers & Pick<FormLocation, 'baitEaten'>, structureType: NonNullable<FormLocation['structureType']>): Partial<FormLocation> {
   if (!isBurrow(structureType)) return { structureType, ...(isBurrowReason(reasonOf(row.notes ?? '')) ? { notes: typedAfterReason(row.notes ?? '') } : {}) };
   return {
-    structureType, structureId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false,
+    structureType, structureId: '', pucId: '', missingHardware: [], hardwareReplaced: false, standingWater: null, mosquitoesSeen: null, mosquitoLevel: null, showMosquito: false,
     obstructionTypes: (row.obstructionTypes ?? []).filter(type => obstructionChoices(structureType).includes(type)),
     baitEaten: row.baitEaten && baitEatenChoices(structureType).includes(row.baitEaten) ? row.baitEaten : null,
   };

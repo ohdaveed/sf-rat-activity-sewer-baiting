@@ -3,6 +3,7 @@ import { formatFullDay } from './dates';
 import { APP_URL } from '../../../rat-complaint-reports/src/lib/app-id';
 import { banner, emailButton, emailPage, escapeEmail, html, infoGrid, levelPill, pill, placeCard, placeCells, sectionHeading, strong, withLinkColor } from '../../../rat-complaint-reports/src/lib/email-layout';
 import { mapLines, spotInWords } from '../../../rat-complaint-reports/src/lib/email-map';
+import { idText } from '../../../rat-complaint-reports/src/lib/structure-ids';
 import { isBurrow, mosquitoFound, OTHER_PRODUCT, structureLabel, type Submission } from './pestec-form';
 
 // The emails staff get when Pestec confirms receipt or sends a report. Only the place and the findings: never complaint details.
@@ -40,7 +41,7 @@ function mapsFor(request: EmailRequest, locations: readonly Loc[], mapImage: str
 }
 
 const count = (total: number, word: string) => `${total} ${word}${total === 1 ? '' : 's'}`;
-const placeTitle = (loc: Loc) => `${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${loc.structureId ? ` (${loc.structureId})` : ''}`;
+const placeTitle = (loc: Loc) => `${structureLabel(loc.structureType)}: ${spotInWords(loc.location)}${idText(loc) && ` (${idText(loc)})`}`;
 
 function baitText(loc: Loc) {
   if (loc.treated !== 'Baited') return 'Not baited';

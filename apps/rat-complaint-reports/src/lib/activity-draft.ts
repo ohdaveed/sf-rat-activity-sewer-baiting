@@ -1,5 +1,5 @@
 import type { ActivityLevelOption, OfflineActivityAreaPayload, PestOption, SignOption } from './offline-queue';
-import { feetBetween, isTreatmentPoint, needsTreatment, TREATMENT_POINTS, type TreatmentPoint } from './locations';
+import { feetBetween, BAIT_POINTS, isOldPoint, isTreatmentPoint, needsTreatment, type TreatmentPoint } from './locations';
 import { pinTitle, type NewPlace, type PlaceChoice } from './pin-place';
 import {
   joinPlaces, LIFE_STAGES, ROACH_PLACES, sidesAndNote, STANDING_WATER, STREET_SIDES, WATER_SOURCES,
@@ -19,7 +19,7 @@ export const DRAFT_PESTS = ['Rats', 'Mosquitoes', 'Cockroaches', 'Other pest'] a
 export type DraftPest = (typeof DRAFT_PESTS)[number];
 
 export const NOT_SURE = 'Not sure';
-export const DRAFT_TREATMENT_POINTS = [...TREATMENT_POINTS, NOT_SURE] as const;
+export const DRAFT_TREATMENT_POINTS = [...BAIT_POINTS, NOT_SURE] as const;
 
 export type DraftPin = {
   /** Also the record's submissionKey, so a retry never saves the pin twice. */
@@ -66,7 +66,7 @@ export type DraftPin = {
   photoSkipped: boolean;
   /** The location the technician picked. '' means the app works it out. */
   place: PlaceChoice;
-  /** From a complaint: whether the complaint's map point is right for a catch basin, vault or tree well burrow. '' means nobody has said. Never sent. */
+  /** From a complaint: whether the complaint's map point is right for a catch basin, manhole or tree well burrow. '' means nobody has said. Never sent. */
   atAddress: 'Yes' | 'No' | '';
 };
 
@@ -324,6 +324,8 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     if (isTreatmentPoint(saved.treatmentPoint) || saved.treatmentPoint === NOT_SURE) pin.treatmentPoint = saved.treatmentPoint;
     pin.photoSkipped = saved.photoSkipped === true;
     if (!('waterSources' in saved)) carryOver(pin, saved);
+    // A catch basin was a choice before. Pestec doesn't bait them, so the question is asked again.
+    if (isOldPoint(pin.treatmentPoint)) pin.treatmentPoint = '';
     if (Array.isArray(saved.photos)) {
       pin.photos = saved.photos.flatMap((photo: { url?: unknown; filename?: unknown } | null) =>
         typeof photo?.url === 'string' && /^https?:\/\//.test(photo.url) && typeof photo.filename === 'string' ? [{ url: photo.url, filename: photo.filename }] : []);

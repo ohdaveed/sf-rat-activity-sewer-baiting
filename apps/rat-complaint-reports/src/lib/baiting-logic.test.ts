@@ -314,7 +314,7 @@ describe('filterAndSortBaitingRows and CSV export', () => {
       assert.deepEqual(tones({ ...sent, overdue: true }), ['plain', 'danger']);
       assert.deepEqual(words({ ...sent, acknowledgementLate: true }), ['Awaiting Pestec', 'Not confirmed']);
       assert.deepEqual(words({ ...sent, overdue: true, acknowledgementLate: true }), ['Awaiting Pestec', 'Overdue']);
-      // Confirmed, but past the 14 days: late wins over queued.
+      // Confirmed, but past the target: late wins over queued.
       assert.deepEqual(words({ ...sent, acknowledged: true, overdue: true }), ['Awaiting Pestec', 'Overdue']);
     });
     it('never says a request is with Pestec while it has to be sent again', () => {

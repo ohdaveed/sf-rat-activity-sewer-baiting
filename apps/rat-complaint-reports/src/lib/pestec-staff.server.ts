@@ -11,6 +11,7 @@ export function toPestecLocationView(row: PestecTreatmentLocationsRecordType) {
     location: row.location ?? '',
     structureType: row.structureType ?? '',
     structureId: row.structureId ?? '',
+    pucId: row.pucId ?? '',
     latitude: row.latitude ?? null,
     longitude: row.longitude ?? null,
     treated: row.treated ?? '',
@@ -93,7 +94,7 @@ async function loadVisits<View extends { dateResponded: string; submittedAt: str
     .sort((a, b) => (b.dateResponded || b.submittedAt).localeCompare(a.dateResponded || a.submittedAt));
 }
 
-export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies', 'Daily summary', 'Technician emails'] as const;
+export const DPH_CONTACT_TYPES = ['Mosquito alerts', 'Pestec replies', 'Technician emails'] as const;
 export type DphContactType = (typeof DPH_CONTACT_TYPES)[number];
 /** "Pestec replies" holds one address, which is replaced, never removed. */
-export const REMOVABLE_CONTACT_TYPES: readonly string[] = ['Mosquito alerts', 'Daily summary', 'Technician emails'] satisfies DphContactType[];
+export const REMOVABLE_CONTACT_TYPES: readonly string[] = ['Mosquito alerts', 'Technician emails'] satisfies DphContactType[];

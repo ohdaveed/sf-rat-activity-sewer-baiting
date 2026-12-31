@@ -2,7 +2,7 @@ import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { APP_ID } from './app-id';
 import { maybeNum, stringList, text } from './row-values';
 import { activityState, isRodentActivity } from './activity-groups';
-import { zite } from './db.server';
+import { pucIdSql, zite } from './db.server';
 import { areaBox, type AreaPoint } from './area-history';
 import { pestecTiming, sfDayOf } from './pestec-timing';
 import { supportByActivity } from './source-request';
@@ -196,6 +196,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
           COALESCE(loc.longitude, r.longitude) AS longitude,
           loc."structureType" AS "structureType",
           loc."structureId" AS "structureId",
+          ${pucIdSql()} AS "pucId",
           loc.treated AS treated,
           loc."baitProduct" AS "baitProduct",
           loc."baitEaten" AS "baitEaten",
@@ -364,6 +365,7 @@ export async function loadActivityMapData(area?: { center: AreaPoint; feet: numb
       longitude: maybeNum(raw.longitude),
       structureType: text(raw.structureType),
       structureId: text(raw.structureId),
+      pucId: text(raw.pucId),
       treated: text(raw.treated),
       baitProduct: text(raw.baitProduct),
       baitEaten: text(raw.baitEaten),

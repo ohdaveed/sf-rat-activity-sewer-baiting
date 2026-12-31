@@ -14,6 +14,7 @@ import { Disclosure } from '@project/components/ui/disclosure';
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bug, ClipboardList, Download, Truck } from 'lucide-react';
 import { AddressLink } from './AddressLink';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
+import { ManholeLookupDialog } from './ManholeHistory';
 import { PestecCsvImportDialog } from './PestecCsvImport';
 import { RichTooltip } from './RichTooltip';
 import { useMinWidth } from './complaint-section';
@@ -82,10 +83,10 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
       <Stat
         className="col-span-2 sm:col-span-1"
         label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)}
-        tooltip={<RichTooltip title="Response target rule" description="Counts requests due after a real send. Under 5 due shows a count instead of %. Median days includes answered requests only." label="About response target" />}
+        tooltip={<RichTooltip title="Response target rule" description="Counts requests by the day they were due, after a real send. Under 5 due shows a count instead of %. Median days covers answered requests sent in this period." label="About response target" />}
         note={response.due
-          ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
-          : 'No request sent in this period is due yet'}
+          ? `${response.withinTarget} of ${plural(response.due, 'request')} due in this period${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
+          : 'No request came due in this period'}
         detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
         compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
       />
@@ -113,6 +114,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
           <p className="mt-1 font-body text-body-sm tabular-nums text-muted-foreground">Results from {formatDay(data.range.from)} to {formatDay(data.range.to)}. <TabName>Awaiting Pestec</TabName>, <TabName>Not finished</TabName>, and <TabName>To review</TabName> always show all open work.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <ManholeLookupDialog />
           {data.isSupervisor && <PestecCsvImportDialog />}
           <RangePicker value={range} onChange={onRangeChange} />
         </div>
@@ -649,7 +651,7 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
     {rows.length > 0 && <p className="mb-3 text-sm text-muted-foreground">In the last {rangeLabel}: {obstructed} obstructed · {missingHardware} missing wire or PVC, not replaced.</p>}
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-sewer-problems" searchHint="Search address, request, structure…"
-      empty={`No obstructed PG&E vaults or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
+      empty={`No obstructed manholes or catch basins, and no missing wire or PVC in the last ${rangeLabel}.`}
       searchText={row => [row.requestNumber, row.complaintId, row.location, row.locationOfSewer, row.zipCode, row.structure, obstruction(row), hardware(row)].join(' ')}
       columns={findingColumns([
         { header: 'Obstruction', cell: row => obstruction(row) || <Blank>None</Blank>, csv: obstruction },
@@ -671,7 +673,7 @@ function SewerList({ rows, rangeLabel, obstructed, missingHardware }: { rows: Fi
 function MosquitoList({ rows, rangeLabel }: { rows: FindingRow[]; rangeLabel: string }) {
   return (
     <>
-    <p className="mb-3 text-sm text-muted-foreground">Catch basins and vaults where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
+    <p className="mb-3 text-sm text-muted-foreground">Manholes and catch basins where Pestec reported mosquitoes or standing water in the last {rangeLabel}.</p>
     <WorkList
       rows={rows} rowKey={row => row.locationId} csvName="pestec-mosquitoes" searchHint="Search address, request, structure…"
       empty={`No mosquitoes reported in the last ${rangeLabel}.`}

@@ -3,7 +3,7 @@ import { createFileRoute, Link, Outlet, redirect, useRouterState } from '@tansta
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import { loginHref } from 'zitejs/start';
-import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MoreHorizontal, PlusCircle, Send, Settings2, type LucideIcon } from 'lucide-react';
+import { Activity, BarChart3, Bug, ClipboardList, ListChecks, Mail, Map as MapIcon, MapPin, MapPinned, MoreHorizontal, PlusCircle, Send, Settings2, type LucideIcon } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
 import { emailTestModeQuery, pestecRecipientsQuery, useDemoMode } from '../components/queue-pestec';
 import { WaitingCount } from '../components/WaitingCount';
@@ -51,9 +51,12 @@ const NAV_ICONS: Record<NavSection, LucideIcon> = {
   log: PlusCircle,
   review: ListChecks,
   locations: MapPin,
+  sites: MapPinned,
+  followups: ListChecks,
   baiting: Send,
   pestec: BarChart3,
   mosquito: Bug,
+  surveillance: BarChart3,
   emails: Mail,
 };
 
@@ -67,6 +70,10 @@ function AppLayout() {
           ? 'log'
           : pathname === '/review'
             ? 'review'
+          : pathname.startsWith('/follow-ups')
+            ? 'followups'
+          : pathname.startsWith('/treatment-sites')
+            ? 'sites'
           : pathname.startsWith('/locations')
             ? 'locations'
           : pathname.startsWith('/baiting-requests')
@@ -77,6 +84,8 @@ function AppLayout() {
                 ? 'pestec'
                 : pathname.startsWith('/mosquito-reports')
                   ? 'mosquito'
+                  : pathname.startsWith('/surveillance')
+                    ? 'surveillance'
                   : pathname.startsWith('/email-samples')
                     ? 'emails'
                     : 'complaints';
@@ -97,7 +106,7 @@ function AppLayout() {
           <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:h-[var(--app-bar-h)] lg:px-6 lg:py-0">
             <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
               <img src={sfSeal} alt="City and County of San Francisco seal" width={40} height={40} className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-              <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base">SF Vector Activity and Treatment Tracker</span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing and Vector Control</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold tracking-tight sm:text-base"><span className="sm:hidden">SF Vector Tracker</span><span className="hidden sm:inline">SF Vector Activity and Treatment Tracker</span></span><span className="block truncate text-xs text-brand-foreground/80">Healthy Housing and Vector Control</span></span>
             </Link>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <PendingSyncHeaderButton />
@@ -200,6 +209,7 @@ function BottomNav({ section, isSupervisor, waiting, purTodo, onPhones }: NavPro
               <Link to={item.to} aria-current={active ? 'page' : undefined} className={barItemClass(active)}>
                 <span className={barIconClass(active)}><Icon className="h-5 w-5" aria-hidden="true" /></span>
                 {'barLabel' in item ? item.barLabel : item.label}
+                {item.section === 'mosquito' && <WaitingCount count={purTodo} className="absolute left-1/2 top-0.5 ml-2" />}
               </Link>
             </li>
           );
@@ -209,8 +219,8 @@ function BottomNav({ section, isSupervisor, waiting, purTodo, onPhones }: NavPro
             <DropdownMenuTrigger className={barItemClass(moreActive)}>
               <span className={barIconClass(moreActive)}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></span>
               More
-              {/* A dot, not the number: the bar is on every page, and the numbers sit beside Review and PUR Log inside the menu. */}
-              <WaitingCount count={waiting + purTodo} on={waiting ? 'Review' : 'PUR Log'} dot className="absolute left-1/2 top-1.5 ml-2.5" />
+              {/* The review count stays in More; PUR has its own tab on phones. */}
+              <WaitingCount count={waiting} on="Review" dot className="absolute left-1/2 top-1.5 ml-2.5" />
             </DropdownMenuTrigger>
           </MoreMenu>
         </li>

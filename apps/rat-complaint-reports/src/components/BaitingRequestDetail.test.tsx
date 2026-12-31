@@ -33,7 +33,7 @@ const visit = (treated: string): PestecVisitView => ({
   id: 'v-1', requestId: 'r-1', visitType: '', dateResponded: daysAgo(1).slice(0, 10), pestecTechnician: '', overallNotes: '', photos: [],
   source: '', reviewStatus: '', reviewedAt: '', submittedAt: '', reviewNote: '', mosquitoAlertSentAt: '',
   locations: [{
-    id: 'l-1', location: 'Tree well 1', structureType: 'Tree well', structureId: '', latitude: null, longitude: null, treated,
+    id: 'l-1', location: 'Tree well 1', structureType: 'Tree well', structureId: '', pucId: '', latitude: null, longitude: null, treated,
     baitProduct: '', baitPlaced: null, baitConsumed: null, baitUnit: '', baitEaten: '', evidence: [], obstructed: false,
     obstructionTypes: [], obstructionNotes: '', missingHardware: [], hardwareReplaced: false, standingWater: '', mosquitoesSeen: '',
     mosquitoLevel: '', photos: [], notes: '', sortOrder: 0,
@@ -55,17 +55,17 @@ const STATES: Array<[string, State, string[]]> = [
   ['waiting', sent(0, { acknowledgedAt: '' }), ['Awaiting Pestec']],
   ['queued', sent(0), ['Queued with Pestec']],
   ['not confirmed', sent(10, { acknowledgedAt: '' }), ['Awaiting Pestec', 'Not confirmed']],
-  ['overdue', sent(30), ['Awaiting Pestec', 'Overdue']],
+  ['overdue', sent(40), ['Awaiting Pestec', 'Overdue']],
   ['not finished', sent(3, { pestecStatus: 'Responded', visits: [visit('Not baited')] }), ['Not finished']],
   ['partly treated', sent(3, { pestecStatus: 'Responded', visits: [visit('Baited'), visit('Not baited')] }), ['Partly treated']],
   ['could not treat', sent(3, { pestecStatus: 'Could not treat', visits: [visit('Not baited')] }), ['Could not treat']],
   ['finished', sent(3, { pestecStatus: 'Treated', visits: [visit('Baited')] }), ['Treated']],
-  ['closed', sent(30, { pestecStatus: 'Closed' }), ['Closed']],
+  ['closed', sent(40, { pestecStatus: 'Closed' }), ['Closed']],
   ['edited', sent(1, { needsResend: true }), ['Update pending', 'Edited: resend']],
-  ['edited and overdue', sent(30, { needsResend: true }), ['Update pending', 'Edited: resend', 'Overdue']],
+  ['edited and overdue', sent(40, { needsResend: true }), ['Update pending', 'Edited: resend', 'Overdue']],
   ['link revoked', sent(1, { linkRevoked: true, needsResend: true }), ['Update pending', 'No link: resend']],
   ['may be sent', { needsResend: true }, ['Update pending', 'May be sent: resend']],
-  ['edited and overdue, with larvae', sent(30, { needsResend: true, mosquitoLarvaeInCatchBasin: true }), ['Update pending', 'Edited: resend', 'Overdue']],
+  ['edited and overdue, with larvae', sent(40, { needsResend: true, mosquitoLarvaeInCatchBasin: true }), ['Update pending', 'Edited: resend', 'Overdue']],
   ['test send, not finished, with larvae', { demoSentAt: daysAgo(1), pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true, visits: [visit('Not baited')] }, ['Not sent', 'Test send', 'Not finished']],
   ['edited, part done, with larvae', sent(3, { needsResend: true, pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true, visits: [visit('Not baited')] }), ['Edited: resend', 'Not finished']],
 ];
@@ -98,7 +98,7 @@ function build(state: State) {
     baited: pestecVisits.some(item => item.locations.some(place => place.treated === 'Baited')),
     acknowledged: Boolean(state.acknowledgedAt),
     acknowledgementLate: waiting && !state.acknowledgedAt && age >= 10,
-    overdue: waiting && age > 14,
+    overdue: waiting && age > PESTEC_RESPONSE_TARGET_DAYS,
   } as unknown as BaitingRequestListRow;
   return { detail, row };
 }
@@ -154,7 +154,7 @@ describe('a problem on a baiting request', () => {
   });
 
   test('overdue: a pill at the top and the date tile, which keeps the due date', () => {
-    const state = sent(30);
+    const state = sent(40);
     const html = show(state);
     expect(times(html, 'Overdue')).toBe(2);
     expect(html).toContain(`Overdue, was due ${formatDay(addDays(sfDayOf(state.sentToPestecAt!), PESTEC_RESPONSE_TARGET_DAYS))}`);
@@ -162,5 +162,34 @@ describe('a problem on a baiting request', () => {
 
   test('what Pestec reported is said once at the top', () => {
     expect(times(show(sent(3, { pestecStatus: 'Could not treat', visits: [visit('Not baited')] })), 'Could not treat')).toBe(1);
+  });
+});
+
+describe('the Pestec part of a baiting request', () => {
+  const words = (html: string) => html.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const headings = (html: string) => [...html.matchAll(/<h[23][^>]*>(.*?)<\/h[23]>/g)].map(match => words(match[1]!).trim());
+
+  test('has one heading, and comes before the request details', () => {
+    const found = headings(page(build(sent(1)).detail));
+    expect(found.filter(heading => heading.includes('Pestec'))).toEqual(['Pestec']);
+    expect(found.indexOf('Pestec')).toBeLessThan(found.indexOf('Request details'));
+    expect(found.indexOf('Request details')).toBeLessThan(found.indexOf('Map pin'));
+  });
+
+  test('says when it was sent once, in the date tile, with how many times', () => {
+    const state = sent(1);
+    const html = (resendCount: number) => words(page({ ...build(state).detail, resendCount }));
+    const day = formatDay(sfDayOf(state.sentToPestecAt!));
+    expect(html(1)).toContain(`Sent ${day} Opened`);
+    expect(html(1)).not.toContain('Last sent');
+    expect(html(3)).toContain(`Last sent ${day} (3 sends) Opened`);
+    expect(html(3).split('Last sent').length - 1).toBe(1);
+  });
+
+  test('says it is not sent once: in words, or in the test address line', () => {
+    expect(words(page(build({}).detail))).toContain('Not sent to Pestec yet.');
+    const tried = words(page(build({ demoSentAt: daysAgo(1) }).detail));
+    expect(tried).toContain('Not sent to Pestec.');
+    expect(tried).not.toContain('Not sent to Pestec yet.');
   });
 });

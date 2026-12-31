@@ -88,6 +88,17 @@ describe('the link in a test email', () => {
 });
 
 describe('a correction to a sent visit', () => {
+  it('links a verified bait product without creating a staff PUR application; removes a stale link after a correction', async () => {
+    tables.pesticideProducts = [{ id: 'catalog1', productName: 'Bait A', recordedRegistrationNumber: '123-45', recordedUnit: 'Blocks', productCategory: 'Rodenticide', catalogStatus: 'Verified' }];
+    const card = place({ treated: 'Baited', baitProduct: 'Bait A', baitPlaced: 2, baitUnit: 'Blocks', baitEaten: 'None eaten', baitConsumed: 0 });
+    await send(report({}, card));
+    expect(places()[0]).toMatchObject({ baitProduct: 'Bait A', baitPlaced: 2, baitProductRecord: ['catalog1'] });
+    expect(places()[0]?.recordedRegistrationNumber).toBeUndefined();
+    expect(tables.pesticideApplications ?? []).toHaveLength(0);
+    await correct(report({}, place()));
+    expect(places()[0]).toMatchObject({ baitProduct: null, baitProductRecord: [] });
+  });
+
   it('puts the visit back on the review list and tells staff', async () => {
     await send(report());
     Object.assign(visits()[0]!, { reviewStatus: 'Reviewed', reviewedBy: ['u1'], reviewedAt: '2026-12-21T00:00:00Z' });
@@ -355,7 +366,7 @@ describe('the staff who are told', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
     expect(sent[0]!.subject).toBe('Pestec confirmed receipt - 50 Request St, 94110');
-    for (const part of ['SBR-1', 'https://4zm1c9duzo.zite.so/baiting-requests/r1', 'Jan 5, 2027']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['SBR-1', 'https://4zm1c9duzo.zite.so/baiting-requests/r1', 'Jan 21, 2027']) expect(sent[0]!.html).toContain(part);
     expect(sent[0]!.html).not.toContain('confirm=1');
   });
   it('confirms receipt even when the email fails', async () => {

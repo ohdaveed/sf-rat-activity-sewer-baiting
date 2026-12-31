@@ -10,7 +10,7 @@ mock.module('zitejs/db', () => ({ zite: { sql: async ({ query }: { query: string
 const { loadQueuePestecSummaries } = await import('./queue-pestec.server');
 
 const now = new Date('2026-12-22T20:00:00Z');
-const row = (extra = {}) => ({ complaintId: 'c1', pestecStatus: 'Awaiting Pestec', sentToPestecAt: '2026-12-02T18:00:00Z', demoSentAt: null, acknowledgedAt: null, emailFirstOpenedAt: null, firstVisitDay: null, visitCount: 0, unreviewed: 0, baited: false, ...extra });
+const row = (extra = {}) => ({ complaintId: 'c1', pestecStatus: 'Awaiting Pestec', sentToPestecAt: '2026-11-18T18:00:00Z', demoSentAt: null, acknowledgedAt: null, emailFirstOpenedAt: null, firstVisitDay: null, visitCount: 0, unreviewed: 0, baited: false, ...extra });
 const summary = async (extra = {}) => { rows = [row(extra)]; return (await loadQueuePestecSummaries(['c1'], now)).get('c1')!; };
 
 beforeEach(() => { rows = []; });

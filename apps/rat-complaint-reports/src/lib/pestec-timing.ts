@@ -1,8 +1,8 @@
 // Pestec response targets, shared by the baiting request email and the staff view.
 // Days are San Francisco calendar days. Business days skip Saturdays and Sundays only (no holidays).
 
-/** DPH asks Pestec to treat within this many days of the baiting request email. */
-export const PESTEC_RESPONSE_TARGET_DAYS = 14;
+/** DPH asks Pestec to treat within this many days of the baiting request email: two periods of 15 days. Both apps use it. */
+export const PESTEC_RESPONSE_TARGET_DAYS = 2 * 15;
 /** A request not confirmed within this many business days of sending is flagged. */
 export const PESTEC_ACK_BUSINESS_DAYS = 2;
 
@@ -57,7 +57,7 @@ export type PestecTiming = {
   sentDay: string; openedDay: string; acknowledgedDay: string; baitedDay: string; dueBy: string;
   /** Sent, not acknowledged, no report yet, and more than PESTEC_ACK_BUSINESS_DAYS business days have passed. */
   acknowledgementLate: boolean;
-  /** Sent, no report yet, and the 14-day target has passed. */
+  /** Sent, no report yet, and the response target has passed. */
   overdue: boolean;
 };
 

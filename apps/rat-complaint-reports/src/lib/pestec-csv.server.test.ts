@@ -73,6 +73,11 @@ describe('importing a Pestec CSV', () => {
     expect(tables.complaintNotes).toHaveLength(1);
   });
 
+  it('saves the node ID and the PUC ID', async () => {
+    await importPestecVisitsBatchServer(supervisor, [{ ...visit, locations: [{ ...location, structureId: '100001', pucId: 'N-10001' }] } as unknown as NormalizedPestecVisitImport]);
+    expect(tables.pestecTreatmentLocations![0]).toMatchObject({ structureId: '100001', pucId: 'N-10001' });
+  });
+
   it('finishes a visit when the same file is imported again after a failure', async () => {
     failNoteOnce = true;
     const first = await importPestecVisitsBatchServer(supervisor, [visit]);
@@ -127,6 +132,59 @@ describe('importing a Pestec CSV', () => {
     const result = await importPestecVisitsBatchServer(supervisor, [changed]);
     expect(result.failed[0]?.error).toContain('already saved for this visit with other answers');
     expect(tables.pestecTreatmentLocations!.map(row => row.baitConsumed)).toEqual([1, 1]);
+  });
+});
+
+describe('importing an order from an invoice', () => {
+  const order = { ...visit, submissionKey: 'inv-400001', pestecTechnician: 'Pestec (invoice)', overallNotes: 'From Pestec’s invoice, order 400001.' } as unknown as NormalizedPestecVisitImport;
+  const routine = { ...order, requestNumber: '' };
+
+  it('saves routine service with no request, and touches no request or complaint', async () => {
+    const before = structuredClone(tables.sewerBaitingRequests);
+    expect(await importPestecVisitsBatchServer(supervisor, [routine])).toMatchObject({ visitsCreated: 1, locationsCreated: 2, notesCreated: 0, failed: [] });
+    expect(tables.pestecTreatmentVisits![0]).toMatchObject({ visitLabel: 'Routine service · Initial baiting · 2026-12-20', source: 'CSV import' });
+    expect([tables.pestecTreatmentVisits![0]!, ...tables.pestecTreatmentLocations!].some(row => 'baitingRequest' in row)).toBe(false);
+    expect(tables.sewerBaitingRequests).toEqual(before);
+    expect(tables.complaintNotes ?? []).toHaveLength(0);
+    expect(await importPestecVisitsBatchServer(supervisor, [routine])).toMatchObject({ visitsCreated: 0, skippedDuplicates: 1 });
+  });
+
+  it('still needs a request number for a spreadsheet', async () => {
+    const result = await importPestecVisitsBatchServer(supervisor, [{ ...visit, requestNumber: '' }]);
+    expect(result.failed[0]?.error).toBe('This visit has no Request Number.');
+    expect(tables.pestecTreatmentVisits ?? []).toHaveLength(0);
+  });
+
+  it('saves an order once, even when a number is read another way the next time', async () => {
+    await importPestecVisitsBatchServer(supervisor, [order]);
+    expect(String(tables.complaintNotes![0]!.note)).toContain('visit imported (invoice) for SBR-1');
+    const reread = { ...order, locations: [{ ...location, structureId: '3249' }, { ...location, location: '102 Main St' }] } as unknown as NormalizedPestecVisitImport;
+    expect(await importPestecVisitsBatchServer(supervisor, [reread])).toMatchObject({ skippedDuplicates: 1, locationsCreated: 0, failed: [] });
+    expect(tables.pestecTreatmentLocations).toHaveLength(2);
+  });
+
+  it('refuses a saved order that comes back for another request', async () => {
+    await importPestecVisitsBatchServer(supervisor, [routine]);
+    const result = await importPestecVisitsBatchServer(supervisor, [order]);
+    expect(result.failed[0]?.error).toContain('already saved with another answer');
+    expect(tables.pestecTreatmentLocations).toHaveLength(2);
+  });
+
+  it('refuses a request that was made after the work', async () => {
+    Object.assign(tables.sewerBaitingRequests![0]!, { createdAt: '2026-12-21T18:00:00Z' });
+    const result = await importPestecVisitsBatchServer(supervisor, [order]);
+    expect(result.failed[0]?.error).toContain('This work was done before SBR-1 was made (2026-12-21)');
+    expect(tables.pestecTreatmentVisits ?? []).toHaveLength(0);
+    expect(await importPestecVisitsBatchServer(supervisor, [routine])).toMatchObject({ visitsCreated: 1, failed: [] });
+  });
+
+  it('sends no mosquito alert for routine service, and leaves an unasked question blank', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const buggy = { ...location, mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' };
+    const result = await importPestecVisitsBatchServer(supervisor, [{ ...routine, dateResponded: today, locations: [buggy, { ...location, location: '102 Main St', mosquitoesSeen: null }] } as unknown as NormalizedPestecVisitImport]);
+    expect(result).toMatchObject({ visitsCreated: 1, mosquitoAlertsSent: 0, failed: [] });
+    expect(sent).toHaveLength(0);
+    expect(tables.pestecTreatmentLocations!.map(row => row.mosquitoesSeen)).toEqual(['Larvae', null]);
   });
 });
 

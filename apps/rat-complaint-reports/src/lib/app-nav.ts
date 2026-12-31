@@ -9,9 +9,12 @@ export const NAV_ITEMS = [
   { to: '/log', section: 'log', label: 'Log activity', barLabel: 'Log' },
   { to: '/review', section: 'review', label: 'Review' },
   { to: '/locations', section: 'locations', label: 'Locations' },
+  { to: '/treatment-sites', section: 'sites', label: 'Treatment sites' },
+  { to: '/follow-ups', section: 'followups', label: 'Follow-ups' },
   { to: '/baiting-requests', section: 'baiting', label: 'Requests' },
   { to: '/pestec', section: 'pestec', label: 'Pestec results' },
   { to: '/mosquito-reports', section: 'mosquito', label: 'PUR Log' },
+  { to: '/surveillance', section: 'surveillance', label: 'Surveillance dashboard', barLabel: 'Surveillance' },
   { to: '/email-samples', section: 'emails', label: 'Email samples' },
 ] as const;
 
@@ -20,13 +23,13 @@ export type NavSection = NavItem['section'];
 
 /** What each layout shows without opening More. Material 3 allows a bottom bar 3–5 places and a rail 3–7. */
 const SHOWN: Record<'bar' | 'rail', readonly NavSection[]> = {
-  bar: ['complaints', 'map', 'log', 'baiting'],
+  bar: ['complaints', 'map', 'log', 'mosquito'],
   rail: ['complaints', 'map', 'log', 'review', 'locations', 'baiting', 'pestec'],
 };
 
 /** Splits the pages this person can open into the ones a layout shows and the ones behind More. */
 export function splitNav(layout: 'bar' | 'rail', isSupervisor: boolean): { shown: NavItem[]; more: NavItem[] } {
-  const items = NAV_ITEMS.filter(item => item.section !== 'review' || isSupervisor);
+  const items = NAV_ITEMS.filter(item => !(['review', 'sites'] as NavSection[]).includes(item.section) || isSupervisor);
   const isShown = (item: NavItem) => SHOWN[layout].includes(item.section);
   return { shown: items.filter(isShown), more: items.filter(item => !isShown(item)) };
 }

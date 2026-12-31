@@ -58,7 +58,8 @@ export const stillToSend = (item: Pick<TreatmentFailure, 'status' | 'stillFailur
 export function sortFailures(failures: readonly TreatmentFailure[]) {
   const pick = (status: FailureStatus) => failures.filter(item => item.status === status);
   return {
-    waiting: pick('Waiting').sort((a, b) => a.dateObserved.localeCompare(b.dateObserved)),
+    // The ones that can be sent come first, so "Select first 25" never ticks a row that isn't on screen yet.
+    waiting: pick('Waiting').sort((a, b) => Number(b.stillFailure) - Number(a.stillFailure) || a.dateObserved.localeCompare(b.dateObserved)),
     sent: pick('Sent').sort((a, b) => a.sentDay.localeCompare(b.sentDay)),
     settled: failures.filter(item => item.status === 'Resolved' || item.status === 'Not a failure').sort((a, b) => b.dateObserved.localeCompare(a.dateObserved)),
   };

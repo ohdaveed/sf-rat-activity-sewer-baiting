@@ -1,9 +1,77 @@
 # Changelog
 
+## 2026-12-31
+- **Pestec has 30 days to respond, not 14** (David asked for this: two periods of 15 days). Not live until both apps are published.
+  - The treat-by date in the request email and on Pestec's form, Overdue, and the target on Pestec results all use 30 days. Requests already sent get the longer target too; an email already sent keeps the date it gave.
+  - Pestec results: **Answered within 30 days** now counts requests by the day they were due. Counted by the day sent, the 30-day view would always be empty.
+- **Supervisors can upload Pestec's invoice** (David chose this). Not live until the staff app is published.
+  - Pestec results: **Import Pestec CSV** is now **Import from Pestec**, and it also takes the invoice PDF. It reads the "Pestec Manhole Log Sheet" pages, checks each order's row numbers and total against the sheet, and lists the rows that need a look. The supervisor confirms how many rows the sheet has, because a row missed at the end leaves no gap.
+  - For each order the supervisor picks the baiting request, or **Routine service** when there is none, and the visit type. Nothing is chosen for them. A request made after the work can't be picked. The log sheet can be opened beside the rows, and any row can be fixed, added or removed.
+  - The PDF is read on the device and isn't uploaded or kept. The part that reads pictures (Tesseract) comes with the app, about 7 MB, and loads only when an invoice has picture pages.
+  - An order is saved once, by its order number. Uploading the same invoice again skips it.
+  - Bait is saved as Take Down II Soft Bait in blocks, the word on Pestec's invoice. The technician is saved as "Pestec (invoice)", and names on the sheet aren't read.
+  - Routine service changes no request or complaint and sends no mosquito alert. An order for a request still sends one when mosquitoes were seen in the last 30 days.
+  - The sheet has no map pins, so these rows don't make treatment sites yet.
+
 ## 2026-12-30
 - **Dates with a time read the same on every device** (David asked). Not live until the staff app is published.
   - They always read "Dec 22, 2026, 10:15 AM". Safari, and Bun on a Mac, wrote "Dec 22, 2026 at 10:15 AM", which also failed 7 unit tests on a Mac.
   - `.node-version` picks Node 24, the version GitHub's checks use.
+- **Both apps were published with everything up to #281.** This was checked in Zite at 6:36 PM on Dec 30. Lines below that say "not live" were written before that.
+- **Three new pages under More** (#268, #276, #269). Live in the staff app.
+  - **Treatment sites** (supervisors): each physical spot, such as one manhole or tree well burrow, with its activity, Pestec visits, requests and pesticide in one history. It says which sites may need attention and why. A supervisor can mark a site verified and link a report that has no site. Nothing is merged or sent.
+  - **Follow-ups**: a supervisor assigns a site visit with a reason, priority and due date. The technician records what they found, and the supervisor closes it. Technicians see only their own. No email is sent, and nothing goes to Pestec.
+  - **Surveillance dashboard**: mosquito reports, treatment failures, staff pesticide and follow-ups for the past 30, 90 or 365 days, with a CSV to download. Locations named TEST or DEMO are left out unless you tick the box to include them.
+  - New activity and Pestec reports link to their treatment site by themselves. If no site is near, a new one is added as Provisional. If the match isn't clear, the report waits for a supervisor.
+- **Log activity is quicker on phones, and PUR Log is in the bottom bar** (#268, #276). Live in the staff app.
+  - The map folds away after you add a location, and **Choose on map** brings it back. **Add activity** sits beside the save button, and the list says how many entries are ready.
+  - The bottom bar shows PUR Log, with the number still to enter. Requests moved to **More**.
+- **Log activity says "Save", and Review says when Pestec gets something** (#270). Live in the staff app.
+  - The button is **Save activity**, not "Send", because saving doesn't send anything to Pestec.
+  - Review: the first tab is **Ready to review**. The button counts what is ticked, such as "Review 2 locations", and the last step says "Send 2 requests to Pestec".
+- **Staff can see a manhole's past baiting** (David chose this). Not live until the staff app is published.
+  - Pestec results has a **Look up a manhole** button. Enter a node ID to see the corner or block, when it was last baited, and what was placed and eaten on each visit.
+  - A manhole with a node ID in a Pestec report has the same list under **Past baiting**.
+  - It reads the city's open data each time and saves nothing. The city's list runs months behind and doesn't have every manhole, and the page says so.
+- **Pestec can record both manhole numbers** (David chose this). Not live until both apps are published.
+  - The manhole card asks for **Node ID** (numbers only) and **PUC ID** (starts with N-). Both are optional. The Structure ID box is now Node ID, and PUC ID is a new field in the treatment locations table.
+  - Staff see both on the request, the location page, Pestec results, the map, and the emails about a Pestec report.
+  - The spreadsheet import reads the "Node ID #" and "MH/PUC ID#" columns from Pestec's log sheet. A column named "Asset ID" now fills the PUC ID.
+  - A PUC ID typed in the Node ID box or column is caught, with a message to move it.
+  - Importing a saved manhole again with its other number filled in shows a warning. It isn't saved twice.
+  - Treatment sites are still matched by node ID only.
+- **Pestec baits sewer manholes, not catch basins** (David asked). Not live until both apps are published.
+  - What people see says "Sewer manhole" where it said "PG&E vault". The saved value was already "Sewer manhole", so no records change.
+  - Log activity, Review, Request baiting and Pestec's form offer a sewer manhole or a tree well burrow. Catch basin is no longer a choice.
+  - Older activity that says catch basin still opens. A supervisor changes what to treat in Review before it can go on a baiting request.
+  - A request saved earlier that asks for a catch basin can't be sent for the first time. The message says to delete it and what to do next. Requests Pestec already has, and Request again, still send.
+  - An area request asks Pestec to check sewer manholes.
+  - Mosquito work is the same: treatment failures, repeat catch basins, and "PG&E vault" as a place with standing water or cockroaches.
+- **Settings has one "Who gets which email" card** (David asked). Not live until the staff app is published.
+  - It has a row for each list: Pestec recipients, Pestec replies, Mosquito alerts and Technician emails. Each row says what the list is for and who is on it.
+  - The email box shows only after a tap on **Add** or **Change**. Supervisors work the same way. On a phone the page is about a third shorter.
+  - An address that can't be saved stays in the box with the reason under it.
+  - "How delivery works" is closed until it is tapped. Who else gets an email is behind the info button beside the list's name.
+  - The rules are the same: who can change a list, which addresses are allowed, and what asks first.
+- **Four staff pages say each thing once** (David asked). Not live until the staff app is published.
+  - A baiting request's page has one **Pestec** card in place of "Pestec delivery" and "Pestec response". The sent date is in it once, with the number of sends when there is more than one. On a phone the card is right under the title and any warnings, above the request details.
+  - Log activity from a complaint shows the address and Complaint ID once, in the Location card. An entry still at that address is called "At this location".
+  - A location's page has no headings or boxes for parts with nothing in them. One line at the end names them, such as "No complaints, visits or baiting requests yet."
+  - A complaint's page has one **Location** card with the map in it. The key under the map lists only what is on it and counts the activity.
+- **Follow-ups keep every finding, and sites that look the same can be told apart.** Not live until the staff app is published.
+  - If findings for one follow-up are sent from two devices at the same moment, both are kept in the note. Before, the later one replaced the earlier one. Sending findings now takes about 2 seconds.
+  - Assign a follow-up: sites with the same description, type and structure ID also show their GPS pin.
+  - The chosen site and each follow-up have a **Map** link to the site's pin.
+- **Activity map: Request baiting, without "at map center"** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Nothing showed where the center was. The button now opens the request page with no spot chosen, and the supervisor picks one there, or an area. **Request baiting here** on a pin or grid cell still starts at that spot.
+  - Request baiting: until everything is filled in, **Send to Pestec** is outlined and the page says what is missing, as Log activity does.
+  - A complaint's map says "1 activity", not "1 area". On phones the top bar says "SF Vector Tracker", so the name fits.
+- **Review, Treatment failures: 25 rows at a time, with Show more** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Failures that can be sent come first, oldest first. The ones a correction took back are last, so "Select first 25" ticks the rows on the screen.
+- **Locations and PUR Log start higher on phones** (from the Dec 29 design critique). Not live until the staff app is published.
+  - Locations: the filter buttons are behind a Filters button, as on PUR Log, Complaints and Requests. It says how many are on, such as "Filters (1)".
+  - The line under the title of Locations and PUR Log shows only on wider screens.
+- **The staff app was published with everything up to #266.** This was checked in Zite at 6:36 PM on Dec 29. Lines below that say "not live until the staff app is published" were written before that. The Pestec app has small shared changes that are not published yet.
 - **Requests: tapping a status shows what it means again, and Monthly summary opens with its numbers** (David's edits in Zite). Not live until the staff app is published.
   - Requests: the row's link covered the status labels, so a tap opened the request instead.
   - PUR Log: a link to Monthly summary arrives with this month's totals already on the page.
@@ -30,8 +98,21 @@
   - PUR Log: the "To do in PUR" button is gone. Each report still says whether it is in PUR, and old links with `pur=todo` open the full list.
   - The "Hide demo and test records" switch is gone from Review, Locations and the PUR Log. Every record always shows, and the numbers in the menu count them all. No record was deleted, and locations named DEMO or TEST keep their Demo or Test tag.
   - Activity map: "Fit pins" is now "Show all pins", and "Reset SF view" is "Show all of SF".
+- **The code for the two scheduled emails is gone** (David asked). Not live until the staff app is published. David removed the **Monthly SF Pesticide Report** and the **Weekday waiting summary** from Zite, so neither is sent any more.
+  - Settings: the **Daily summary** list is gone, because it only said who got the weekday email. No addresses were saved on it.
+  - Email samples: the two emails are gone, so there are 13 samples.
+  - The PUR Log's **Monthly summary** and the number beside **Review** work as before.
 
 ## 2026-12-29
+- **Review can be filtered by level, and the menu counts what is left for PUR** (#243). Live in the staff app.
+  - Review, Ready to send: **All**, **High** and **Moderate** show the locations whose highest level matches.
+  - The number of reports still to enter in PUR shows beside **PUR Log** in the **More** menu, for all staff. The dot on **More** on phones and tablets now covers it too.
+- **Docs match what was merged on Dec 28 and 29.** The staff and Pestec overviews, README, design guides and user stories cover the new questions, Settings links, locked pesticide records and the staging workspace. No app change.
+- **Shared pesticide catalog, phase one** (David asked). Not published.
+  - Staff applications link to a unique catalog product only when its recorded name, registration number and unit agree. The recorded values and correction history remain unchanged.
+  - Pestec form and CSV reports link only to a unique verified rodenticide with matching name and unit. No missing registration number is invented, and no contractor application is added to staff PUR.
+  - The monthly staff summary includes staff activity applications, not contractor treatment rows.
+  - Staging: 91 exact application matches were updated; all 92 application-to-product associations were checked. Catalog verification status did not change. Treatment-site identity and report-batch workflows remain for a later phase.
 - **Five more screens match the Stitch design** (David asked). Not live until the staff app is published.
   - Requests: the "Pestec" line above the title and the sentence under it are gone, so the list starts higher.
   - Review: the level filters say how many locations each one shows, such as "High (3)". The number follows the Hide demo switch. On phones the title is the same size as on other pages.

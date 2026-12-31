@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { newPin, pinPayload, readActivityDraft, type DraftPin } from './activity-draft';
 import type { LocationSummary } from './locations';
-import { addressProblem, asksAddress, newPlace, placeHint, placePayload, placePins, placeForComplaint } from './pin-place';
+import { addressProblem, asksAddress, newPlace, pinHeading, placeHint, placePayload, placePins, placeForComplaint } from './pin-place';
 
 const pin = (id: string, over: Partial<DraftPin> = {}): DraftPin => ({ ...newPin(id, { latitude: 37.79, longitude: -122.39 }, new Date('2026-12-22T18:00:00Z')), location: '100 Main St', ...over });
 const known: LocationSummary = { id: 'loc1', locationId: 'L-1001', legacyId: '123951', kind: 'Property', type: 'Private property', address: '100 Main Street', crossStreet: '', zipCode: '', blockLot: '', latitude: 37.7901, longitude: -122.39 };
@@ -73,13 +73,20 @@ describe('saving the location with a pin', () => {
     assert.equal(later.locationRecordId ?? later.newLocation, undefined);
   });
   it('survives closing the tab', () => {
-    const one = pin('pin-one-1', { treatmentPoint: 'Catch basin', place: 'new:pin-one-1' });
+    const one = pin('pin-one-1', { treatmentPoint: 'Sewer manhole', place: 'new:pin-one-1' });
     const places = { 'pin-zero-0': { ...placePayload('new:pin-one-1', [one]).newLocation!, key: 'pin-zero-0' } };
     const back = readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places }));
-    assert.equal(back?.pins[0]?.treatmentPoint, 'Catch basin');
+    assert.equal(back?.pins[0]?.treatmentPoint, 'Sewer manhole');
     assert.equal(back?.pins[0]?.place, 'new:pin-one-1');
     assert.equal(back?.places?.['pin-zero-0']?.address, '100 Main St');
     assert.equal(readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [one], places: { bad: { address: 4 } } }))?.places, undefined);
+  });
+  it('asks again what to treat when a kept draft says catch basin, which Pestec does not bait', () => {
+    const back = readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [pin('pin-one-1', { treatmentPoint: 'Catch basin' })] }));
+    assert.equal(back?.pins[0]?.treatmentPoint, '');
+    // An older draft with no pests saved still counts as rats.
+    const { waterSources: _, ...older } = pin('pin-one-1', { treatmentPoint: 'Catch basin' });
+    assert.deepEqual(readActivityDraft(JSON.stringify({ groupKey: 'group-key', pins: [older] }))?.pins[0]?.pests, ['Rats']);
   });
   it('makes the new location where a corrected pin is now, not where a failed send left it', () => {
     const before = pin('pin-one-1');
@@ -201,5 +208,20 @@ describe('activity logged from a complaint', () => {
       const read = (item: object) => readActivityDraft(JSON.stringify({ groupKey: 'group-key-1', pins: [item] }))!.pins[0]!.atAddress;
       assert.deepEqual([read(saw({ atAddress: 'No' })), read(saw({ atAddress: 'Yes' })), read(older), read({ ...older, atAddress: 'x' })], ['No', 'Yes', '', '']);
     });
+  });
+});
+
+describe('pinHeading', () => {
+  const complaint = { address: '100 Main St', latitude: 37.79, longitude: -122.39 };
+  it('does not repeat the address the page already shows for the complaint', () => {
+    assert.equal(pinHeading(pin('pin-one-1'), complaint), 'At this location');
+  });
+  it('names the pin once it is moved or given another address', () => {
+    assert.equal(pinHeading(pin('pin-one-1', { latitude: 37.8, location: '5 Elm St' }), complaint), '5 Elm St');
+    assert.equal(pinHeading(pin('pin-one-1', { location: 'Back yard, 100 Main St' }), complaint), 'Back yard, 100 Main St');
+  });
+  it('names the pin with no complaint, or one that has no pin of its own', () => {
+    assert.equal(pinHeading(pin('pin-one-1'), undefined), '100 Main St');
+    assert.equal(pinHeading(pin('pin-one-1'), { ...complaint, latitude: null, longitude: null }), '100 Main St');
   });
 });

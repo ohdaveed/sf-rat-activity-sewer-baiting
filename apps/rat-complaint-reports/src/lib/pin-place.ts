@@ -13,6 +13,10 @@ export type PlaceChoice = string;
 export const pinTitle = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>) =>
   pin.location.trim() || gpsTitle(pin.latitude, pin.longitude);
 
+/** What a pin is called on the form. The complaint's address is already on the page, so a pin still at it doesn't repeat it. */
+export const pinHeading = (pin: Pick<DraftPin, 'location' | 'latitude' | 'longitude'>, complaint: { address: string; latitude: number | null; longitude: number | null } | undefined) =>
+  complaint && pin.latitude === complaint.latitude && pin.longitude === complaint.longitude && pin.location === complaint.address ? 'At this location' : pinTitle(pin);
+
 /** Each pest's answers only count while it is picked. Otherwise its questions are hidden. */
 const pointOf = (pin: DraftPin) => pointMarked(
   pin.pests.includes('Rats') ? pin.treatmentPoint : '',
@@ -85,7 +89,7 @@ type ComplaintPoint = { latitude: number | null; longitude: number | null };
 const isAtPoint = (pin: DraftPin, complaint: ComplaintPoint) => pin.latitude === complaint.latitude && pin.longitude === complaint.longitude;
 
 /**
- * Whether to ask if the complaint's map point is right. A catch basin, vault or tree well burrow is out on the street,
+ * Whether to ask if the complaint's map point is right. A catch basin, manhole or tree well burrow is out on the street,
  * and can be some way from the address. Once the pin has moved, the question stays so it can be put back.
  */
 export function asksAddress(pin: DraftPin, complaint: ComplaintPoint | undefined): boolean {

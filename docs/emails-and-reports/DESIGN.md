@@ -11,8 +11,6 @@ How every email the apps send, and every report they create, should look and rea
 | Treatment failure notice | Pestec | `failure-notice-email.ts` |
 | Mosquito alert | Staff | `mosquito-alert-email.ts` |
 | Pestec treatment report; mosquitoes seen by Pestec | Staff | `pestec-emails.ts` (Pestec app) |
-| Monthly pesticide report | Staff | `pesticide-report-email.ts` |
-| Weekday waiting summary (counts and links only) | Staff | `waiting-email.ts` |
 | Complaint case file (PDF) | Staff | `complaint-print-pdf.ts`, with its text in `case-file-logic.ts` |
 | Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
@@ -69,7 +67,7 @@ The navy header and the blue buttons stay as they are.
 | `hhvc-muted` | Labels, small print, footer | `#b6c0cf` | 9.8:1 and 8.4:1 |
 | `hhvc-link` | Links outside a button | `#9ec5ff` | 10.2:1 and 8.7:1 |
 | `hhvc-line` | Anything with a grey border | `#37445a` | |
-| `hhvc-edge`, `hhvc-rule` | The navy card edge and table header rule | `#7fb0f5` | 8.1:1 on the page |
+| `hhvc-edge` | The navy card edge | `#7fb0f5` | 8.1:1 on the page |
 | `hhvc-blue` | Blue strip, action block, status pill | `#e9f1fe` on `#12305c` | 11.5:1 |
 | `hhvc-amber` | Amber strip, test strip | `#f9e3a3` on `#3d2f06` | 10.3:1 |
 | `hhvc-high` | The High pill | `#ffb9a6` on `#40190f` | 9.3:1 |
@@ -120,7 +118,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | 5b | Small pictures of the photos | `photoGallery()`, fed by `emailPhotos()` | The two emails Pestec gets, when a photo can be shown |
 | 5c | Grey note box | `noteBox()` | Baiting requests: what to do after each visit |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
-| 7 | Link into the staff app | `emailButton()` | Staff emails about one record, and each line of the weekday summary. Never in an email to Pestec |
+| 7 | Link into the staff app | `emailButton()` | Staff emails about one record. Never in an email to Pestec |
 | 8 | Footer, ending with the privacy line | `emailPage({ footer })` | Always |
 
 **Spacing:** 24px side padding, 16px on a phone. 12px under each fact. 14px by 16px inside a card, and 12px between cards.
@@ -151,20 +149,20 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - **Fact:** a label over a bold value. Leave out a fact with no value. Write "None" only when none is itself the news,
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
-- **Location cards:** one outlined card for each location, with four parts side by side: the location, what we found, observed and map. Each part has its small label inside the card, so the card reads the same when the parts stack on a phone. The title is the number, what to treat and the corner, such as "1. Catch basin, Southwest corner" or "1. Tree well burrow". The time ends in "PT". Keep locations to treat apart from the rest.
+- **Location cards:** one outlined card for each location, with four parts side by side: the location, what we found, observed and map. Each part has its small label inside the card, so the card reads the same when the parts stack on a phone. The title is the number, what to treat and the corner, such as "1. Sewer manhole, Southwest corner" or "1. Tree well burrow". The time ends in "PT". Keep locations to treat apart from the rest.
 - **Seal:** the City and County seal, light grey on clear, 76px beside the header text and 48px above it on a phone. The Pestec app serves it at `/email-seal.png` from its `public` folder (152px, for sharp screens).
 - **Wide map:** the same signed map address with `&size=wide`, drawn 592 by 296. It sits above the address and links to Google Maps.
 - **Photos:** up to six small pictures, three across (two across for two photos), each linked to the full photo, named "Photo 1", "Photo 2" because nobody writes captions. Only files kept on Zite's upload hosts, in a format mail apps draw (JPEG, PNG, GIF, WebP). A line under them says how many files there are and that they are attached. With none to show, the fact reads "Photos: 2 attached" or "Photos: None".
 - **Pill:** 1 to 4 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry" (staff) or "Logged after the visit" (Pestec). The words must make sense without the color.
 - **"Open map"** in a location card stays on one line.
-- **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here". The weekday waiting summary is the exception: it has one quiet button per line, because each line opens a different list.
+- **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here".
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
 
 ## Email wording
 
 | Part | Rule | Example |
 |---|---|---|
-| Subject | What it is, then the address. The monthly report names the month, and the weekday summary gives the count and the app | `Baiting request - 100 Sample St, 94110` |
+| Subject | What it is, then the address | `Baiting request - 100 Sample St, 94110` |
 | Title | What it is, in the subject's words where they fit. Add the corner if there is one | `Baiting request` |
 | Subtitle | 1 to 3 sentences: what happened, then what to do or that no reply is needed | `This is for your records. You don’t need to reply.` |
 | Dates | Month, day and year. Add the time only when it matters | `Dec 22, 2026, 10:45 AM` |
@@ -178,11 +176,11 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - Every email uses plain words, the two Pestec gets included (David, Dec 26, 2026; this replaces the formal wording of Dec 25). Say who did what: "We found rodent activity", "You don’t need to sign in". Keep "Action required: Treat … by [date]" and the button names as they are.
 - The failure notice's subject is "Mosquito activity notice: " and the place. It is the one subject with a colon.
 - Fact labels and section headings stay as they are in every email, because Pestec copies data from them.
-- Give a due date once, as a date. Don't add "within 14 days" beside it.
+- Give a due date once, as a date. Don't add "within 30 days" beside it.
 - Say a fact once. A level is the bold value. Add the pill only when the level is High.
 - In staff emails, bait is "eaten", not "consumed".
 - Never put notice codes in an email. A baiting request number goes in the body, not the subject.
-- Send one baiting request email per location, listing every catch basin there.
+- Send one baiting request email per location, listing every sewer manhole and tree well burrow there.
 - A treatment failure notice only informs. It never asks for treatment or a reply and has no due date.
 - A second request for the same location is a "Repeat baiting request" in the subject and title. An edited one is an "Updated repeat baiting request".
 - A staff mosquito alert ends its subject with "action needed" when a supervisor has to act and no pesticide was applied. When it waits in Review, **Open Review** is the main button and **View this report** is the quiet one, because technicians get the email too and can't open Review.
@@ -190,17 +188,6 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - Test mode adds "[Test]" and its own note above the email. Don't build that into a template.
 
 ## Reports
-
-### Report sent by email
-
-The monthly pesticide report uses the email header and footer with a data table in between.
-
-- Title: what it lists and the period. Subtitle: the count and the order.
-- **3 columns at most**, so it fits a phone at 390px. Group related facts in one cell: main fact in bold, detail under it, reference number in small grey text.
-- Column headers are bold over a 2px navy rule. Rows have a 1px `border` rule and no stripes. Text is aligned left and to the top.
-- Say when a required fact is missing: "Amount not recorded". Never leave the cell empty or drop the row.
-- Still send the report when nothing was recorded. Say so, and say where to check.
-- The footer says what is left out and when the data was read.
 
 ### PDF
 
@@ -244,7 +231,7 @@ Escape everything a person typed. Samples, tests and screenshots use made-up det
 
 ## Before you ship a change
 
-1. Copy a change to `email-layout.ts`, `email-map.ts` or `outgoing-email.server.ts` into the other app too.
+1. Both apps use the same `email-layout.ts`, `email-map.ts` and `outgoing-email.server.ts`, so publish both apps after a change to one.
 2. Add or update the sample in `email-samples.ts` for each new email or version.
 3. Look at it in the **Email samples** tab at phone and computer width. The page must not scroll sideways.
    **Download all (WebP)** there saves every sample as a picture, at the width you picked.

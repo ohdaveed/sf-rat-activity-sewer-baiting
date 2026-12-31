@@ -44,7 +44,7 @@ describe('what the map filters read', () => {
 });
 
 describe('a late request on the map', () => {
-  const request = (over = {}) => ({ id: 'r1', status: 'Sent to Pestec', pestecStatus: 'Awaiting Pestec', sentToPestecAt: '2026-12-02T18:00:00Z', acknowledgedAt: null, firstVisitDay: null, baited: false, ...over });
+  const request = (over = {}) => ({ id: 'r1', status: 'Sent to Pestec', pestecStatus: 'Awaiting Pestec', sentToPestecAt: '2026-11-18T18:00:00Z', acknowledgedAt: null, firstVisitDay: null, baited: false, ...over });
   const label = async (over = {}) => {
     requestRows = [request(over)];
     return requestPestecLabel((await loadActivityMapData(undefined, new Date('2026-12-24T18:00:00Z'))).requests[0]!);

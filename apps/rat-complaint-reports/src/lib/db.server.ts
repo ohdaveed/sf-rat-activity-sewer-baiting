@@ -26,6 +26,8 @@ export function forceArchiveTables(on: boolean | undefined) {
   forced = on;
 }
 export const archiveTablesOn = () => forced ?? USE_ARCHIVE_TABLES;
+/** The PUC ID of a treatment location ("loc") in SQL. The Archive tables don't have this field. */
+export const pucIdSql = () => (archiveTablesOn() ? 'NULL::text' : 'loc."pucId"');
 
 type Zite = typeof zitejs;
 type Row = Record<string, unknown>;

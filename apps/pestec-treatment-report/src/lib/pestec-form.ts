@@ -1,11 +1,11 @@
 import { z } from 'zod';
+import { looksLikePucId } from '../../../rat-complaint-reports/src/lib/structure-ids';
 
 // One schema for the page and the server, so both apply the same rules.
 // To add a Pestec question: add the field in the database, then one entry here and one control in LocationCard.
 
 export const FORM_VERSION = 2;
-/** DPH asks Pestec to treat within this many days of the baiting request email. */
-export const RESPONSE_TARGET_DAYS = 14;
+export { PESTEC_RESPONSE_TARGET_DAYS as RESPONSE_TARGET_DAYS } from '../../../rat-complaint-reports/src/lib/pestec-timing';
 export const MAX_LOCATIONS = 25;
 export const MAX_PHOTOS_PER_VISIT = 10;
 export const MAX_TEXT = 2000;
@@ -14,9 +14,13 @@ export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only
 /** On a first visit no earlier bait is there, so nobody is asked how much of it was eaten. */
 export const isFirstVisit = (visitType: string | null | undefined) => visitType === 'Initial baiting';
 export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
+/** Pestec baits sewer manholes and tree well burrows. "Catch basin" is offered only on a card that already says it, from an older request or draft. */
+export const structureChoices = (saved: string | null | undefined): ReadonlyArray<(typeof STRUCTURE_TYPES)[number]> => (saved === 'Catch basin' ? ['Catch basin', 'Sewer manhole', 'Burrow', 'Other'] : ['Sewer manhole', 'Burrow', 'Other']);
+/** A new card starts with the last card's answer, but never with a catch basin from an older request. */
+export const nextStructure = (last: string | null | undefined) => structureChoices(null).find(type => type === last) ?? null;
 /** Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing it. */
-export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow', 'Sewer manhole': 'PG&E vault' };
-export const structureLabel = (structureType: string) => (structureType === 'Burrow' || structureType === 'Sewer manhole' ? STRUCTURE_LABELS[structureType] : structureType);
+export const STRUCTURE_LABELS = { Burrow: 'Tree well burrow' };
+export const structureLabel = (structureType: string) => (structureType === 'Burrow' ? STRUCTURE_LABELS[structureType] : structureType);
 /** A burrow has no lid, hardware or standing water, so those questions are skipped. */
 export const isBurrow = (structureType: string | null | undefined) => structureType === 'Burrow';
 export const TREATED = ['Baited', 'Not baited'] as const;
@@ -69,7 +73,9 @@ export const reasonOf = (notes: string) => [...BURROW_REASONS, ...WHY_NOT].find(
 const locationAnswers = z.object({
   structureType: z.enum(STRUCTURE_TYPES, { message: 'Pick what you treated or checked.' }),
   location: text(300).min(1, { message: 'Enter where this structure is.' }),
+  /** The node ID. */
   structureId: optionalText(100),
+  pucId: optionalText(100),
   latitude: z.number({ message: 'Enter the latitude as a number.' }).finite().nullable(),
   longitude: z.number({ message: 'Enter the longitude as a number.' }).finite().nullable(),
   treated: z.enum(TREATED, { message: 'Say whether you baited it.' }),
@@ -139,11 +145,13 @@ function eatenIssues(row: LocationAnswers, visitType: string | null | undefined)
 }
 
 /**
- * Asked by the page only. In the shared schema, the server would refuse a report from a page opened before this was
- * required, and older visits that left it blank would stop parsing.
+ * Asked by the page only. In the shared schema, the server would refuse a report from a page opened before these were
+ * asked, and older visits would stop parsing.
  */
-const pageOnlyIssues = (row: LocationAnswers): Issue[] =>
-  !isBurrow(row.structureType) && row.standingWater === 'Yes' && !row.mosquitoesSeen ? [['mosquitoesSeen', 'Pick what mosquitoes you saw, or None.']] : [];
+const pageOnlyIssues = (row: LocationAnswers): Issue[] => isBurrow(row.structureType) ? [] : [
+  ...(looksLikePucId(row.structureId) ? [['structureId', 'This looks like a PUC ID. Move it to the PUC ID box.'] satisfies Issue] : []),
+  ...(row.standingWater === 'Yes' && !row.mosquitoesSeen ? [['mosquitoesSeen', 'Pick what mosquitoes you saw, or None.'] satisfies Issue] : []),
+];
 
 /**
  * Every rule a card has to pass besides its plain answers. The page runs this on every card: zod skips these checks
@@ -166,7 +174,7 @@ export const visitSchema = z.object({
 
 export const submissionSchema = z.object({
   visit: visitSchema,
-  locations: z.array(locationSchema).min(1, 'Add at least one tree well burrow, catch basin or PG&E vault.').max(MAX_LOCATIONS),
+  locations: z.array(locationSchema).min(1, 'Add at least one sewer manhole or tree well burrow.').max(MAX_LOCATIONS),
 }).superRefine((value, ctx) => {
   value.locations.forEach((row, index) => {
     for (const [field, message] of eatenIssues(row, value.visit.visitType)) ctx.addIssue({ code: 'custom', path: ['locations', index, field], message });
@@ -193,6 +201,7 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   structureType: 'Sewer manhole',
   location: '',
   structureId: '',
+  pucId: '',
   latitude: null,
   longitude: null,
   treated: 'Baited',
@@ -216,7 +225,7 @@ export const emptyLocation = (seed?: Partial<LocationInput>): LocationInput => (
   ...seed,
 });
 
-type HideableAnswers = Pick<LocationInput, 'structureId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
+type HideableAnswers = Pick<LocationInput, 'structureId' | 'pucId' | 'baitProduct' | 'baitProductOther' | 'baitPlaced' | 'baitConsumed' | 'baitUnit' | 'baitEaten' | 'obstructionTypes' | 'obstructionNotes' | 'missingHardware' | 'hardwareReplaced' | 'standingWater' | 'mosquitoesSeen' | 'mosquitoLevel'>
   // Null on the page until Pestec answers.
   & { structureType: LocationInput['structureType'] | null; treated: LocationInput['treated'] | null; obstructed: boolean | null };
 
@@ -232,7 +241,7 @@ export function dropHiddenAnswers<T extends HideableAnswers>(row: T, visitType?:
   if (isBurrow(next.structureType)) next.obstructionTypes = next.obstructionTypes.filter(type => type !== LID_STUCK);
   if (next.baitProduct !== OTHER_PRODUCT) next.baitProductOther = '';
   if (!next.obstructed) Object.assign(next, { obstructionTypes: [], obstructionNotes: '' });
-  if (isBurrow(next.structureType)) Object.assign(next, { structureId: '', missingHardware: [], standingWater: null, mosquitoesSeen: null });
+  if (isBurrow(next.structureType)) Object.assign(next, { structureId: '', pucId: '', missingHardware: [], standingWater: null, mosquitoesSeen: null });
   if (!next.missingHardware.some(item => item !== 'None')) next.hardwareReplaced = false;
   if (!mosquitoFound(next)) next.mosquitoLevel = null;
   return next;
@@ -317,7 +326,7 @@ export function placedSource(request: RequestSource) {
   };
 }
 
-/** What to do when DPH doesn't know which catch basin or vault is the source. The email says the same. */
+/** What to do when DPH doesn't know which manhole is the source. The email says the same. */
 export const areaInstruction = (request: RequestSource) => (request.sourceType === 'Area'
-  ? `Check catch basins and PG&E vaults within ${request.areaFeet || 150} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
+  ? `Check sewer manholes within ${request.areaFeet || 150} feet of ${request.crossStreet?.trim() || request.locationOfSewer?.trim() || 'the pin'}. Add a card for each one you check.`
   : '');
