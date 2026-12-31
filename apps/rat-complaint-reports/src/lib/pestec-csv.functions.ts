@@ -40,7 +40,7 @@ const pestecLocationImportSchema = z.object({
   missingHardware: z.array(z.enum(PESTEC_MISSING_HARDWARE_VALUES)).max(PESTEC_MISSING_HARDWARE_VALUES.length).default([]),
   hardwareReplaced: z.boolean().default(false),
   standingWater: z.enum(PESTEC_STANDING_WATER_VALUES),
-  mosquitoesSeen: z.enum(PESTEC_MOSQUITOES_SEEN_VALUES),
+  mosquitoesSeen: z.enum(PESTEC_MOSQUITOES_SEEN_VALUES).nullable(),
   mosquitoLevel: z.enum(PESTEC_MOSQUITO_LEVELS).nullable(),
   notes: z.string().max(2000).default(''),
   latitude: z.number().finite().nullable(),
@@ -49,7 +49,8 @@ const pestecLocationImportSchema = z.object({
 
 const pestecVisitImportSchema = z.object({
   submissionKey: z.string().trim().min(4).max(120),
-  requestNumber: z.string().trim().min(1).max(60),
+  /** Blank only for routine service on an invoice. The import checks that. */
+  requestNumber: z.string().trim().max(60),
   dateResponded: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   visitType: z.enum(PESTEC_VISIT_TYPES),
   pestecTechnician: z.string().trim().min(1).max(120),
@@ -60,12 +61,12 @@ const pestecVisitImportSchema = z.object({
 
 export const getPestecCsvImportContext = signedInFn({
   method: 'GET',
-  description: 'Loads known Request Numbers and the location rows already saved for each imported visit for Supervisor CSV import',
+  description: 'Loads baiting requests and the location rows already saved for each imported visit, for an import by a supervisor',
 }).handler(async ({ context }) => loadPestecCsvImportContext(context.user));
 
 export const importPestecVisitsBatch = signedInFn({
   method: 'POST',
-  description: 'Imports a validated batch of Pestec treatment visits and locations from CSV (Supervisors only)',
+  description: 'Imports a validated batch of Pestec treatment visits and locations from a spreadsheet or invoice (Supervisors only)',
 })
   .validator(
     z.object({

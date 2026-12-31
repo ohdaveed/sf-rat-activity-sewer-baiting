@@ -1,0 +1,336 @@
+// Turns the words on Pestec's invoice into visits. Words come from the PDF itself, or from reading a picture of the page,
+// and this file doesn't care which. It holds no names: the technician line on the sheet is never read.
+import { BLOCKED } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import {
+  normalizePestecDate,
+  normalizeRequestNumber,
+  type NormalizedPestecLocationImport,
+  type NormalizedPestecVisitImport,
+  type PestecEvidenceValue,
+  type PestecMosquitoLevel,
+  type PestecMosquitoesSeenValue,
+  type PestecVisitType,
+} from './pestec-csv';
+import { isNodeId } from './structure-ids';
+
+/** A piece of text and its box, in any unit, with y growing down the page. `sure` is 0 to 100. Text from the PDF itself is 100. */
+export type Word = { text: string; x0: number; y0: number; x1: number; y1: number; sure: number };
+
+export const INVOICE_FIELDS = ['nodeId', 'pucId', 'address', 'applied', 'consumed', 'evidence'] as const;
+export type InvoiceField = (typeof INVOICE_FIELDS)[number];
+/** One line of the log sheet, as text a supervisor can correct. */
+export type InvoiceRow = Record<InvoiceField, string> & {
+  id: string;
+  /** The row number printed on the sheet, or null when it couldn't be read. */
+  number: number | null;
+  /** What the reader wasn't sure of. */
+  unsure: InvoiceField[];
+  mosquitoesSeen: PestecMosquitoesSeenValue | '';
+  mosquitoLevel: PestecMosquitoLevel | '';
+};
+export type LogSheet = { orderNumber: string; day: string; units: number | null; rows: InvoiceRow[] };
+export type ReportPage = { orderNumber: string; day: string; units: number | null; place: string };
+export type InvoiceOrder = {
+  orderNumber: string;
+  day: string;
+  /** The day on the log sheet, when the report page has another one. */
+  otherDay: string;
+  /** How much bait Pestec says it used, to check the rows against. */
+  units: number | null;
+  /** Where the job was, such as "3501 California Street". */
+  place: string;
+  rows: InvoiceRow[];
+};
+
+export const PRODUCT = 'Take Down II Soft Bait';
+export const NO_TECHNICIAN = 'Pestec (invoice)';
+/** A visit saved from an invoice has a key that starts with this, so the order number is only ever saved once. */
+const KEY = 'inv-';
+export const invoiceKey = (orderNumber: string) => `${KEY}${orderNumber}`;
+export const isInvoiceKey = (submissionKey: string) => submissionKey.startsWith(KEY);
+
+/** Under this, the reader was guessing. */
+const SURE_ENOUGH = 80;
+
+/** Groups words that sit on the same line, top to bottom, each line left to right. */
+function linesOf(words: readonly Word[]): Word[][] {
+  const lines: Word[][] = [];
+  for (const word of words.filter(item => item.text.trim()).sort((a, b) => a.y0 + a.y1 - b.y0 - b.y1)) {
+    const line = lines.at(-1);
+    const last = line?.at(-1);
+    const middle = (item: Word) => (item.y0 + item.y1) / 2;
+    if (line && last && middle(word) - middle(last) < Math.max(word.y1 - word.y0, last.y1 - last.y0) / 2) line.push(word);
+    else lines.push([word]);
+  }
+  return lines.map(line => line.sort((a, b) => a.x0 - b.x0));
+}
+const textOf = (words: readonly Word[]) => words.map(word => word.text.trim()).join(' ').replace(/\s+/g, ' ').trim();
+
+/** "12 /02/2026" to 2026-12-02. */
+const dayIn = (text: string | undefined) => normalizePestecDate((text ?? '').replace(/\s+/g, '')) ?? '';
+const wholeNumber = (text: string | undefined) => (text === undefined ? null : Math.round(Number(text.replace(/,/g, ''))));
+
+/** The page before each log sheet: the order, the day, how much bait, and where. Null for any other page. */
+export function readReportPage(words: readonly Word[]): ReportPage | null {
+  const lines = linesOf(words).map(textOf);
+  const text = lines.join('\n');
+  const orderNumber = text.match(/INVOICE #:\s*A?(\d{4,8})\b/i)?.[1];
+  if (!orderNumber || !/WORK DATE/i.test(text)) return null;
+  const place = words.map(word => word.text.match(/^\s*(.+?)\.?\s*Job mh:/i)?.[1]).find(Boolean) ?? '';
+  return {
+    orderNumber,
+    day: dayIn(text.match(/WORK DATE:\s*(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4})/i)?.[1]),
+    units: wholeNumber(text.match(/([\d,]+(?:\.\d+)?) Each\b/i)?.[1]),
+    place: place.trim(),
+  };
+}
+
+const COLUMNS = ['number', ...INVOICE_FIELDS] as const;
+type Column = (typeof COLUMNS)[number];
+
+/** Where each column starts, from the heading line. Null when this isn't the heading line. */
+function columnStarts(line: readonly Word[]): Array<[Column, number]> | null {
+  // One piece of text can hold a whole heading, or one word of it.
+  const height = Math.max(...line.map(word => word.y1 - word.y0));
+  const at = (pattern: RegExp) => line.findIndex(word => pattern.test(word.text));
+  const node = at(/^NODE/i);
+  const puc = at(/^MH\b|PUC/i);
+  const address = at(/^ADDRESS/i);
+  const applied = at(/APPLIED$/i);
+  const consumed = at(/CONS(?:UMED)?\.?$/i);
+  const evidence = at(/^EVIDENCE/i);
+  if ([node, puc, address, applied, consumed, evidence].some(index => index < 0)) return null;
+  // "# BAIT APPLIED" starts at its "#", which can be three pieces back.
+  const start = (index: number) => {
+    let first = index;
+    while (first > 0 && /^(?:#|BAIT|# ?BAIT)$/i.test(line[first - 1]!.text.trim()) && line[first]!.x0 - line[first - 1]!.x1 < height * 1.5) first -= 1;
+    return line[first]!.x0;
+  };
+  return [
+    ['number', 0], ['nodeId', line[node]!.x0], ['pucId', line[puc]!.x0], ['address', line[address]!.x0],
+    ['applied', start(applied)], ['consumed', start(consumed)], ['evidence', line[evidence]!.x0],
+  ];
+}
+
+const cleanAddress = (text: string) => text.replace(/[\s,]*San Francisco(?:[\s,]+CA)?(?:\s+\d{5})?\s*$/i, '').trim();
+
+let made = 0;
+export const blankRow = (): InvoiceRow => ({ id: `row-${made += 1}`, number: null, nodeId: '', pucId: '', address: '', applied: '', consumed: '', evidence: '', unsure: [], mosquitoesSeen: '', mosquitoLevel: '' });
+
+/** Reads one "Pestec Manhole Log Sheet". Null when the page isn't one. */
+export function readLogSheet(words: readonly Word[]): LogSheet | null {
+  const lines = linesOf(words);
+  let columns: Array<[Column, number]> | null = null;
+  let heading = -1;
+  for (const [index, line] of lines.entries()) {
+    columns = columnStarts(line);
+    if (columns) { heading = index; break; }
+  }
+  if (!columns) return null;
+  const above = lines.slice(0, heading).map(textOf).join('\n');
+  const rows: InvoiceRow[] = [];
+
+  for (const line of lines.slice(heading + 1)) {
+    const slack = Math.max(...line.map(word => word.y1 - word.y0));
+    const cells = new Map<Column, Word[]>();
+    for (const word of line) {
+      const column = columns.filter(([, start]) => start <= word.x0 + slack).at(-1)![0];
+      cells.set(column, [...(cells.get(column) ?? []), word]);
+    }
+    const cell = (column: Column) => textOf(cells.get(column) ?? []);
+    const number = cell('number').match(/^\d{1,3}$/)?.[0];
+    const fields = INVOICE_FIELDS.filter(field => cells.has(field));
+    const previous = rows.at(-1);
+    // A long address or list of signs runs on to a second line, with nothing in the other columns.
+    if (!cells.has('number') && previous && fields.length && fields.every(field => field === 'address' || field === 'evidence')) {
+      for (const field of fields) previous[field] = field === 'address' ? cleanAddress(`${previous.address} ${cell(field)}`) : `${previous.evidence} ${cell(field)}`.trim();
+      continue;
+    }
+    if (!fields.length || (!number && fields.length < 2)) continue;
+    const row = { ...blankRow(), number: number ? Number(number) : null };
+    for (const field of fields) row[field] = field === 'address' ? cleanAddress(cell(field)) : cell(field);
+    // The city name was cut off, so a guess there doesn't matter.
+    row.unsure = fields.filter(field => cells.get(field)!.some(word => word.sure < SURE_ENOUGH && row[field].includes(word.text.trim().replace(/,$/, ''))));
+    rows.push(row);
+  }
+
+  return {
+    orderNumber: above.match(/Order Number:?\s*(\d{4,8})\b/i)?.[1] ?? '',
+    day: dayIn(above.match(/Order Date:?\s*(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4})/i)?.[1]),
+    units: wholeNumber(above.match(/Units\s*:?\s*(\d{1,5})\b/i)?.[1]),
+    rows,
+  };
+}
+
+/** Puts each log sheet with its report page. An order missing one of the two is still listed, so nothing is lost quietly. */
+export function buildOrders(pages: readonly ReportPage[], sheets: readonly LogSheet[]): InvoiceOrder[] {
+  const orders = new Map<string, InvoiceOrder>();
+  for (const page of pages) orders.set(page.orderNumber, { orderNumber: page.orderNumber, day: page.day, otherDay: '', units: page.units, place: page.place, rows: [] });
+  for (const sheet of sheets) {
+    const order = orders.get(sheet.orderNumber) ?? { orderNumber: sheet.orderNumber, day: '', otherDay: '', units: null, place: '', rows: [] };
+    order.otherDay = order.day && sheet.day && order.day !== sheet.day ? sheet.day : order.otherDay;
+    order.day ||= sheet.day;
+    order.units ??= sheet.units;
+    // The same rows can come twice when a sheet runs over a page break.
+    const said = (row: InvoiceRow) => [row.number, ...INVOICE_FIELDS.map(field => row[field])].join('|');
+    const have = new Set(order.rows.map(said));
+    order.rows = [...order.rows, ...sheet.rows.filter(row => !have.has(said(row)))];
+    orders.set(sheet.orderNumber, order);
+  }
+  return [...orders.values()];
+}
+
+/** Pestec's words for why a manhole has no bait. */
+const NOT_REACHED = /^inaccess/i;
+const NOT_FOUND = /^not found$/i;
+type Signs = { evidence: PestecEvidenceValue[]; missingWire: boolean; moldy: boolean; mosquitoes: boolean; notReached: boolean; notFound: boolean; notes: string[]; unknown: string[] };
+
+/** Pestec's "Evidence of activity" mixes signs, missing parts, and why a manhole was skipped. This sorts them. */
+export function readEvidence(text: string): Signs {
+  const signs: Signs = { evidence: [], missingWire: false, moldy: false, mosquitoes: false, notReached: false, notFound: false, notes: [], unknown: [] };
+  const add = (value: PestecEvidenceValue) => { if (!signs.evidence.includes(value)) signs.evidence.push(value); };
+  for (const part of text.split(/[,;]+/).map(item => item.trim().replace(/\.$/, '')).filter(Boolean)) {
+    if (/^none$/i.test(part)) add('None seen');
+    else if (/^gnaw/i.test(part)) add('Gnawing');
+    else if (/^dropping/i.test(part)) add('Droppings');
+    else if (/^no wire$/i.test(part)) signs.missingWire = true;
+    else if (/^mou?ldy bait$/i.test(part)) signs.moldy = true;
+    else if (/^mosquito/i.test(part)) signs.mosquitoes = true;
+    else if (NOT_REACHED.test(part)) signs.notReached = true;
+    else if (NOT_FOUND.test(part)) signs.notFound = true;
+    else if (/^(?:american )?cockroach/i.test(part)) { add('Other'); signs.notes.push('American cockroaches.'); }
+    // Pestec doesn't say what was sighted, so its own word is kept.
+    else if (/^sighting/i.test(part)) { add('Other'); signs.notes.push('Pestec wrote “Sightings”.'); }
+    else signs.unknown.push(part);
+  }
+  return signs;
+}
+
+const NUMBER = /^\d{1,4}$/;
+/** `field` is where to fix it. */
+export type RowProblem = { field: InvoiceField | 'mosquitoesSeen' | 'mosquitoLevel'; message: string };
+
+/** What a supervisor has to settle before this row can be saved. */
+export function rowProblems(row: InvoiceRow): RowProblem[] {
+  const problems: RowProblem[] = [];
+  const problem = (field: RowProblem['field'], message: string) => problems.push({ field, message });
+  const signs = readEvidence(row.evidence);
+  const skipped = signs.notReached || signs.notFound;
+  if (row.nodeId.trim() && !isNodeId(row.nodeId)) problem('nodeId', 'A node ID has only numbers.');
+  if (row.pucId.trim() && !/^(?:N-)?\d{3,8}$/i.test(row.pucId.trim())) problem('pucId', 'A PUC ID looks like N-12345.');
+  if (!row.address.trim()) problem('address', 'The sheet has no address. Type one, or type “Unknown”.');
+  const [applied, consumed] = [row.applied.trim(), row.consumed.trim()];
+  if (applied && !NUMBER.test(applied)) problem('applied', 'Enter a whole number.');
+  else if (!applied && !skipped) problem('applied', 'Enter the bait applied. Use 0 for none.');
+  else if (Number(applied) > 0 && skipped) problem('applied', 'The sheet says Pestec didn’t get to this manhole, but it has bait. Fix one of them.');
+  if (consumed && !NUMBER.test(consumed)) problem('consumed', 'Enter a whole number.');
+  if (signs.unknown.length) problem('evidence', `This page doesn’t know “${signs.unknown.join('”, “')}”. Fix the spelling or take it out.`);
+  else if (signs.evidence.includes('None seen') && signs.evidence.length > 1) problem('evidence', '“None” can’t go with other signs.');
+  if (signs.mosquitoes && !row.mosquitoesSeen) problem('mosquitoesSeen', 'The sheet says mosquitoes, but not which kind.');
+  if (signs.mosquitoes && !row.mosquitoLevel) problem('mosquitoLevel', 'Pick how many mosquitoes.');
+  return problems;
+}
+
+export const isBaited = (row: InvoiceRow) => Number(row.applied.trim()) > 0;
+export const unitsIn = (rows: readonly InvoiceRow[]) => rows.reduce((sum, row) => sum + (NUMBER.test(row.applied.trim()) ? Number(row.applied) : 0), 0);
+
+/** Problems with the list as a whole: rows that were missed or read twice, or a total that doesn't add up. */
+export function listProblems({ rows, units }: Pick<InvoiceOrder, 'rows' | 'units'>): string[] {
+  const problems: string[] = [];
+  const numbers = rows.map(row => row.number).filter(number => number !== null);
+  const seen = new Set(numbers);
+  const missing = Array.from({ length: Math.max(0, ...numbers) }, (_, index) => index + 1).filter(number => !seen.has(number));
+  const twice = [...seen].filter(number => numbers.filter(item => item === number).length > 1);
+  const list = (items: number[]) => `${items.length === 1 ? 'Row' : 'Rows'} ${items.join(', ')}`;
+  if (missing.length) problems.push(`${list(missing)} on the sheet couldn’t be read.`);
+  if (twice.length) problems.push(`${list(twice)} ${twice.length === 1 ? 'is' : 'are'} here more than once.`);
+  const total = unitsIn(rows);
+  if (units !== null && total !== units) problems.push(`These rows add up to ${total} blocks. Pestec’s total is ${units}.`);
+  return problems;
+}
+
+/** The answers one row becomes. Only call it for a row with no problems. */
+export function toLocation(row: InvoiceRow, index: number): NormalizedPestecLocationImport {
+  const signs = readEvidence(row.evidence);
+  const baited = isBaited(row);
+  const consumed = row.consumed.trim() ? Number(row.consumed) : null;
+  // The first words say why there is no bait, as they do on Pestec's own form.
+  const why = baited ? '' : signs.notReached ? `${BLOCKED}.` : signs.notFound ? 'Another reason. Manhole not found.' : 'Another reason. No bait applied.';
+  return {
+    rowNumber: row.number ?? index + 1,
+    location: row.address.trim().slice(0, 300),
+    structureType: 'Sewer manhole',
+    structureId: row.nodeId.trim(),
+    pucId: row.pucId.trim().toUpperCase(),
+    treated: baited ? 'Baited' : 'Not baited',
+    baitProduct: baited ? PRODUCT : '',
+    baitPlaced: baited ? Number(row.applied) : null,
+    baitConsumed: baited ? consumed : null,
+    // Pestec's own invoice counts them as blocks.
+    baitUnit: baited ? 'Blocks' : null,
+    // The sheet gives a count, not how much of the old bait was eaten, so that answer stays blank.
+    baitEaten: baited && signs.moldy ? 'Not eaten - bait spoiled' : null,
+    obstructed: signs.notReached,
+    obstructionTypes: signs.notReached ? ['Other'] : [],
+    obstructionNotes: signs.notReached ? 'Pestec wrote “Inaccessible”.' : '',
+    evidenceOfActivity: signs.evidence,
+    missingHardware: signs.missingWire ? ['Wire'] : [],
+    hardwareReplaced: false,
+    standingWater: 'Not checked',
+    mosquitoesSeen: signs.mosquitoes && row.mosquitoesSeen ? row.mosquitoesSeen : null,
+    mosquitoLevel: signs.mosquitoes && row.mosquitoLevel ? row.mosquitoLevel : null,
+    notes: [why, signs.moldy && 'Moldy bait.', !baited && consumed ? `${consumed} blocks consumed.` : '', ...signs.notes].filter(Boolean).join(' '),
+    latitude: null,
+    longitude: null,
+  };
+}
+
+/** `requestNumber` is blank for routine service that answers no baiting request. */
+export const toVisit = (order: InvoiceOrder, { requestNumber, visitType }: { requestNumber: string; visitType: PestecVisitType }): NormalizedPestecVisitImport => ({
+  submissionKey: invoiceKey(order.orderNumber),
+  requestNumber: normalizeRequestNumber(requestNumber),
+  dateResponded: order.day,
+  visitType,
+  pestecTechnician: NO_TECHNICIAN,
+  overallNotes: `From Pestec’s invoice, order ${order.orderNumber}.${order.place ? ` ${order.place}.` : ''}`.slice(0, 2000),
+  locations: order.rows.map(toLocation),
+  rowNumbers: order.rows.map((row, index) => row.number ?? index + 1),
+});
+
+export type RequestChoice = { requestNumber: string; address: string };
+const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+
+/** Requests whose number or address has every word typed. */
+export function findRequests(requests: readonly RequestChoice[], search: string, limit = 5): RequestChoice[] {
+  const wanted = words(search);
+  if (!wanted.length) return [];
+  return requests.filter(item => {
+    const text = ` ${words(`${item.requestNumber} ${item.address}`).join(' ')}`;
+    return wanted.every(word => text.includes(` ${word}`));
+  }).slice(0, limit);
+}
+/** Requests at the job's own address: the same house number and street name. "Street" or "St" doesn't matter. */
+export const requestsAt = (requests: readonly RequestChoice[], place: string) => {
+  const [number, street] = words(place);
+  return number && street && /^\d+$/.test(number) ? requests.filter(item => words(item.address).slice(0, 2).join(' ') === `${number} ${street}`).slice(0, 3) : [];
+};
+
+/** What the supervisor says about a whole order. `requestNumber` is null until they pick, and blank for routine service. */
+export type OrderAnswers = { requestNumber: string | null; visitType: PestecVisitType | ''; /** They checked the sheet, and its own total or numbering is off. */ listChecked: boolean };
+export const NO_ANSWERS: OrderAnswers = { requestNumber: null, visitType: '', listChecked: false };
+
+/** What an order still needs before it can be saved, in words that end "Still needed: ". Empty when it is ready. */
+export function stillNeeded(order: InvoiceOrder, answers: OrderAnswers, today: string): string[] {
+  const needed: string[] = [];
+  const rows = order.rows.filter(row => rowProblems(row).length).length;
+  if (!order.day || order.day > today) needed.push('the work date');
+  if (answers.requestNumber === null) needed.push('the baiting request');
+  if (!answers.visitType) needed.push('the visit type');
+  if (rows) needed.push(rows === 1 ? '1 row to fix' : `${rows} rows to fix`);
+  if (listProblems(order).length && !answers.listChecked) needed.push('a check of the rows');
+  return needed;
+}
+
+/** Pestec's own form already has this request, that day or the one beside it. A night shift can be dated either way. */
+export const reportedOnForm = (order: Pick<InvoiceOrder, 'day'>, requestNumber: string | null, formVisits: ReadonlyArray<{ requestNumber: string; dateResponded: string }>) =>
+  (requestNumber && order.day ? formVisits.find(visit => visit.requestNumber === requestNumber && Math.abs(Date.parse(visit.dateResponded) - Date.parse(order.day)) <= 86_400_000) : undefined);

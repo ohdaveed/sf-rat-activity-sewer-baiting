@@ -1,0 +1,158 @@
+/// <reference types="bun-types/test" />
+import { describe, expect, it } from 'bun:test';
+import {
+  blankRow, buildOrders, findRequests, invoiceKey, listProblems, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestsAt, rowProblems, stillNeeded, toLocation, toVisit,
+  type InvoiceRow, type Word,
+} from './pestec-invoice';
+
+// Made-up manholes, laid out like Pestec's sheet.
+const COLUMNS = [77, 174, 392, 643, 1279, 1582, 1841];
+/** Words as a picture reader gives them: one box for each word. */
+const line = (y: number, cells: string[], sure = 96): Word[] => cells.flatMap((cell, column) => {
+  let x = COLUMNS[column]!;
+  return cell.split(' ').filter(Boolean).map(text => {
+    const word = { text, x0: x, x1: x + text.length * 12, y0: y, y1: y + 20, sure };
+    x = word.x1 + 9;
+    return word;
+  });
+});
+const HEADING = line(572, ['#', 'NODE ID #', 'MH/PUC ID#', 'ADDRESS / CROSS STREET', '# BAIT APPLIED', '# BAIT CONS', 'EVIDENCE OF ACTIVITY']);
+const top = (order: string, units: string): Word[] => [
+  ...line(185, ['Order', 'Number:', order, '', '', '', `Units :${units}`]), ...line(320, ['Order', 'Date: 12 /02/2026']), ...line(390, ['DPH', 'Complaint', 'Date: 10 /15/2026']), ...line(455, ['Technicians:', 'Somebody', '99 / 88']),
+];
+const ROWS = [
+  ['1', '', '50001', '', '', '', 'Inaccessible'],
+  ['2', '900002', 'N-900002', '2 Test St, San Francisco', '6', '0', 'American Cockroaches'],
+  ['3', '900003', 'N-900003', '4 Test St, San Francisco', '6', '6', 'Moldy Bait'],
+  ['4', '900004', 'N-900004', '6 Test St, San Francisco', '0', '0', 'No Wire, Droppings'],
+];
+const sheet = (rows = ROWS, units = '12') => readLogSheet([...top('400001', units), ...HEADING, ...rows.flatMap((row, index) => line(646 + index * 78, row))])!;
+const row = (change: Partial<InvoiceRow>): InvoiceRow => ({ ...blankRow(), number: 1, nodeId: '900001', pucId: 'N-900001', address: '1 Test St', applied: '6', consumed: '0', evidence: 'None', ...change });
+
+describe('reading a log sheet', () => {
+  it('puts each word in its column, blank cells included', () => {
+    const { orderNumber, day, units, rows } = sheet();
+    expect({ orderNumber, day, units }).toEqual({ orderNumber: '400001', day: '2026-12-02', units: 12 });
+    expect(rows.map(item => [item.number, item.nodeId, item.pucId, item.address, item.applied, item.consumed, item.evidence])).toEqual([
+      [1, '', '50001', '', '', '', 'Inaccessible'],
+      [2, '900002', 'N-900002', '2 Test St', '6', '0', 'American Cockroaches'],
+      [3, '900003', 'N-900003', '4 Test St', '6', '6', 'Moldy Bait'],
+      [4, '900004', 'N-900004', '6 Test St', '0', '0', 'No Wire, Droppings'],
+    ]);
+    expect(listProblems({ rows, units })).toEqual([]);
+  });
+
+  it('never keeps the technician line', () => {
+    expect(JSON.stringify(sheet())).not.toContain('Somebody');
+  });
+
+  it('reads a sheet whose cells are whole pieces of text', () => {
+    const typed = (y: number, cells: string[]): Word[] => cells.flatMap((text, column) => (text ? [{ text, x0: COLUMNS[column]!, x1: COLUMNS[column]! + 60, y0: y, y1: y + 20, sure: 100 }] : []));
+    const rows = readLogSheet([...typed(572, ['#', 'NODE ID #', 'MH/PUC ID#', 'ADDRESS / CROSS STREET', '# BAIT APPLIED', '# BAIT CONS', 'EVIDENCE OF ACTIVITY']), ...typed(646, ROWS[1]!)])!.rows;
+    expect(rows[0]).toMatchObject({ number: 2, nodeId: '900002', address: '2 Test St', applied: '6', evidence: 'American Cockroaches' });
+  });
+
+  it('joins an address or a list of signs that runs on to a second line', () => {
+    const rows = sheet([ROWS[1]!, ['', '', '', 'Rear, San Francisco', '', '', 'Droppings'], ROWS[2]!]).rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ address: '2 Test St Rear', evidence: 'American Cockroaches Droppings' });
+  });
+
+  it('marks what was hard to read', () => {
+    const words = [...HEADING, ...line(646, ROWS[1]!).map(word => (word.text === '900002' ? { ...word, sure: 55 } : word))];
+    expect(readLogSheet(words)!.rows[0]!.unsure).toEqual(['nodeId']);
+  });
+
+  it('is null for another kind of page', () => {
+    expect(readLogSheet(line(100, ['', 'TOTAL', '', '', '$10.00']))).toBeNull();
+  });
+});
+
+describe('the report page', () => {
+  const page = (order: string): Word[] => [
+    ...line(10, ['', '', '', 'INVOICE #:', `A${order}`]), ...line(40, ['', '', '', 'WORK DATE:', '12/02/2026']),
+    { text: '1 Test Street. Job mh: 3.83', x0: 300, x1: 500, y0: 100, y1: 110, sure: 100 }, ...line(200, ['', 'Take Down II', '', '', '1,012.0000 Each']),
+  ];
+
+  it('gives the order, day, bait and place', () => {
+    expect(readReportPage(page('400001'))).toEqual({ orderNumber: '400001', day: '2026-12-02', units: 1012, place: '1 Test Street' });
+    expect(readReportPage(line(10, ['', 'INVOICE:', '412']))).toBeNull();
+  });
+
+  it('goes with its log sheet, and rows printed on both sides of a page break count once', () => {
+    const [report, log] = [readReportPage(page('400001'))!, sheet()];
+    const orders = buildOrders([report, { ...report, orderNumber: '400002' }], [log, sheet(ROWS.slice(2))]);
+    expect(orders.map(order => [order.orderNumber, order.rows.length, order.place])).toEqual([['400001', 4, '1 Test Street'], ['400002', 0, '1 Test Street']]);
+    expect(buildOrders([{ ...report, day: '2026-12-03' }], [log])[0]).toMatchObject({ day: '2026-12-03', otherDay: '2026-12-02' });
+  });
+});
+
+describe('Pestec’s words', () => {
+  it('sorts signs, missing parts and reasons', () => {
+    expect(readEvidence('No Wire, Droppings, American Cockroaches')).toMatchObject({ evidence: ['Droppings', 'Other'], missingWire: true, notes: ['American cockroaches.'], unknown: [] });
+    expect(readEvidence('None').evidence).toEqual(['None seen']);
+    expect(readEvidence('Dropings').unknown).toEqual(['Dropings']);
+  });
+
+  it('says why a manhole has no bait, in the form’s own words', () => {
+    expect(toLocation(row({ applied: '', consumed: '', evidence: 'Inaccessible' }), 0)).toMatchObject({ treated: 'Not baited', baitPlaced: null, baitUnit: null, obstructed: true, obstructionTypes: ['Other'], notes: "Couldn't get to it." });
+    expect(toLocation(row({ applied: '', consumed: '', evidence: 'Not Found' }), 0)).toMatchObject({ treated: 'Not baited', obstructed: false, notes: 'Another reason. Manhole not found.' });
+    expect(toLocation(row({ applied: '0', evidence: 'No Wire' }), 0)).toMatchObject({ treated: 'Not baited', missingHardware: ['Wire'], notes: 'Another reason. No bait applied.' });
+  });
+
+  it('never answers a question the sheet doesn’t', () => {
+    expect(toLocation(row({}), 0)).toMatchObject({ treated: 'Baited', baitPlaced: 6, baitConsumed: 0, baitUnit: 'Blocks', baitEaten: null, standingWater: 'Not checked', mosquitoesSeen: null, mosquitoLevel: null });
+    expect(toLocation(row({ consumed: '6', evidence: 'Moldy Bait' }), 0)).toMatchObject({ baitConsumed: 6, baitEaten: 'Not eaten - bait spoiled', notes: 'Moldy bait.' });
+  });
+});
+
+describe('checking before a save', () => {
+  const fields = (change: Partial<InvoiceRow>) => rowProblems(row(change)).map(problem => problem.field);
+
+  it('stops at a row that is missing something', () => {
+    expect(fields({})).toEqual([]);
+    expect(fields({ address: '' })).toEqual(['address']);
+    expect(fields({ nodeId: '9000O1' })).toEqual(['nodeId']);
+    expect(fields({ nodeId: '', pucId: '50001' })).toEqual([]);
+    expect(fields({ applied: '' })).toEqual(['applied']);
+    expect(fields({ applied: '6', evidence: 'Inaccessible' })).toEqual(['applied']);
+    expect(fields({ evidence: 'None, Droppings' })).toEqual(['evidence']);
+    expect(fields({ evidence: 'Mosquitoes' })).toEqual(['mosquitoesSeen', 'mosquitoLevel']);
+    expect(fields({ evidence: 'Mosquitoes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'Low' })).toEqual([]);
+  });
+
+  it('notices a missed row, a repeated one and a total that is off', () => {
+    expect(listProblems({ units: 12, rows: [row({ number: 1 }), row({ number: 3 }), row({ number: 3 })] })).toEqual(['Row 2 on the sheet couldn’t be read.', 'Row 3 is here more than once.', 'These rows add up to 18 blocks. Pestec’s total is 12.']);
+  });
+
+  it('lists what an order still needs', () => {
+    const order = { orderNumber: '400001', day: '2026-12-02', otherDay: '', units: 12, place: '', rows: [row({}), row({ number: 2, address: '' })] };
+    expect(stillNeeded(order, NO_ANSWERS, '2026-12-31')).toEqual(['the baiting request', 'the visit type', '1 row to fix']);
+    expect(stillNeeded({ ...order, units: 90, rows: [row({})] }, { requestNumber: '', visitType: 'Pulse baiting', listChecked: false }, '2026-12-31')).toEqual(['a check of the rows']);
+    expect(stillNeeded({ ...order, rows: [row({ applied: '12' })] }, { requestNumber: '', visitType: 'Pulse baiting', listChecked: false }, '2026-12-01')).toEqual(['the work date']);
+  });
+
+  it('saves an order under its own number, whatever request it goes to', () => {
+    const order = { orderNumber: '400001', day: '2026-12-02', otherDay: '', units: 6, place: '1 Test Street', rows: [row({})] };
+    expect(toVisit(order, { requestNumber: ' sbr-2026-00001 ', visitType: 'Pulse baiting' })).toMatchObject({ submissionKey: invoiceKey('400001'), requestNumber: 'SBR-2026-00001', dateResponded: '2026-12-02', overallNotes: 'From Pestec’s invoice, order 400001. 1 Test Street.' });
+    expect(toVisit(order, { requestNumber: '', visitType: 'Other' }).requestNumber).toBe('');
+  });
+});
+
+describe('finding the request', () => {
+  const requests = [{ requestNumber: 'SBR-2026-00001', address: '1 Test St' }, { requestNumber: 'SBR-2026-00012', address: '12 Test Ave' }];
+  it('searches number and address, and offers the job’s own address', () => {
+    expect(findRequests(requests, 'test').length).toBe(2);
+    expect(findRequests(requests, '00012')).toEqual([requests[1]!]);
+    expect(findRequests(requests, '  ')).toEqual([]);
+    expect(requestsAt(requests, '1 Test Street')).toEqual([requests[0]!]);
+    expect(requestsAt(requests, '17th and Test')).toEqual([]);
+  });
+
+  it('warns when Pestec’s form has the same visit, a day off included', () => {
+    const forms = [{ requestNumber: 'SBR-2026-00001', dateResponded: '2026-12-03' }];
+    expect(reportedOnForm({ day: '2026-12-02' }, 'SBR-2026-00001', forms)).toEqual(forms[0]);
+    expect(reportedOnForm({ day: '2026-12-05' }, 'SBR-2026-00001', forms)).toBeUndefined();
+    expect(reportedOnForm({ day: '2026-12-02' }, '', forms)).toBeUndefined();
+  });
+});

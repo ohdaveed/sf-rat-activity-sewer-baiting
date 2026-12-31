@@ -32,7 +32,7 @@ Both apps share one database. The one in this workspace is **staging**, with dem
 - **Map** (`/map`) of complaints, activity and baiting requests, shown as a grid, by neighborhood or as pins, with an area history for supervisors. On a phone it opens on the pins around you.
 - **Request baiting here** (`/map/request`, supervisors): ask Pestec to treat one source or search a small area, and tick the nearby activity that backs it. That activity stays in Review until a supervisor marks it as covered.
 - **Locations** (`/locations`) and **Baiting requests** (`/baiting-requests`): lists with a page for each location and request.
-- **Import and export**: import complaints from a CSV or Excel file, export the filtered list to CSV, or read several complaint PDFs at once. Supervisors can also import Pestec's visits from a CSV on Pestec results.
+- **Import and export**: import complaints from a CSV or Excel file, export the filtered list to CSV, or read several complaint PDFs at once. Supervisors can also import Pestec's visits from its invoice PDF or a spreadsheet on Pestec results.
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record, its corrections and whether it is entered in PUR. **Monthly summary** totals each product for a month, to copy or download.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.

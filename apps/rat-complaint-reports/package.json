@@ -9,6 +9,9 @@
     "typecheck": "zitejs check"
   },
   "dependencies": {
-    "pdfjs-dist": "^4.10.38"
+    "@tesseract.js-data/eng": "^1.0.0",
+    "pdfjs-dist": "^4.10.38",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0"
   }
 }
