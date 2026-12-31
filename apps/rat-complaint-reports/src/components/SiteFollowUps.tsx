@@ -4,6 +4,12 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { MapPin } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { DatePicker } from '@project/components/ui/date-picker';
+import { Input } from '@project/components/ui/input';
+import { NativeSelect } from '@project/components/ui/native-select';
+import { Textarea } from '@project/components/ui/textarea';
+import { format, parse } from 'date-fns';
 import { Loading } from '@project/components/ui/loading';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { createSiteFollowUp, getSiteFollowUps, updateSiteFollowUp } from '../lib/site-follow-ups.functions';
@@ -16,7 +22,6 @@ import { sfDayOf } from '../lib/pestec-timing';
 
 const key=['site-follow-ups'];
 export const siteFollowUpsQuery=queryOptions({queryKey:key,queryFn:()=>getSiteFollowUps(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
-const control='min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const panel='min-w-0 rounded-xl border bg-card p-4 space-y-3';
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Something went wrong. Refresh and try again.';
 const filters=['Active','Overdue','Ready for review','Completed','Cancelled','All'] as const;
@@ -54,8 +59,8 @@ export function SiteFollowUps({initialSite=''}:{initialSite?:string}){
     {data.supervisor&&<div className="flex flex-wrap items-center gap-3"><Button className="min-h-11" variant={creating?'outline':'default'} onClick={()=>setCreating(v=>!v)}>{creating?'Hide assignment form':'Assign a follow-up'}</Button><Link to="/treatment-sites" className="inline-flex min-h-11 items-center text-link underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring">Review treatment sites</Link></div>}
     {data.supervisor&&creating&&<CreateAssignment data={data} initialSite={initialSite} onDone={msg=>{setMessage(msg);setCreating(false);setFilter('Active');setSearch('');setLimit(25);}}/>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="space-y-1 text-sm font-semibold">Find a follow-up<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setLimit(25);}} className={control} placeholder="Site, ID or reason"/></label>
-      <label className="space-y-1 text-sm font-semibold">Show<select className={control} value={filter} onChange={e=>{setFilter(e.target.value as Filter);setLimit(25);}}>{filters.map(f=><option key={f}>{f}</option>)}</select></label>
+      <label className="space-y-1 text-sm font-semibold">Find a follow-up<Input type="search" value={search} onChange={e=>{setSearch(e.target.value);setLimit(25);}} placeholder="Site, ID or reason"/></label>
+      <label className="space-y-1 text-sm font-semibold">Show<NativeSelect value={filter} onChange={e=>{setFilter(e.target.value as Filter);setLimit(25);}}>{filters.map(f=><option key={f} value={f}>{f}</option>)}</NativeSelect></label>
     </div>
     <section className="space-y-3" aria-label="Follow-up assignments"><p role="status" className="text-sm text-muted-foreground">{rows.length} {rows.length===1?'assignment':'assignments'}</p>
       {!rows.length?<div className={panel}><p>{filter==='Active'?'No active follow-ups.':'No follow-ups match these filters.'}</p></div>:<ul className="space-y-3">{rows.slice(0,limit).map(row=><li key={row.id}><AssignmentCard key={row.fingerprint} row={row} onDone={setMessage}/></li>)}</ul>}
@@ -85,14 +90,14 @@ function CreateAssignment({data,initialSite,onDone}:{data:FollowUpDashboard;init
   return <form className={panel} onSubmit={e=>{e.preventDefault();if(siteId&&technicianId&&priority&&dueDate&&reason.trim()&&confirmed&&!mutation.isPending)mutation.mutate();}}>
     <h2 className="text-lg font-semibold">New follow-up</h2>
     <fieldset disabled={mutation.isPending} className="grid min-w-0 gap-3 sm:grid-cols-2">
-      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Search treatment sites<input type="search" className={control} value={siteSearch} onChange={e=>setSiteSearch(e.target.value)} placeholder="Address or node ID"/></label>
-      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Treatment site<select required className={control} value={siteId} onChange={e=>{setSite(e.target.value);reset();}}><option value="">Choose a site</option>{found.map(s=><option key={s.id} value={s.id}>{labels.get(s.id)}</option>)}</select></label>
+      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Search treatment sites<Input type="search" value={siteSearch} onChange={e=>setSiteSearch(e.target.value)} placeholder="Address or node ID"/></label>
+      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Treatment site<NativeSelect required value={siteId} onChange={e=>{setSite(e.target.value);reset();}}><option value="">Choose a site</option>{found.map(s=><option key={s.id} value={s.id}>{labels.get(s.id)}</option>)}</NativeSelect></label>
       {chosen&&<div className="min-w-0 text-sm sm:col-span-2"><p className="break-words text-muted-foreground">{labels.get(chosen.id)}</p><SiteMapLink site={chosen} name={labels.get(chosen.id)??chosen.name}/></div>}
-      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Assigned technician<select required className={control} value={technicianId} onChange={e=>{setTechnician(e.target.value);reset();}}><option value="">Choose a staff member</option>{data.staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-      <label className="space-y-1 text-sm font-semibold">Priority<select required className={control} value={priority} onChange={e=>{setPriority(e.target.value as FollowUpPriority);reset();}}><option value="">Choose priority</option>{FOLLOW_UP_PRIORITIES.map(p=><option key={p}>{p}</option>)}</select></label>
-      <label className="min-w-0 space-y-1 text-sm font-semibold">Due date<input required type="date" className={control} value={dueDate} onChange={e=>{setDue(e.target.value);reset();}}/></label>
-      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Reason<textarea required rows={3} maxLength={2000} className={control} value={reason} onChange={e=>{setReason(e.target.value);reset();}} placeholder="What should the technician check?"/></label>
-      <label className="flex min-h-11 items-start gap-3 text-sm sm:col-span-2"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-primary" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the site and want to assign this follow-up.</label>
+      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Assigned technician<NativeSelect required value={technicianId} onChange={e=>{setTechnician(e.target.value);reset();}}><option value="">Choose a staff member</option>{data.staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</NativeSelect></label>
+      <label className="space-y-1 text-sm font-semibold">Priority<NativeSelect required value={priority} onChange={e=>{setPriority(e.target.value as FollowUpPriority);reset();}}><option value="">Choose priority</option>{FOLLOW_UP_PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</NativeSelect></label>
+      <label className="min-w-0 space-y-1 text-sm font-semibold">Due date<DatePicker id="follow-up-due-date" aria-required value={dueDate ? parse(dueDate,'yyyy-MM-dd',new Date()) : undefined} onChange={date=>{setDue(date?format(date,'yyyy-MM-dd'):'');reset();}}/></label>
+      <label className="space-y-1 text-sm font-semibold sm:col-span-2">Reason<Textarea required rows={3} maxLength={2000} value={reason} onChange={e=>{setReason(e.target.value);reset();}} placeholder="What should the technician check?"/></label>
+      <div className="flex min-h-11 items-start gap-3 text-sm sm:col-span-2"><Checkbox checked={confirmed} onCheckedChange={value=>setConfirmed(value===true)} aria-label="I reviewed the site and want to assign this follow-up."/><span>I reviewed the site and want to assign this follow-up.</span></div>
     </fieldset>
     {mutation.isError&&<p role="alert" className="text-sm text-destructive">{errorText(mutation.error)}</p>}
     <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={!siteId||!technicianId||!priority||!dueDate||!reason.trim()||!confirmed||mutation.isPending}>{mutation.isPending?'Assigning…':'Assign follow-up'}</Button>
@@ -114,7 +119,7 @@ function AssignmentCard({row,onDone}:{row:FollowUpView;onDone:(s:string)=>void})
     {row.completedAt&&<p className="text-sm text-muted-foreground">Closed {formatFullDay(sfDayOf(row.completedAt))}{row.completedBy?' by '+row.completedBy:''}.</p>}
     <div className="flex flex-wrap gap-2">{row.canStart&&actionButton('start','Start visit')}{row.canSubmit&&actionButton('findings','Record findings')}{row.canComplete&&actionButton('complete','Review and close')}{row.canCancel&&actionButton('cancel','Cancel assignment')}</div>
     {action&&<div className="border-t pt-3 space-y-3">
-      {action==='findings'&&<label className="block space-y-1 text-sm font-semibold">What did you find?<textarea autoFocus required rows={4} maxLength={4000} className={control} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Record observations and any work completed."/></label>}
+      {action==='findings'&&<label className="block space-y-1 text-sm font-semibold">What did you find?<Textarea autoFocus required rows={4} maxLength={4000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Record observations and any work completed."/></label>}
       <p className="text-sm">{confirmText}</p>
       <div className="flex flex-wrap gap-2"><Button className="min-h-11" disabled={mutation.isPending||(action==='findings'&&!notes.trim())} onClick={()=>mutation.mutate(action)}>{mutation.isPending?'Saving…':'Confirm'}</Button><Button variant="outline" className="min-h-11" disabled={mutation.isPending} onClick={()=>{setAction(null);mutation.reset();}}>Go back</Button></div>
       {mutation.isError&&<p role="alert" className="text-sm text-destructive">{errorText(mutation.error)} <Button variant="link" className="min-h-11" onClick={()=>void qc.invalidateQueries({queryKey:key})}>Refresh</Button></p>}
