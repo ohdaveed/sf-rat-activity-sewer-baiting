@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "typecheck": "zitejs check",
-    "test:affected": "bash -c 'export PATH=\"$HOME/.bun/bin:$HOME/.local/bin:$PATH\"; if [ ! -d .codegraph ] || ! command -v codegraph >/dev/null 2>&1 || ! command -v bun >/dev/null 2>&1; then exit 0; fi; AFFECTED=$(git diff --name-only --diff-filter=ACMR HEAD | codegraph affected --stdin --quiet); if [ -n \"$AFFECTED\" ]; then bun test $AFFECTED; fi'"
+    "test:affected": "bash -c 'export PATH=\"$HOME/.bun/bin:$HOME/.local/bin:$PATH\"; if [ ! -d .codegraph ] || ! command -v codegraph >/dev/null 2>&1 || ! command -v bun >/dev/null 2>&1; then exit 0; fi; AFFECTED=$(git diff --name-only --diff-filter=ACMR HEAD | codegraph affected --stdin --quiet | sed \"s|^|./|\"); if [ -n \"$AFFECTED\" ]; then bun test $AFFECTED; fi'"
   },
   "dependencies": {
     "@amplitude/analytics-browser": "2.45.6",
