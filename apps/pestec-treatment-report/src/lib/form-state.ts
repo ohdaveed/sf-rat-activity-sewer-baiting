@@ -41,6 +41,13 @@ const toNumber = (value: string) => {
 /** The mosquito questions show for standing water, or once someone says they saw adults. */
 export const mosquitoShown = (row: Pick<FormLocation, 'standingWater' | 'showMosquito'>) => row.standingWater === 'Yes' || row.showMosquito;
 
+/** Turns one chip on or off. An exclusive answer such as "None" and the others clear each other, except those that `fits` says can sit beside it. */
+export function toggleChip<T extends string>(value: readonly T[], option: T, exclusive?: T, fits: (item: T) => boolean = () => false): T[] {
+  if (value.includes(option)) return value.filter(item => item !== option);
+  if (exclusive && option === exclusive) return [...value.filter(fits), option];
+  return [...value.filter(item => item !== exclusive || fits(option)), option];
+}
+
 /** Some words in "Evidence of activity" also answer a question further down the card, so nobody has to say it twice. */
 export function pickEvidence(row: Pick<FormLocation, 'evidence' | 'missingHardware' | 'mosquitoesSeen' | 'standingWater' | 'showMosquito'>, evidence: FormLocation['evidence']): Partial<FormLocation> {
   const added = (item: FormLocation['evidence'][number]) => evidence.includes(item) && !row.evidence.includes(item);

@@ -43,6 +43,9 @@ export const EVIDENCE = [
 ] as const;
 /** Words in that column that say something about the visit, not that rodents or roaches were there. "None seen" can sit beside them. */
 const NOT_A_SIGN = new Set<string>(['Mosquitoes', 'Moldy bait', 'No wire', 'Inaccessible', 'Not found']);
+export const fitsNoneSeen = (item: (typeof EVIDENCE)[number]) => NOT_A_SIGN.has(item);
+/** "Inaccessible" or "Not found" when either was picked. Such a place can't have been baited. */
+export const unreachedWord = (evidence: readonly string[]) => evidence.find(item => item === 'Inaccessible' || item === 'Not found');
 export const noneBesideSigns = (evidence: readonly string[]) => evidence.includes('None seen') && evidence.some(item => item !== 'None seen' && !NOT_A_SIGN.has(item));
 /** A tree well burrow has no wire, and its card doesn't ask about mosquitoes. */
 const SEWER_EVIDENCE = new Set<string>(['No wire', 'Mosquitoes']);
@@ -143,7 +146,7 @@ function cardIssues(row: LocationAnswers): Issue[] {
   if (row.obstructed && blockedBy.includes('Other') && !row.obstructionNotes) issue('obstructionNotes', 'Describe the obstruction.');
   if (row.missingHardware?.includes('None') && row.missingHardware.length > 1) issue('missingHardware', '“None” cannot go with Wire or PVC.');
   if (noneBesideSigns(row.evidence ?? [])) issue('evidence', '“None seen” cannot go with other signs.');
-  const unreached = row.evidence?.find(item => item === 'Inaccessible' || item === 'Not found');
+  const unreached = unreachedWord(row.evidence ?? []);
   if (row.treated === 'Baited' && unreached) issue('evidence', `“${unreached}” cannot go with Baited.`);
   if (row.evidence?.includes('Mosquitoes') && !isBurrow(row.structureType) && (!row.mosquitoesSeen || row.mosquitoesSeen === 'None')) issue('mosquitoesSeen', 'You picked “Mosquitoes” above. Pick which kind.');
   if (row.mosquitoesSeen && row.mosquitoesSeen !== 'None' && !row.mosquitoLevel) issue('mosquitoLevel', 'Pick how many mosquitoes.');

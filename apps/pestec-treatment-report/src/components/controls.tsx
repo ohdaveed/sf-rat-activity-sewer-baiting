@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { FieldDescriptionContext, moveRadioChoice, radioTabIndex } from '@project/components/lib/form-a11y';
 import { TextField, type TextFieldProps } from '@project/components/ui/text-field';
+import { toggleChip } from '../lib/form-state';
 
 /** A labelled question with its error under it. `data-field` lets a failed Send find the question to jump to. */
 export function Field(props: TextFieldProps) {
@@ -32,14 +33,9 @@ export function ChoiceChips<T extends string>({ options, value, onChange, name, 
 }
 
 /** Pick any. */
-export function MultiChips<T extends string>({ options, value, onChange, name, exclusive }: { options: readonly T[]; value: T[]; onChange: (value: T[]) => void; name: string; exclusive?: T }) {
+export function MultiChips<T extends string>({ options, value, onChange, name, exclusive, fits }: { options: readonly T[]; value: T[]; onChange: (value: T[]) => void; name: string; exclusive?: T; /** Choices that can sit beside the exclusive one. */ fits?: (item: T) => boolean }) {
   const { 'aria-describedby': describedBy } = useContext(FieldDescriptionContext);
-  const toggle = (option: T) => {
-    if (value.includes(option)) { onChange(value.filter(item => item !== option)); return; }
-    // An exclusive answer such as "None" clears the others, and picking another clears it.
-    if (exclusive && option === exclusive) { onChange([option]); return; }
-    onChange([...value.filter(item => item !== exclusive), option]);
-  };
+  const toggle = (option: T) => onChange(toggleChip(value, option, exclusive, fits));
   return (
     <div role="group" aria-label={name} aria-describedby={describedBy} className="flex flex-wrap gap-2">
       {options.map(option => (

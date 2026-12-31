@@ -335,7 +335,11 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   const savedByKey = new Map(savedRows.map(saved => [saved.rowKey ?? '', saved]));
   // Pestec's form has no ounces. A visit saved from an invoice keeps the invoice's weight for each piece when Pestec corrects it.
   const weighed = savedRows.filter(saved => saved.baitUnit === 'Each' && saved.baitPlaced && saved.undilutedQtyOz);
-  const invoiceBait = { each: weighed.reduce((sum, saved) => sum + Number(saved.baitPlaced), 0), ounces: weighed.reduce((sum, saved) => sum + Number(saved.undilutedQtyOz), 0) };
+  // Only for the same product: the invoice says nothing about what another one weighs.
+  const invoiceBait = (product: string | null) => {
+    const same = weighed.filter(saved => asText(saved.baitProduct) === asText(product));
+    return { each: same.reduce((sum, saved) => sum + Number(saved.baitPlaced), 0), ounces: same.reduce((sum, saved) => sum + Number(saved.undilutedQtyOz), 0) };
+  };
   const missing = rows.filter(fresh => !savedByKey.has(fresh.rowKey)).length;
   const sameSoFar = Boolean(existing) && sameAnswers(existing!, visitFields(visit)) && savedRows.length + missing === rows.length
     && rows.every((fresh, index) => { const saved = savedByKey.get(fresh.rowKey); return !saved || sameAnswers(saved, locationFields(locations[index]!)); });
@@ -388,7 +392,7 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
       const hadSite = [saved?.treatmentSite ?? []].flat().length > 0;
       const siteId = !hadSite || changedSite ? await resolveTreatmentSite(contractorSiteCandidate(fresh)) : undefined;
       const siteLink = !archiveTablesOn() && (siteId || (changedSite && hadSite)) ? { treatmentSite: siteId ? [siteId] : [] } : {};
-      const weight = weighed.length ? { undilutedQtyOz: fresh.baitUnit === 'Each' ? ouncesFor(fresh.baitPlaced, invoiceBait) : null } : {};
+      const weight = weighed.length ? { undilutedQtyOz: fresh.baitUnit === 'Each' ? ouncesFor(fresh.baitPlaced, invoiceBait(fresh.baitProduct)) : null } : {};
       linkedRows.push({ ...fresh, ...weight, ...productLink, ...siteLink, visit: [visitId], baitingRequest: [request.id] });
   }
   await zite.pestecTreatmentLocations.bulkCreate({ records: linkedRows, matchOn: ['rowKey'] });

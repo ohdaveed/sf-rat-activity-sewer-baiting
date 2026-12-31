@@ -108,6 +108,9 @@ describe('a correction to a sent visit', () => {
     await correct(report({}, card(12)));
     expect(places()).toHaveLength(1);
     expect(places()[0]).toMatchObject({ baitPlaced: 12, baitUnit: 'Each', undilutedQtyOz: 3.3864 });
+    await correct(report({}, { ...card(12), baitProduct: 'Bait B' }));
+    expect(places()[0]).toMatchObject({ baitProduct: 'Bait B', undilutedQtyOz: null });
+    Object.assign(places()[0]!, { baitProduct: 'Bait A', undilutedQtyOz: 3.3864 });
     await correct(report({}, card(12, 'oz')));
     expect(places()[0]).toMatchObject({ baitUnit: 'oz', undilutedQtyOz: null });
   });

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clearOldDrafts, draftStore, technicianName } from './drafts';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, pickEvidence, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
-import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
+import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, pickEvidence, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toggleChip, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { earliestVisitDay, fitsNoneSeen, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
   visit: { visitType: 'Pulse baiting', dateResponded: '2026-12-20', pestecTechnician: 'Test Tech', overallNotes: '', photos: [] },
@@ -315,6 +315,16 @@ describe('evidence of activity, in the words of Pestec’s log sheet', () => {
     assert.equal(pickEvidence(card, ['Inaccessible']).obstructed, true);
     assert.equal(pickEvidence(card, ['Mosquitoes']).showMosquito, true);
     assert.deepEqual(pickEvidence(card, ['Droppings']), { evidence: ['Droppings'] });
+  });
+
+  it('keeps a missing wire when “None seen” is picked, in either order', () => {
+    const tap = (value: FormLocation['evidence'], option: FormLocation['evidence'][number]) => toggleChip(value, option, 'None seen', fitsNoneSeen);
+    assert.deepEqual(tap(['No wire', 'Droppings'], 'None seen'), ['No wire', 'None seen']);
+    assert.deepEqual(tap(['None seen'], 'No wire'), ['None seen', 'No wire']);
+    assert.deepEqual(tap(['None seen', 'No wire'], 'Droppings'), ['No wire', 'Droppings']);
+    // "None" under Missing hardware still stands alone.
+    assert.deepEqual(toggleChip(['Wire'], 'None', 'None'), ['None']);
+    assert.deepEqual(toggleChip(['None'], 'Wire', 'None'), ['Wire']);
   });
 
   it('asks which mosquitoes, and refuses bait in a manhole nobody reached', () => {

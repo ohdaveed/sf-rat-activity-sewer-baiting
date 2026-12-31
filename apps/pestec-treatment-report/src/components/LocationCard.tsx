@@ -9,7 +9,7 @@ import { Textarea } from '@project/components/ui/textarea';
 import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
 import {
-  AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, baitUnitChoices, evidenceChoices, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
+  AMOUNTS_OPTIONAL, baitEatenChoices, isBurrow, baitUnitChoices, evidenceChoices, fitsNoneSeen, MISSING_HARDWARE, MOSQUITOES_SEEN, MOSQUITO_LEVELS,
   MOSQUITO_LEVEL_HELP, obstructionChoices, OTHER_PRODUCT, STANDING_WATER, STRUCTURE_LABELS, structureChoices, structureLabel, TREATED, whyNotChoices, reasonOf,
 } from '../lib/pestec-form';
 import { mosquitoShown, pickEvidence, type FormLocation } from '../lib/form-state';
@@ -164,7 +164,7 @@ export function LocationCard({ index, value, onChange, onRemove, firstVisit, don
         )}
 
         <Field label="Evidence of activity (optional)" error={err('evidence')}>
-          <MultiChips name="Evidence of activity" options={evidenceChoices(value.structureType)} value={value.evidence ?? []} exclusive="None seen" onChange={evidence => onChange(pickEvidence(value, evidence))} />
+          <MultiChips name="Evidence of activity" options={evidenceChoices(value.structureType)} value={value.evidence ?? []} exclusive="None seen" fits={fitsNoneSeen} onChange={evidence => onChange(pickEvidence(value, evidence))} />
         </Field>
 
         <div className="grid gap-5 border-t pt-5">

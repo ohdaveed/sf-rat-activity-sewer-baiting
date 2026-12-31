@@ -1,6 +1,6 @@
 // Header auto-matcher, field normalizers, and visit validator
 // for Supervisor-only Pestec CSV/XLSX imports (zero external dependencies).
-import { EVIDENCE, MISSING_HARDWARE, noneBesideSigns } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import { EVIDENCE, MISSING_HARDWARE, noneBesideSigns, unreachedWord } from '../../../pestec-treatment-report/src/lib/pestec-form';
 import { looksLikePucId } from './structure-ids';
 
 export const PESTEC_IMPORT_FIELD_KEYS = [
@@ -824,6 +824,8 @@ export function validatePestecImportRows(params: {
     if (!treated) {
       reasons.push(rawTreated ? `Unrecognized Treated value (${rawTreated})` : 'Treated is blank. Enter Baited or Not baited');
     }
+    const unreached = unreachedWord(evidenceOfActivity ?? []);
+    if (treated === 'Baited' && unreached) reasons.push(`Evidence of Activity says ${unreached}, but the row has bait placed or says Baited`);
 
     if (!evidenceOfActivity) reasons.push(`Unrecognized Evidence of Activity (${rawEvidence})`);
 
