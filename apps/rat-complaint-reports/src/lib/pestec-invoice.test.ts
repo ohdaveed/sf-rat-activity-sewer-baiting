@@ -1,7 +1,7 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
 import {
-  blankRow, buildOrders, findRequests, invoiceKey, listProblems, madeBy, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestsAt, rowProblems, stillNeeded, toLocation, toVisit,
+  blankRow, buildOrders, findRequests, invoiceKey, listProblems, madeBy, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, toLocation, toVisit,
   type InvoiceRow, type Word,
 } from './pestec-invoice';
 
@@ -161,6 +161,11 @@ describe('finding the request', () => {
   it('leaves out requests made after the work', () => {
     expect(madeBy(requests, '2026-12-02')).toEqual([requests[0]!]);
     expect(madeBy(requests, '2026-12-20')).toEqual(requests);
+  });
+  it('drops a picked request when the work date moves before it', () => {
+    expect(requestAfterDayChange(requests, 'SBR-2026-00012', '2026-12-10')).toBeNull();
+    expect(requestAfterDayChange(requests, 'SBR-2026-00012', '2026-12-20')).toBe('SBR-2026-00012');
+    expect(requestAfterDayChange(requests, '', '2026-12-10')).toBe('');
   });
   it('searches number and address, and offers the job’s own address', () => {
     expect(findRequests(requests, 'test').length).toBe(2);

@@ -305,6 +305,9 @@ export const toVisit = (order: InvoiceOrder, { requestNumber, visitType }: { req
 export type RequestChoice = { requestNumber: string; address: string; day: string };
 /** Work done before a request was made doesn't answer it. */
 export const madeBy = (requests: readonly RequestChoice[], day: string) => requests.filter(item => !item.day || !day || item.day <= day);
+/** The answer that still stands when the work date changes: null when that request was made later. */
+export const requestAfterDayChange = (requests: readonly RequestChoice[], picked: string | null, day: string) =>
+  (!picked || madeBy(requests, day).some(item => item.requestNumber === picked) ? picked : null);
 const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 
 /** Requests whose number or address has every word typed. */

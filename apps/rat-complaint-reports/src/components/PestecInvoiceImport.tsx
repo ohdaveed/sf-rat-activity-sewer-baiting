@@ -14,7 +14,7 @@ import { MOSQUITO_ALERT_DAYS, PESTEC_MOSQUITOES_SEEN_VALUES, PESTEC_MOSQUITO_LEV
 import { importPestecVisitsBatch } from '../lib/pestec-csv.functions';
 import type { PestecCsvImportContext } from '../lib/pestec-csv.server';
 import {
-  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, NO_ANSWERS, readEvidence, reportedOnForm, requestsAt, rowProblems, stillNeeded, toVisit, unitsIn,
+  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, NO_ANSWERS, readEvidence, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, toVisit, unitsIn,
   type InvoiceOrder, type InvoiceRow, type OrderAnswers, type RequestChoice, type RowProblem,
 } from '../lib/pestec-invoice';
 import { dropPictures, readPestecInvoice, type InvoiceStep, type ReadInvoice, type SheetPicture } from '../lib/read-pestec-invoice';
@@ -135,7 +135,11 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
 
       {(!order.day || order.day > today) && (
         <Field label="Work date" htmlFor={`day-${order.orderNumber}`} required error={order.day ? 'This date is in the future.' : undefined}>
-          <Input id={`day-${order.orderNumber}`} type="date" max={today} value={order.day} className={fieldInputClass} onChange={event => onOrder({ ...order, day: event.target.value })} />
+          <Input id={`day-${order.orderNumber}`} type="date" max={today} value={order.day} className={fieldInputClass} onChange={event => {
+            const day = event.target.value;
+            onOrder({ ...order, day });
+            onAnswers({ requestNumber: requestAfterDayChange(context.requests, answers.requestNumber, day) });
+          }} />
         </Field>
       )}
       {order.otherDay && <Banner>The log sheet says {formatFullDay(order.otherDay)}, but the report page says {formatFullDay(order.day)}. The report page’s date is saved.</Banner>}
