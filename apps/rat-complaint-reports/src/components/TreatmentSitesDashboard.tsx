@@ -16,7 +16,8 @@ import { formatDay } from '../lib/dates';
 import { MAP_COLORS, PIN_SVG_PATHS } from '../lib/map-pins';
 
 const registryKey=['treatment-sites','dashboard'];
-const dashboardQuery=queryOptions({queryKey:registryKey,queryFn:()=>getTreatmentSiteDashboard(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
+export const treatmentSitesAccessQuery=queryOptions({queryKey:['supervisors','me'],queryFn:()=>getMyAccess(),staleTime:60_000,retry:false});
+export const treatmentSiteDashboardQuery=queryOptions({queryKey:registryKey,queryFn:()=>getTreatmentSiteDashboard(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
 const historyKey=(id:string)=>['treatment-sites','timeline',id];
 const PAGE=25;
 const control='min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -39,7 +40,7 @@ function ConfirmCheck({checked,onChange,children}:{checked:boolean;onChange:(v:b
 }
 
 export function TreatmentSitesDashboard(){
-  const access=useQuery({queryKey:['supervisors','me'],queryFn:()=>getMyAccess(),staleTime:60_000,retry:false});
+  const access=useQuery(treatmentSitesAccessQuery);
   if(access.isPending)return <Loading label="Checking access"><Skeleton className="h-24"/></Loading>;
   if(access.isError)return <Problem message="Could not check your access." retry={()=>void access.refetch()}/>;
   if(!access.data.isSupervisor)return <div className="max-w-xl space-y-2"><h1 className="font-headline text-headline-md">Treatment sites</h1><p role="alert">Only supervisors can view treatment sites.</p></div>;
@@ -47,7 +48,7 @@ export function TreatmentSitesDashboard(){
 }
 
 function SupervisorDashboard(){
-  const data=useQuery(dashboardQuery);
+  const data=useQuery(treatmentSiteDashboardQuery);
   const qc=useQueryClient();
   const [tab,setTab]=useState<'sites'|'review'>('sites');
   const [query,setQuery]=useState('');

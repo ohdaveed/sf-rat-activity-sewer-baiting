@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
@@ -15,6 +15,7 @@ import { formatFullDay } from '../lib/dates';
 import { sfDayOf } from '../lib/pestec-timing';
 
 const key=['site-follow-ups'];
+export const siteFollowUpsQuery=queryOptions({queryKey:key,queryFn:()=>getSiteFollowUps(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
 const control='min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const panel='min-w-0 rounded-xl border bg-card p-4 space-y-3';
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Something went wrong. Refresh and try again.';
@@ -30,7 +31,7 @@ function matches(row:FollowUpView,filter:Filter){
   }
 }
 export function SiteFollowUps({initialSite=''}:{initialSite?:string}){
-  const query=useQuery({queryKey:key,queryFn:()=>getSiteFollowUps(),staleTime:30_000,refetchOnWindowFocus:false,retry:false});
+  const query=useQuery(siteFollowUpsQuery);
   const [filter,setFilter]=useState<Filter>('Active');
   const [search,setSearch]=useState('');
   const [limit,setLimit]=useState(25);
