@@ -10735,6 +10735,41 @@
           }
         }
       ]
+    },
+    {
+      "id": "tbV41ueeHEZ",
+      "sdkName": "myForm123Submissions",
+      "name": "My form 123 submissions",
+      "primaryFieldId": "fjWuBcmN8MM",
+      "fields": [
+        {
+          "id": "fjWuBcmN8MM",
+          "sdkName": "id2",
+          "definition": {
+            "name": "ID",
+            "type": "autonumber",
+            "template": {}
+          }
+        },
+        {
+          "id": "foHxypxrviq",
+          "sdkName": "uploadAFile",
+          "definition": {
+            "name": "Upload a file",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiwNURn5dNh",
+          "sdkName": "source",
+          "definition": {
+            "name": "Source",
+            "type": "source",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }

@@ -34,6 +34,10 @@ const zite = new Proxy({} as Row, {
         : query.includes('AS cid') ? (tables.complaints ?? []).filter(row => params[1] || !row.archived).map(row => ({ cid: row.complaintId }))
         : query.includes('jsonb_array_elements_text') ? tables.complaints ?? []
         : query.includes('FROM "SewerBaitingRequests"') ? (tables.sewerBaitingRequests ?? [])
+        : query.includes('"_311CaseNumber"') ? (tables.complaints ?? [])
+          .filter(row => String(row._311CaseNumber ?? '').trim().toUpperCase() === String(params[0] ?? '').trim().toUpperCase())
+          .filter(row => !params[1] || String(row.id) !== String(params[1]))
+          .slice(0, 1).map(row => ({ id: row.id }))
         : query.includes('FROM "Complaints"') ? (tables.complaints ?? []).filter(row => row.complaintId === params[0]) : [],
     });
   },
@@ -83,6 +87,20 @@ describe('importing complaints from a CSV', () => {
     expect(await importComplaintsBatchServer(user, [row])).toMatchObject({ notesCreated: 2, failed: [], warnings: [] });
     expect(await importComplaintsBatchServer(user, [row])).toMatchObject({ created: [], skippedDuplicates: ['9-1'] });
     expect(tables.complaintNotes).toHaveLength(2);
+  });
+
+  it('rejects a 311 Case # already used by an archived complaint, ignoring case and spaces', async () => {
+    tables.complaints = [{ id: 'c-old', complaintId: 'OLD-1', _311CaseNumber: ' 311-A ', archived: true }];
+    const result = await importComplaintsBatchServer(user, [{ ...row, caseNumber: '311-a' }]);
+    expect(result.created).toEqual([]);
+    expect(result.failed).toEqual([{ rowNumber: 2, complaintId: '9-1', error: '311 Case # 311-a is already used by another complaint.' }]);
+    expect(tables.complaints).toHaveLength(1);
+  });
+
+  it('allows blank 311 Case # values on separate complaints', async () => {
+    const result = await importComplaintsBatchServer(user, [row, { ...row, complaintId: '9-2' }]);
+    expect(result.created).toHaveLength(2);
+    expect(result.failed).toEqual([]);
   });
 
   it('takes the complaint back when its notes fail, so the same row can be imported again', async () => {

@@ -10,6 +10,7 @@ import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { movedOutsideSf, OUTSIDE_SF } from './sf-bounds';
 import { toActivityView, toComplaintSummary } from './reports.server';
 import { isComplaintDay } from './complaint-day';
+import { duplicate311CaseNumberMessage, find311CaseNumberConflict, is311CaseNumberChange, keep311CaseNumber } from './complaint-case-number.server';
 import {
   ACTIVITY_LEVELS,
   ACTIVITY_SIGNS,
@@ -86,6 +87,11 @@ export const editComplaintDetails = signedInFn({
     const lng = data.longitude ?? null;
     if (movedOutsideSf({ latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, { latitude: lat, longitude: lng })) throw new ZiteError('BAD_REQUEST', OUTSIDE_SF);
     const geocodeStatus = geocodeStatusForCoords(lat, lng);
+    const caseNumber = data.caseNumber?.trim() || '';
+    const newCaseNumber = is311CaseNumberChange(caseNumber, existing._311CaseNumber);
+    if (newCaseNumber && await find311CaseNumberConflict(caseNumber, data.id)) {
+      throw new ZiteError('CONFLICT', duplicate311CaseNumberMessage(caseNumber));
+    }
 
     await zite.complaints.update({
       id: data.id,
@@ -114,10 +120,12 @@ export const editComplaintDetails = signedInFn({
         complaintDetails: data.complaintDetails.trim(),
       },
     });
+    const keptCaseNumber = !newCaseNumber || await keep311CaseNumber(data.id, caseNumber, existing._311CaseNumber);
 
     const updated = await zite.complaints.findOne({ id: data.id, fields: [...SAFE_COMPLAINT_FIELDS] });
     if (!updated) throw new ZiteError('NOT_FOUND', 'No such complaint report');
     await autoLinkComplaint(updated);
+    if (!keptCaseNumber) throw new ZiteError('CONFLICT', `${duplicate311CaseNumberMessage(caseNumber)} Your other changes were saved.`);
     return toComplaintSummary(updated);
   });
 

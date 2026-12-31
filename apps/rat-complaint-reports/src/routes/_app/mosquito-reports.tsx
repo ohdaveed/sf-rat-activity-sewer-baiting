@@ -58,6 +58,7 @@ export const Route = createFileRoute('/_app/mosquito-reports')({
     await Promise.all([
       !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
       deps.monthly && context.queryClient.query(monthlySummaryQuery(months[0].value)).catch(() => undefined),
+      !deps.monthly && !deps.report && context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 }).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
     return { months };

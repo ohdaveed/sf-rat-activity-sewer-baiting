@@ -541,7 +541,7 @@ export function BatchPdfIntakeQueue({
       return { ok: true };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not create this complaint.';
-      if (/already used/i.test(message)) {
+      if (/^Complaint ID .* already used/.test(message)) {
         await runDuplicateLookup([draft.complaintId]);
         return { ok: false, duplicate: true };
       }
