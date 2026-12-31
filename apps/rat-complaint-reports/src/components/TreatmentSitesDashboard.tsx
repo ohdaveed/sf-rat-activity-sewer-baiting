@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Loader } from '@googlemaps/js-api-loader';
@@ -39,8 +39,7 @@ function SiteStatus({status}:{status:string}){
 }
 function FollowUp(){const badge=treatmentSiteFollowUpBadge;return <Badge tone={badge.tone}>{badge.label}</Badge>;}
 function ConfirmCheck({checked,onChange,children}:{checked:boolean;onChange:(v:boolean)=>void;children:React.ReactNode}){
-  const id=useId();
-  return <div className="flex min-h-11 items-start gap-3 rounded border bg-background p-3 text-sm"><Checkbox checked={checked} onCheckedChange={value=>onChange(value===true)} aria-labelledby={id}/><span id={id}>{children}</span></div>;
+  return <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded border bg-background p-3 text-sm"><Checkbox checked={checked} onCheckedChange={value=>onChange(value===true)}/><span>{children}</span></label>;
 }
 
 export function TreatmentSitesDashboard(){

@@ -863,6 +863,7 @@ export function ActivityMapView({
                   <FilterChip on={filters.repeats} mark={<PestGlyph pest="Mosquitoes" count={2} />} onClick={toggleRepeats}>Only repeat catch basins</FilterChip>
                   <RichTooltip title="Repeat catch basins" description="Shows catch basins with mosquito activity logged more than once in the last 12 months, indicating recurring failed treatment." label="About repeat catch basins" />
                 </span>
+                {!wide && resetButton}
               </div>
             </div>
           </div>
