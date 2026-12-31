@@ -2157,6 +2157,21 @@ export type TreatmentSiteFollowUpsRecordInput = {
   completedAt: string | Date | null;
 };
 
+/** A record in the "My form 123 submissions" table, as it is read back. */
+export type MyForm123SubmissionsRecordType = {
+  id: string;
+  /** Primary field. Read-only. "ID" */
+  id2?: number;
+  uploadAFile?: ZiteAttachment[];
+  /** Read-only. "Source" */
+  source?: any;
+};
+
+/** What you may write when creating or updating a record in the "My form 123 submissions" table. */
+export type MyForm123SubmissionsRecordInput = {
+  uploadAFile: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -2204,6 +2219,7 @@ export const zite = {
   treatmentSites: createTableClient<TreatmentSitesRecordType, TreatmentSitesRecordInput>('TreatmentSites'), // "Treatment Sites"
   pesticideReportBatches: createTableClient<PesticideReportBatchesRecordType, PesticideReportBatchesRecordInput>('PesticideReportBatches'), // "Pesticide Report Batches"
   treatmentSiteFollowUps: createTableClient<TreatmentSiteFollowUpsRecordType, TreatmentSiteFollowUpsRecordInput>('TreatmentSiteFollowUps'), // "Treatment Site Follow Ups"
+  myForm123Submissions: createTableClient<MyForm123SubmissionsRecordType, MyForm123SubmissionsRecordInput>('MyForm123Submissions'), // "My form 123 submissions"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
