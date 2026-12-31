@@ -36,6 +36,9 @@ Both apps share one database. The one in this workspace is **staging**, with dem
 - **Offline**: activity and complaint notes saved with no signal wait on the phone and sync later.
 - **PUR Log** (`/mosquito-reports`): a searchable list of the mosquitoes staff logged, with each pesticide record, its corrections and whether it is entered in PUR. **Monthly summary** totals each product for a month, to copy or download.
 - **Pestec results** (`/pestec`): response times, bait eaten, sewer problems, mosquito reports and a list of reports to review.
+- **Treatment sites** (`/treatment-sites`, supervisors): each physical spot, such as one manhole, with everything recorded there and what may need attention.
+- **Follow-ups** (`/follow-ups`): supervisors assign a site visit with a due date, and the technician records what they found. Nothing goes to Pestec.
+- **Surveillance dashboard** (`/surveillance`): mosquito reports, treatment failures, staff pesticide and follow-ups for the past 30, 90 or 365 days, with a CSV to download.
 - **Email samples** (`/email-samples`): every email the two apps send, with made-up details. Nothing is sent from it. **Download all (WebP)** saves every sample as a picture, in one ZIP.
 - **Settings**: Pestec email recipients, Pestec replies address, Mosquito alerts list, Technician emails list, bait products, supervisors and the Pestec map link.
 - **Supervisor role**: only supervisors archive or restore complaints, send baiting requests and change Settings. Technicians change status and assignment only on complaints assigned to them.
@@ -65,7 +68,7 @@ apps/
   pestec-treatment-report/   Pestec's no-sign-in form
 automations/                 GitHub notices to Notion
 packages/components/         Shared UI components (shadcn/ui)
-context/                     What Zite's agent reads: overview, working rules, glossary, specification
+context/                     What Zite's agent reads: overview, working rules, glossary, specification, treatment sites
 zite.schema.json             Database tables and fields
 zite.config.json             Workspace settings, integrations and secret names
 DESIGN.md                    Look and feel (SF.gov colors, type, tap targets)
@@ -84,7 +87,7 @@ Each app folder has an `OVERVIEW.md` with its screens and how it works.
 - **Not copied:** database tables and fields, integrations, secrets, and the `zite.*` and `.zite/` files. Add new tables or fields in Zite before merging code that uses them.
 - **Publishing is a separate step.** Apps go live only when someone presses Publish in Zite.
 - **Tests:** GitHub runs the unit tests, the tests of the copy script, the type check and a `vite build` of each app on every pull request and every merge to `main` (`.github/workflows/test.yml`). The build only checks that each app bundles. Nothing is uploaded or published.
-- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion-2` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic is also connected in Zite, but no app code uses it.
+- **Integrations:** Google Maps (address search and maps), Zite email (no-reply sender), and Gemini (reads redacted complaint PDFs). GitHub and Notion are used by the `github-notices-to-notion-2` automation, which lists pull request and issue activity on the Notion "GitHub Notices" page. Anthropic and OpenAI are also connected in Zite, but no app code uses them.
 - **Secrets** are set in Zite under workspace Secrets, never in code or in this repo:
   - `ZITE_PESTEC_LINK_SECRET` signs the Pestec form links (needed for the email buttons to work).
   - `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` turn on email test mode.

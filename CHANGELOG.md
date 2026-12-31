@@ -14,6 +14,18 @@
   - The sheet has no map pins, so these rows don't make treatment sites yet.
 
 ## 2026-12-30
+- **Both apps were published with everything up to #281.** This was checked in Zite at 6:36 PM on Dec 30. Lines below that say "not live" were written before that.
+- **Three new pages under More** (#268, #276, #269). Live in the staff app.
+  - **Treatment sites** (supervisors): each physical spot, such as one manhole or tree well burrow, with its activity, Pestec visits, requests and pesticide in one history. It says which sites may need attention and why. A supervisor can mark a site verified and link a report that has no site. Nothing is merged or sent.
+  - **Follow-ups**: a supervisor assigns a site visit with a reason, priority and due date. The technician records what they found, and the supervisor closes it. Technicians see only their own. No email is sent, and nothing goes to Pestec.
+  - **Surveillance dashboard**: mosquito reports, treatment failures, staff pesticide and follow-ups for the past 30, 90 or 365 days, with a CSV to download. Locations named TEST or DEMO are left out unless you tick the box to include them.
+  - New activity and Pestec reports link to their treatment site by themselves. If no site is near, a new one is added as Provisional. If the match isn't clear, the report waits for a supervisor.
+- **Log activity is quicker on phones, and PUR Log is in the bottom bar** (#268, #276). Live in the staff app.
+  - The map folds away after you add a location, and **Choose on map** brings it back. **Add activity** sits beside the save button, and the list says how many entries are ready.
+  - The bottom bar shows PUR Log, with the number still to enter. Requests moved to **More**.
+- **Log activity says "Save", and Review says when Pestec gets something** (#270). Live in the staff app.
+  - The button is **Save activity**, not "Send", because saving doesn't send anything to Pestec.
+  - Review: the first tab is **Ready to review**. The button counts what is ticked, such as "Review 2 locations", and the last step says "Send 2 requests to Pestec".
 - **Staff can see a manhole's past baiting** (David chose this). Not live until the staff app is published.
   - Pestec results has a **Look up a manhole** button. Enter a node ID to see the corner or block, when it was last baited, and what was placed and eaten on each visit.
   - A manhole with a node ID in a Pestec report has the same list under **Past baiting**.

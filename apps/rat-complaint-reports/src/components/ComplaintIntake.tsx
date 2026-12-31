@@ -219,6 +219,9 @@ export function ComplaintIntake({ initialDate, onBack, onCreated, onComplaintsCr
       if (/^Complaint ID .* already used/.test(message)) {
         setErrors(current => ({ ...current, complaintId: message }));
         document.getElementById('complaintId')?.focus();
+      } else if (/^311 Case # .* already used/.test(message)) {
+        setErrors(current => ({ ...current, caseNumber: message }));
+        document.getElementById('caseNumber')?.focus();
       }
       toast.error(message);
     }

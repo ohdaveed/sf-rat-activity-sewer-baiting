@@ -43,6 +43,7 @@ import { activityLocations, autoLinkComplaint, resolveLocation, toLocationSummar
 import { resolveSfLocation } from './sf-location.server';
 import { bulkCloseComplaintsServer, saveInitialNotes } from './complaints-csv.server';
 import { MAX_NOTE_LENGTH } from './note-timeline';
+import { duplicate311CaseNumberMessage, find311CaseNumberConflict } from './complaint-case-number.server';
 
 const complaintFields = ['complaintId', '_311CaseNumber', 'locationId', 'dateReceived', 'locationType', 'address', 'crossStreet', 'unitNumber', 'blockLot', 'zipCode', 'latitude', 'longitude', 'complaintType', 'methodReceived', 'facilityName', 'facilityWebsite', 'facilityOwnership', 'facilityContactName', 'facilityContactPhone', 'facilityContactEmail', 'assignedProgram', 'assignedInspector', 'dateAssigned', 'complaintDetails', 'status', 'dateClosed', 'geocodeStatus', 'sourceDocuments', 'archived', 'createdAt', 'censusTract', 'locationRecord'] as const;
 const clientComplaint = (record: ComplaintsRecordType) => {
@@ -184,6 +185,10 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
     // IDs are typed by staff, so check case-insensitively across every complaint, archived ones included.
     const holders = await complaintsWithId(data.complaintId);
     if (holders.length) throw new ZiteError('CONFLICT', duplicateIdMessage(data.complaintId));
+    const caseNumber = data.caseNumber?.trim() || '';
+    if (await find311CaseNumberConflict(caseNumber)) {
+      throw new ZiteError('CONFLICT', duplicate311CaseNumberMessage(caseNumber));
+    }
     const inspectorId = data.assignedInspectorId ?? context.user.id;
     if (inspectorId !== context.user.id) await requireTeamMember(inspectorId);
     const dateClosed = data.dateClosed?.trim() || null;
@@ -234,6 +239,11 @@ export const createComplaint = signedInFn({ method: 'POST', description: 'Create
         archived: false,
       },
     });
+    // Catch a matching 311 Case # created after the pre-save check; remove this new duplicate.
+    if (caseNumber && await find311CaseNumberConflict(caseNumber, created.id)) {
+      await zite.complaints.delete({ id: created.id });
+      throw new ZiteError('CONFLICT', duplicate311CaseNumberMessage(caseNumber));
+    }
     // Zite fields can't be made unique, so two saves of the same new ID can both pass the check above.
     // The earliest complaint keeps the ID; a later one removes itself, so exactly one survives.
     const owners = await complaintsWithId(data.complaintId);
