@@ -31,7 +31,7 @@ const LOOKUP_WAIT_MS = 15_000;
 const toDate = (value: string) => (value ? new Date(`${value}T12:00:00`) : undefined);
 const dateValue = (value?: Date) => (value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : '');
 
-type FieldId = 'edit-address' | 'edit-location-type' | 'edit-details';
+type FieldId = 'edit-address' | 'edit-location-type' | 'edit-details' | 'edit-311';
 
 /** The first answer still needed before saving, and the field that needs it. */
 export function editProblem(answers: { address: string; locationType: string; complaintDetails: string }): { field: FieldId; message: string } | null {
@@ -184,7 +184,8 @@ export function ComplaintEditForm({
       saved();
       await onSaved();
     } catch (err) {
-      setError({ message: err instanceof Error ? err.message : 'Could not save complaint changes.' });
+      const message = err instanceof Error ? err.message : 'Could not save complaint changes.';
+      setError(/^311 Case # .* already used/.test(message) ? { field: 'edit-311', message } : { message });
     } finally {
       setSaving(false);
     }
@@ -289,8 +290,8 @@ export function ComplaintEditForm({
             <TextField label="Complaint ID (read-only)" htmlFor="edit-complaint-id">
               <Input id="edit-complaint-id" className="h-11 bg-muted font-mono" value={complaint.complaintId} readOnly disabled />
             </TextField>
-            <TextField label="311 Case #" htmlFor="edit-311">
-              <Input id="edit-311" className="h-11" value={caseNumber} onChange={e => setCaseNumber(e.target.value)} />
+            <TextField label="311 Case #" htmlFor="edit-311" error={fieldProblem('edit-311')}>
+              <Input id="edit-311" className="h-11" value={caseNumber} onChange={e => { setError(null); setCaseNumber(e.target.value); }} />
             </TextField>
             <TextField label="Location ID" htmlFor="edit-location-id">
               <Input id="edit-location-id" className="h-11" value={locationId} onChange={e => setLocationId(e.target.value)} />
