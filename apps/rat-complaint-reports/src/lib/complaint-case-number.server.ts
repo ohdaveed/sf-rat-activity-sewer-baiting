@@ -1,4 +1,3 @@
-import { ZiteError } from 'zitejs/start';
 import { zite } from './db.server';
 
 /** A trimmed 311 Case # already used by another complaint, including archived complaints. */
@@ -24,20 +23,28 @@ export function duplicate311CaseNumberMessage(value: string) {
   return `311 Case # ${value.trim()} is already used by another complaint.`;
 }
 
+/** True when an edit gives the complaint a new number. An unchanged one is never checked, so it can't block another change. */
+export const is311CaseNumberChange = (next: string | null | undefined, saved: string | null | undefined) => {
+  const caseNumber = next?.trim().toUpperCase() ?? '';
+  return Boolean(caseNumber) && caseNumber !== (saved ?? '').trim().toUpperCase();
+};
+
 /**
- * Takes a new 311 Case # for a complaint being edited, just before its other changes are saved.
- * Zite can't make a field unique, so the number is written first and checked again. If another complaint took it
- * meanwhile, the earlier number goes back and nothing else is saved. Two edits at the same moment can both be refused,
- * but they can't both keep the number. An unchanged number is left alone, so it never blocks another change.
+ * Checks a changed 311 Case # again right after the edit is saved, because Zite can't make a field unique and two edits
+ * at the same moment can both pass the first check. If another complaint has the number, this one gets its earlier
+ * number back, or a blank if that one was taken meanwhile. Returns false when the new number had to go.
  */
-export async function claim311CaseNumber(complaintId: string, next: string | null | undefined, saved: string | null | undefined) {
-  const caseNumber = next?.trim() ?? '';
-  if (!caseNumber || caseNumber.toUpperCase() === (saved ?? '').trim().toUpperCase()) return;
-  const refuse = () => new ZiteError('CONFLICT', duplicate311CaseNumberMessage(caseNumber));
-  if (await find311CaseNumberConflict(caseNumber, complaintId)) throw refuse();
-  await zite.complaints.update({ id: complaintId, record: { _311CaseNumber: caseNumber } });
-  if (await find311CaseNumberConflict(caseNumber, complaintId)) {
-    await zite.complaints.update({ id: complaintId, record: { _311CaseNumber: saved ?? null } });
-    throw refuse();
+export async function keep311CaseNumber(complaintId: string, caseNumber: string, saved: string | null | undefined) {
+  let taken: string | undefined;
+  try {
+    taken = await find311CaseNumberConflict(caseNumber, complaintId);
+  } catch (error) {
+    // The edit is already saved and passed the first check, so a failed lookup must not report it as failed.
+    console.warn('Could not check the 311 Case # again after saving.', error);
+    return true;
   }
+  if (!taken) return true;
+  const earlierIsFree = !(await find311CaseNumberConflict(saved, complaintId));
+  await zite.complaints.update({ id: complaintId, record: { _311CaseNumber: earlierIsFree ? saved ?? null : null } });
+  return false;
 }
