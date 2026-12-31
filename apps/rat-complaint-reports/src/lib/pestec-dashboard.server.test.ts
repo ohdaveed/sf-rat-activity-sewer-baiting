@@ -27,14 +27,14 @@ beforeEach(() => { requests = []; findings = []; bait = []; queries = []; });
 
 describe('how fast Pestec answered', () => {
   it('counts a late report as late after the request is sent again', async () => {
-    requests = [request({ firstVisitDay: '2026-11-21' })];
-    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 20 });
-    // Sent again on December 1, ten days after the report.
-    requests = [request({ firstVisitDay: '2026-11-21', sentToPestecAt: '2026-12-01T18:00:00Z' })];
-    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 20 });
+    requests = [request({ firstVisitDay: '2026-12-05' })];
+    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 34 });
+    // Sent again on December 15, ten days after the report.
+    requests = [request({ firstVisitDay: '2026-12-05', sentToPestecAt: '2026-12-15T18:00:00Z' })];
+    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 34 });
   });
   it('goes by the last send for a report that came after it', async () => {
-    requests = [request({ firstVisitDay: '2026-12-05', sentToPestecAt: '2026-12-01T18:00:00Z' })];
+    requests = [request({ firstVisitDay: '2026-11-19', sentToPestecAt: '2026-11-15T18:00:00Z' })];
     expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 1, medianDays: 4 });
   });
   it('leaves out a report dated before the request was first sent', async () => {
@@ -43,8 +43,8 @@ describe('how fast Pestec answered', () => {
     expect(response.current).toMatchObject({ due: 0, withinTarget: 0, unanswered: 0, medianDays: null });
     expect(awaiting).toHaveLength(0);
     // The next report, dated after it was sent, is the one that is timed.
-    requests = [request({ firstVisitDay: '2026-10-20', visitDays: '2026-10-20,2026-11-21' })];
-    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 20 });
+    requests = [request({ firstVisitDay: '2026-10-20', visitDays: '2026-10-20,2026-12-05' })];
+    expect((await load()).response.current).toMatchObject({ due: 1, withinTarget: 0, medianDays: 34 });
   });
 });
 

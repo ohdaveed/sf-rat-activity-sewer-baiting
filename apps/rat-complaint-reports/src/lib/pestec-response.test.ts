@@ -8,17 +8,23 @@ const period = (requests: Array<[string, string]>) =>
 
 describe('responsePeriod', () => {
   it('counts late requests with no answer against the target', () => {
-    assert.deepEqual(period([['2026-11-02', '2026-11-08'], ['2026-11-03', '2026-11-27'], ['2026-11-26', '']]), { due: 3, withinTarget: 1, unanswered: 1, medianDays: 15 });
+    assert.deepEqual(period([['2026-10-02', '2026-10-08'], ['2026-10-03', '2026-11-12'], ['2026-10-26', '']]), { due: 3, withinTarget: 1, unanswered: 1, medianDays: 23 });
   });
-  it('leaves out requests still inside their 14 days, even answered ones', () => {
-    assert.deepEqual(period([['2026-12-20', '2026-12-21'], ['2026-12-15', '']]), { due: 0, withinTarget: 0, unanswered: 0, medianDays: 1 });
+  it('leaves out requests still inside their 30 days, even answered ones', () => {
+    assert.deepEqual(period([['2026-12-20', '2026-12-21'], ['2026-12-01', '']]), { due: 0, withinTarget: 0, unanswered: 0, medianDays: 1 });
   });
   it('counts a request the day after its target day, not on it', () => {
-    assert.equal(period([['2026-12-08', '']]).due, 0);
-    assert.equal(period([['2026-12-07', '']]).due, 1);
+    assert.equal(period([['2026-11-22', '']]).due, 0);
+    assert.equal(period([['2026-11-21', '']]).due, 1);
   });
-  it('accepts an answer on day 14 and ignores requests outside the period', () => {
-    assert.deepEqual(period([['2026-11-01', '2026-11-15'], ['2026-09-30', '']]), { due: 1, withinTarget: 1, unanswered: 0, medianDays: 14 });
+  it('accepts an answer on day 30 and not on day 31', () => {
+    assert.equal(period([['2026-11-01', '2026-12-01']]).withinTarget, 1);
+    assert.equal(period([['2026-11-01', '2026-12-02']]).withinTarget, 0);
+  });
+  it('counts a request in the period it was due, so the last 30 days are never empty', () => {
+    const requests = [{ sentDay: '2026-11-01', firstVisitDay: '2026-11-05' }];
+    assert.deepEqual(responsePeriod(requests, '2026-11-23', today, today), { due: 1, withinTarget: 1, unanswered: 0, medianDays: null });
+    assert.equal(responsePeriod(requests, '2026-10-24', '2026-11-22', today).due, 0);
   });
   it('handles no requests', () => {
     assert.deepEqual(period([]), { due: 0, withinTarget: 0, unanswered: 0, medianDays: null });

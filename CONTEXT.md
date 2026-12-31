@@ -84,8 +84,8 @@ A request for Pestec to treat one location, source or area, sent by a supervisor
 _Avoid_: Sewer Baiting Request, referral
 
 **Overdue**:
-A baiting request with no report from Pestec 14 days after it was sent. A closed request is never overdue.
-_Avoid_: Past 14 days, late
+A baiting request with no report from Pestec 30 days after it was sent. A closed request is never overdue.
+_Avoid_: Past 30 days, late
 
 **Not Confirmed**:
 A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.

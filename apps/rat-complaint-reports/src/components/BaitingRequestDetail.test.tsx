@@ -55,17 +55,17 @@ const STATES: Array<[string, State, string[]]> = [
   ['waiting', sent(0, { acknowledgedAt: '' }), ['Awaiting Pestec']],
   ['queued', sent(0), ['Queued with Pestec']],
   ['not confirmed', sent(10, { acknowledgedAt: '' }), ['Awaiting Pestec', 'Not confirmed']],
-  ['overdue', sent(30), ['Awaiting Pestec', 'Overdue']],
+  ['overdue', sent(40), ['Awaiting Pestec', 'Overdue']],
   ['not finished', sent(3, { pestecStatus: 'Responded', visits: [visit('Not baited')] }), ['Not finished']],
   ['partly treated', sent(3, { pestecStatus: 'Responded', visits: [visit('Baited'), visit('Not baited')] }), ['Partly treated']],
   ['could not treat', sent(3, { pestecStatus: 'Could not treat', visits: [visit('Not baited')] }), ['Could not treat']],
   ['finished', sent(3, { pestecStatus: 'Treated', visits: [visit('Baited')] }), ['Treated']],
-  ['closed', sent(30, { pestecStatus: 'Closed' }), ['Closed']],
+  ['closed', sent(40, { pestecStatus: 'Closed' }), ['Closed']],
   ['edited', sent(1, { needsResend: true }), ['Update pending', 'Edited: resend']],
-  ['edited and overdue', sent(30, { needsResend: true }), ['Update pending', 'Edited: resend', 'Overdue']],
+  ['edited and overdue', sent(40, { needsResend: true }), ['Update pending', 'Edited: resend', 'Overdue']],
   ['link revoked', sent(1, { linkRevoked: true, needsResend: true }), ['Update pending', 'No link: resend']],
   ['may be sent', { needsResend: true }, ['Update pending', 'May be sent: resend']],
-  ['edited and overdue, with larvae', sent(30, { needsResend: true, mosquitoLarvaeInCatchBasin: true }), ['Update pending', 'Edited: resend', 'Overdue']],
+  ['edited and overdue, with larvae', sent(40, { needsResend: true, mosquitoLarvaeInCatchBasin: true }), ['Update pending', 'Edited: resend', 'Overdue']],
   ['test send, not finished, with larvae', { demoSentAt: daysAgo(1), pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true, visits: [visit('Not baited')] }, ['Not sent', 'Test send', 'Not finished']],
   ['edited, part done, with larvae', sent(3, { needsResend: true, pestecStatus: 'Responded', mosquitoLarvaeInCatchBasin: true, visits: [visit('Not baited')] }), ['Edited: resend', 'Not finished']],
 ];
@@ -98,7 +98,7 @@ function build(state: State) {
     baited: pestecVisits.some(item => item.locations.some(place => place.treated === 'Baited')),
     acknowledged: Boolean(state.acknowledgedAt),
     acknowledgementLate: waiting && !state.acknowledgedAt && age >= 10,
-    overdue: waiting && age > 14,
+    overdue: waiting && age > PESTEC_RESPONSE_TARGET_DAYS,
   } as unknown as BaitingRequestListRow;
   return { detail, row };
 }
@@ -154,7 +154,7 @@ describe('a problem on a baiting request', () => {
   });
 
   test('overdue: a pill at the top and the date tile, which keeps the due date', () => {
-    const state = sent(30);
+    const state = sent(40);
     const html = show(state);
     expect(times(html, 'Overdue')).toBe(2);
     expect(html).toContain(`Overdue, was due ${formatDay(addDays(sfDayOf(state.sentToPestecAt!), PESTEC_RESPONSE_TARGET_DAYS))}`);
