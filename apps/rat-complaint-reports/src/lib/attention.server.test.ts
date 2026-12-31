@@ -15,7 +15,7 @@ mock.module('zitejs/db', () => ({
 }));
 const { loadRequestCounts } = await import('./attention.server');
 
-const row = (extra = {}) => ({ id: 'r1', sentToPestecAt: new Date('2026-12-01T18:00:00Z'), emailFirstOpenedAt: null, acknowledgedAt: null, pestecStatus: 'Awaiting Pestec', firstVisitDay: null, unreviewed: 0, hasComplaint: false, ...extra });
+const row = (extra = {}) => ({ id: 'r1', sentToPestecAt: new Date('2026-11-20T18:00:00Z'), emailFirstOpenedAt: null, acknowledgedAt: null, pestecStatus: 'Awaiting Pestec', firstVisitDay: null, unreviewed: 0, hasComplaint: false, ...extra });
 
 describe('the request counts', () => {
   it('reads dates, empty values and the complaint link from the database', async () => {

@@ -366,7 +366,7 @@ describe('the staff who are told', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toEqual(['boss@sfdph.org', 'tech@sfdph.org']);
     expect(sent[0]!.subject).toBe('Pestec confirmed receipt - 50 Request St, 94110');
-    for (const part of ['SBR-1', 'https://4zm1c9duzo.zite.so/baiting-requests/r1', 'Jan 5, 2027']) expect(sent[0]!.html).toContain(part);
+    for (const part of ['SBR-1', 'https://4zm1c9duzo.zite.so/baiting-requests/r1', 'Jan 21, 2027']) expect(sent[0]!.html).toContain(part);
     expect(sent[0]!.html).not.toContain('confirm=1');
   });
   it('confirms receipt even when the email fails', async () => {

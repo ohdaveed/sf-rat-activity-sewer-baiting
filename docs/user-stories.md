@@ -64,7 +64,7 @@ One person can have several of these jobs.
 | # | As a program manager, I want to… | So that… | Status |
 | --- | --- | --- | --- |
 | M1 | get an email when mosquitoes are found | I can act the same day | ✅ |
-| M2 | see how fast Pestec responds against the 14-day target | I can manage the contractor | ✅ |
+| M2 | see how fast Pestec responds against the 30-day target | I can manage the contractor | ✅ |
 | M3 | see where activity is going up or down | I can focus the team | ✅ |
 | M4 | see how many complaints came in, were finished, and how long they took | I can report on the program | ❌ G11 |
 | M5 | choose who gets the monthly pesticide report | it still arrives when staff change | Not needed: that email was removed on 2026-12-30. The PUR Log's **Monthly summary** has the totals |

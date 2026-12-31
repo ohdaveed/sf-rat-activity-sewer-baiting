@@ -244,7 +244,7 @@ describe('legacyIdOf', () => {
 describe('the Pestec word on a location page', () => {
   const now = new Date('2026-12-24T18:00:00Z');
   const request = (over = {}) => ({ status: 'Sent to Pestec', pestecStatus: 'Awaiting Pestec', sentAt: '2026-12-23T18:00:00Z', acknowledgedAt: '', visits: [], ...over });
-  const old = '2026-12-01T18:00:00Z';
+  const old = '2026-11-18T18:00:00Z';
 
   it('says how a request is late', () => {
     assert.equal(locationPestecState(request({ sentAt: old, acknowledgedAt: old }), now), 'Overdue');

@@ -164,7 +164,8 @@ export type NormalizedPestecLocationImport = {
   missingHardware: PestecMissingHardwareValue[];
   hardwareReplaced: boolean;
   standingWater: PestecStandingWaterValue;
-  mosquitoesSeen: PestecMosquitoesSeenValue;
+  /** Null when the file doesn't say anyone looked. */
+  mosquitoesSeen: PestecMosquitoesSeenValue | null;
   mosquitoLevel: PestecMosquitoLevel | null;
   notes: string;
   latitude: number | null;

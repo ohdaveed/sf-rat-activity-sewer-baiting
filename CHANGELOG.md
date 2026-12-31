@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-31
+- **Pestec has 30 days to respond, not 14** (David asked for this: two periods of 15 days). Not live until both apps are published.
+  - The treat-by date in the request email and on Pestec's form, Overdue, and the target on Pestec results all use 30 days. Requests already sent get the longer target too; an email already sent keeps the date it gave.
+  - Pestec results: **Answered within 30 days** now counts requests by the day they were due. Counted by the day sent, the 30-day view would always be empty.
+- **Supervisors can upload Pestec's invoice** (David chose this). Not live until the staff app is published.
+  - Pestec results: **Import Pestec CSV** is now **Import from Pestec**, and it also takes the invoice PDF. It reads the "Pestec Manhole Log Sheet" pages, checks each order's row numbers and total against the sheet, and lists the rows that need a look. The supervisor confirms how many rows the sheet has, because a row missed at the end leaves no gap.
+  - For each order the supervisor picks the baiting request, or **Routine service** when there is none, and the visit type. Nothing is chosen for them. A request made after the work can't be picked. The log sheet can be opened beside the rows, and any row can be fixed, added or removed.
+  - The PDF is read on the device and isn't uploaded or kept. The part that reads pictures (Tesseract) comes with the app, about 7 MB, and loads only when an invoice has picture pages.
+  - An order is saved once, by its order number. Uploading the same invoice again skips it.
+  - Bait is saved as Take Down II Soft Bait in blocks, the word on Pestec's invoice. The technician is saved as "Pestec (invoice)", and names on the sheet aren't read.
+  - Routine service changes no request or complaint and sends no mosquito alert. An order for a request still sends one when mosquitoes were seen in the last 30 days.
+  - The sheet has no map pins, so these rows don't make treatment sites yet.
+
 ## 2026-12-30
 - **Both apps were published with everything up to #281.** This was checked in Zite at 6:36 PM on Dec 30. Lines below that say "not live" were written before that.
 - **Three new pages under More** (#268, #276, #269). Live in the staff app.

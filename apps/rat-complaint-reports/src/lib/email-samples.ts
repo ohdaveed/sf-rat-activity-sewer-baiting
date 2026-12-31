@@ -4,7 +4,7 @@ import { requestSentEmail } from './request-sent-email';
 import { formatFullDay } from './dates';
 import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
 import { mosquitoAlertEmail, type MosquitoAlert } from './mosquito-alert-email';
-import { addDays, sfDayOf } from './pestec-timing';
+import { addDays, PESTEC_RESPONSE_TARGET_DAYS, sfDayOf } from './pestec-timing';
 
 // Every email the two apps send, filled with made-up details. Each one is built by the same code as the real email,
 // so a change to an email shows up here too. Nothing here is saved, looked up or sent.
@@ -111,11 +111,11 @@ export function emailSamples(now = new Date(), mapImage: string | null = null): 
     },
     {
       id: 'staff-sent', name: 'Baiting request sent', to: 'Staff', when: 'A supervisor sends a baiting request.',
-      ...requestSentEmail({ requestId: RECORD_ID, requestNumber: NUMBER, address: atAddress.place, where: { ...PLACE, mapImage }, treat: atAddress.treat, instruction: '', sentBy: 'Sample Supervisor', due: formatFullDay(addDays(today, 14)), isUpdate: false, different: '' }),
+      ...requestSentEmail({ requestId: RECORD_ID, requestNumber: NUMBER, address: atAddress.place, where: { ...PLACE, mapImage }, treat: atAddress.treat, instruction: '', sentBy: 'Sample Supervisor', due: formatFullDay(addDays(today, PESTEC_RESPONSE_TARGET_DAYS)), isUpdate: false, different: '' }),
     },
     {
       id: 'staff-confirmed', name: 'Pestec confirmed receipt', to: 'Staff', when: 'Pestec taps Confirm receipt.',
-      subject: receiptSubject(request, NUMBER), html: receiptEmail(request, NUMBER, formatFullDay(addDays(today, 14))),
+      subject: receiptSubject(request, NUMBER), html: receiptEmail(request, NUMBER, formatFullDay(addDays(today, PESTEC_RESPONSE_TARGET_DAYS))),
     },
     {
       id: 'failure-notice', name: 'Mosquito treatment failure', to: 'Pestec', when: 'A supervisor sends a report from the Review page.',

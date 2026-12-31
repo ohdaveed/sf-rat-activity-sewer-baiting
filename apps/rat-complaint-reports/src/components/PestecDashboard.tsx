@@ -83,10 +83,10 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
       <Stat
         className="col-span-2 sm:col-span-1"
         label={`Answered within ${PESTEC_RESPONSE_TARGET_DAYS} days`} value={share(response.withinTarget, response.due)}
-        tooltip={<RichTooltip title="Response target rule" description="Counts requests due after a real send. Under 5 due shows a count instead of %. Median days includes answered requests only." label="About response target" />}
+        tooltip={<RichTooltip title="Response target rule" description="Counts requests by the day they were due, after a real send. Under 5 due shows a count instead of %. Median days covers answered requests sent in this period." label="About response target" />}
         note={response.due
-          ? `${response.withinTarget} of ${plural(response.due, 'request')} sent and now due${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
-          : 'No request sent in this period is due yet'}
+          ? `${response.withinTarget} of ${plural(response.due, 'request')} due in this period${response.unanswered ? ` · ${response.unanswered} still unanswered` : ''}`
+          : 'No request came due in this period'}
         detail={response.medianDays === null ? '' : `Answers took a median of ${plural(response.medianDays, 'day')}`}
         compare={versusShare(response.withinTarget, response.due, previous.withinTarget, previous.due, rangeLabel)}
       />

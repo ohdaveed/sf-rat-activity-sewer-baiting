@@ -524,7 +524,7 @@ async function recordSend({ request, requestNumber, link, complaints, isUpdate }
     const linkFields = link && !revoked ? { pestecLinkVersion: link.version, pestecLinkExpiresAt: link.expiresAt } : {};
     await zite.sewerBaitingRequests.update({
       id: request.id,
-      // A test send is not a Pestec referral: no Sent status, no 14-day clock, no complaint note.
+      // A test send is not a Pestec referral: no Sent status, no response clock, no complaint note.
       // Record when it went so staff can see it, and keep the link details so the test email's form link works.
       record: isTestSend ? { demoSentAt: sentAt, ...linkFields } : {
         status: 'Sent to Pestec', sentToPestecAt: sentAt, needsResend: revoked || editedAt(now) !== editedAt(request), resendCount: (request.resendCount ?? 0) + 1,

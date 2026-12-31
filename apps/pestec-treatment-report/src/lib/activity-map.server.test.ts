@@ -89,7 +89,7 @@ describe('what Pestec is sent', () => {
     expect(sites.mosquito).toEqual([{ id: 'a1', kind: 'mosquito', address: '100 Main St, near 1st St, 94110', exactSpot: 'NW corner', latitude: 37.76, longitude: -122.42, day: ago(5), found: 'Mosquito larvae', level: 'High', times: 0 }]);
     expect(sites.baiting).toEqual([{
       id: 'r1', kind: 'baiting', requestNumber: 'SBR-1', address: '200 Oak St, 94117', exactSpot: '', latitude: 37.77, longitude: -122.43, status: 'Waiting', started: false, day: ago(12),
-      found: 'Rats, Droppings', level: 'Moderate', sentDay: ago(10), dueBy: addDays(ago(10), 14), instruction: '',
+      found: 'Rats, Droppings', level: 'Moderate', sentDay: ago(10), dueBy: addDays(ago(10), 30), instruction: '',
       places: [{ treat: 'Catch basin', address: '200 Oak St, 94117', exactSpot: 'SE corner', latitude: 37.7701, longitude: -122.4301 }],
     }]);
     for (const secret of SECRETS) expect(JSON.stringify(sites)).not.toContain(secret);

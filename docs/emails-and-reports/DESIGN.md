@@ -176,7 +176,7 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 - Every email uses plain words, the two Pestec gets included (David, Dec 26, 2026; this replaces the formal wording of Dec 25). Say who did what: "We found rodent activity", "You don’t need to sign in". Keep "Action required: Treat … by [date]" and the button names as they are.
 - The failure notice's subject is "Mosquito activity notice: " and the place. It is the one subject with a colon.
 - Fact labels and section headings stay as they are in every email, because Pestec copies data from them.
-- Give a due date once, as a date. Don't add "within 14 days" beside it.
+- Give a due date once, as a date. Don't add "within 30 days" beside it.
 - Say a fact once. A level is the bold value. Add the pill only when the level is High.
 - In staff emails, bait is "eaten", not "consumed".
 - Never put notice codes in an email. A baiting request number goes in the body, not the subject.

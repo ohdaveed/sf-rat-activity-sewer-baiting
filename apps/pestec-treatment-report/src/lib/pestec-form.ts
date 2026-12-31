@@ -5,8 +5,7 @@ import { looksLikePucId } from '../../../rat-complaint-reports/src/lib/structure
 // To add a Pestec question: add the field in the database, then one entry here and one control in LocationCard.
 
 export const FORM_VERSION = 2;
-/** DPH asks Pestec to treat within this many days of the baiting request email. */
-export const RESPONSE_TARGET_DAYS = 14;
+export { PESTEC_RESPONSE_TARGET_DAYS as RESPONSE_TARGET_DAYS } from '../../../rat-complaint-reports/src/lib/pestec-timing';
 export const MAX_LOCATIONS = 25;
 export const MAX_PHOTOS_PER_VISIT = 10;
 export const MAX_TEXT = 2000;
