@@ -170,10 +170,8 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
       )}
 
       <SheetPictures pictures={pictures} orderNumber={order.orderNumber} />
-      {!wrong.length && (
-        <ToggleRow id={`count-${order.orderNumber}`} checked={answers.rowCount === order.rows.length} onChange={checked => onAnswers({ rowCount: checked ? order.rows.length : null })}
-          label={`The log sheet has ${plural(order.rows.length, 'row')}`} description="Open it and look at the last row’s number. A row missed at the end can’t be found any other way." />
-      )}
+      <ToggleRow id={`count-${order.orderNumber}`} checked={answers.rowCount === order.rows.length} onChange={checked => onAnswers({ rowCount: checked ? order.rows.length : null })}
+        label={`The log sheet has ${plural(order.rows.length, 'row')}`} description="Open it and look at the last row’s number. A row missed at the end can’t be found any other way." />
       <Disclosure label={`All ${plural(order.rows.length, 'row')}${later ? `, ${later} to fix` : ''}`} bodyClassName="p-0">
         <ul className="divide-y divide-border">
           {order.rows.map(row => (

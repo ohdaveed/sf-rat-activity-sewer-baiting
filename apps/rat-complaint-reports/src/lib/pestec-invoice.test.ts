@@ -142,6 +142,9 @@ describe('checking before a save', () => {
     const answers = { requestNumber: '', visitType: 'Pulse baiting' as const, listChecked: false };
     expect(stillNeeded(order, { ...answers, rowCount: null }, '2026-12-31')).toEqual(['a check of the rows']);
     expect(stillNeeded(order, { ...answers, rowCount: 2 }, '2026-12-31')).toEqual([]);
+    // Saying the sheet's own total is wrong doesn't settle how many rows it has.
+    expect(stillNeeded({ ...order, units: 7 }, { ...answers, listChecked: true, rowCount: null }, '2026-12-31')).toEqual(['a check of the rows']);
+    expect(stillNeeded({ ...order, units: 7 }, { ...answers, listChecked: true, rowCount: 2 }, '2026-12-31')).toEqual([]);
     // Adding or removing a row asks again.
     expect(stillNeeded({ ...order, rows: order.rows.slice(0, 1) }, { ...answers, rowCount: 2 }, '2026-12-31')).toEqual(['a check of the rows']);
   });

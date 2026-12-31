@@ -334,7 +334,7 @@ export function stillNeeded(order: InvoiceOrder, answers: OrderAnswers, today: s
   if (answers.requestNumber === null) needed.push('the baiting request');
   if (!answers.visitType) needed.push('the visit type');
   if (rows) needed.push(rows === 1 ? '1 row to fix' : `${rows} rows to fix`);
-  if (listProblems(order).length ? !answers.listChecked : answers.rowCount !== order.rows.length) needed.push('a check of the rows');
+  if ((listProblems(order).length && !answers.listChecked) || answers.rowCount !== order.rows.length) needed.push('a check of the rows');
   return needed;
 }
 
