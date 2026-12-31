@@ -91,7 +91,7 @@ function SupervisorDashboard(){
     </dl>
     <p className="text-xs text-muted-foreground">As of {format(results.asOf)}. Signals are advisory; no requests or notices are sent here.</p>
     {message&&<div role="status" className="flex items-center gap-2 rounded border bg-success-soft p-3 text-sm text-success"><CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true"/>{message}</div>}
-    <div className="flex gap-2 border-b" aria-label="Treatment site sections">
+    <div role="group" aria-label="Treatment site sections" className="flex gap-2 border-b">
       <button type="button" aria-pressed={tab==='sites'} onClick={()=>setTab('sites')} className={'min-h-11 px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(tab==='sites'?'border-b-2 border-primary text-primary':'text-muted-foreground')}>Sites</button>
       <button type="button" aria-pressed={tab==='review'} onClick={()=>setTab('review')} className={'min-h-11 px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring '+(tab==='review'?'border-b-2 border-primary text-primary':'text-muted-foreground')}>Review queue ({results.review.length+results.pairs.length})</button>
     </div>
@@ -103,7 +103,7 @@ function SupervisorDashboard(){
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-primary" checked={followUp} onChange={e=>{setFollowUp(e.target.checked);setShown(PAGE);}}/>Needs attention only</label>
-        <div className="flex rounded-md border bg-card p-1" aria-label="Site display"><Button variant={map?'ghost':'secondary'} className="min-h-11" aria-pressed={!map} onClick={()=>setMap(false)}><List className="mr-1 h-4 w-4" aria-hidden="true"/>List</Button><Button variant={map?'secondary':'ghost'} className="min-h-11" aria-pressed={map} onClick={()=>setMap(true)}><MapIcon className="mr-1 h-4 w-4" aria-hidden="true"/>Map</Button></div>
+        <div role="group" aria-label="Site display" className="flex rounded-md border bg-card p-1"><Button variant={map?'ghost':'secondary'} className="min-h-11" aria-pressed={!map} onClick={()=>setMap(false)}><List className="mr-1 h-4 w-4" aria-hidden="true"/>List</Button><Button variant={map?'secondary':'ghost'} className="min-h-11" aria-pressed={map} onClick={()=>setMap(true)}><MapIcon className="mr-1 h-4 w-4" aria-hidden="true"/>Map</Button></div>
       </div>
       {map&&<TreatmentSiteMap sites={found} selected={selected} onSelect={select}/>}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

@@ -15,6 +15,8 @@ declare namespace NodeJS {
     ZITE_ANTHROPIC_ACCESS_TOKEN: string;
     /** github access token (github) */
     ZITE_GITHUB_ACCESS_TOKEN: string;
+    /** openai access token (openai) */
+    ZITE_OPENAI_ACCESS_TOKEN: string;
     ZITE_MAILTRAP_API_KEY: string;
     ZITE_MAILTRAP_SANDBOX_ID: string;
     ZITE_PESTEC_LINK_SECRET: string;

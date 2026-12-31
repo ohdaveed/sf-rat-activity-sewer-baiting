@@ -113,6 +113,8 @@ describe('treatment site screens',()=>{
   test('has named search, identity and map controls for supervisors',()=>{
     const html=render(<TreatmentSitesDashboard/>,[[['supervisors','me'],{isSupervisor:true}],[['treatment-sites','dashboard'],SITES]]);
     expect(html).toContain('Find a site');expect(html).toContain('Identity');expect(html).toContain('Site type');expect(html).toContain('Site display');
+    expect(html).toContain('role="group" aria-label="Treatment site sections"');
+    expect(html).toContain('role="group" aria-label="Site display"');
     expect(html).toContain(SITE.description);
   });
   test('verification does not begin with a confirmed answer',()=>{
