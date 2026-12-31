@@ -5,7 +5,7 @@ import { contractorProductLink } from './pesticide-catalog';
 import { contractorSiteCandidate } from './treatment-site';
 import { resolveTreatmentSite } from './treatment-site.server';
 import { loadPestecStatus } from './pestec-status.server';
-import { emptyLocation, mosquitoFound, type Submission } from '../../../pestec-treatment-report/src/lib/pestec-form';
+import { earliestVisitDay, emptyLocation, mosquitoFound, type Submission } from '../../../pestec-treatment-report/src/lib/pestec-form';
 import { panelPin, pestecMosquitoEmail, pestecMosquitoSubject } from '../../../pestec-treatment-report/src/lib/pestec-emails';
 import { MOSQUITO_ALERT_FALLBACK } from './baiting.server';
 import { emailMapImage } from './email-map-image.server';
@@ -52,7 +52,7 @@ const SAVED_ROWS_PAGE = 1_500;
 
 /** Request numbers, newest request first, a page at a time. */
 const REQUEST_NUMBERS = `
-  SELECT TRIM("requestNumber") AS "requestNumber", "locationOfSewer" AS address
+  SELECT TRIM("requestNumber") AS "requestNumber", "locationOfSewer" AS address, created_at AS "createdAt", "sentToPestecAt" AS "sentToPestecAt"
   FROM "SewerBaitingRequests"
   WHERE TRIM(COALESCE("requestNumber", '')) <> ''
   ORDER BY created_at DESC, id
@@ -65,7 +65,7 @@ async function loadRequests(): Promise<RequestChoice[]> {
     const { rows } = await zite.sql({ query: REQUEST_NUMBERS, params: [offset] });
     for (const row of rows) {
       const requestNumber = normalizeRequestNumber(String(row.requestNumber ?? ''));
-      if (requestNumber && !requests.has(requestNumber)) requests.set(requestNumber, { requestNumber, address: String(row.address ?? '').trim() });
+      if (requestNumber && !requests.has(requestNumber)) requests.set(requestNumber, { requestNumber, address: String(row.address ?? '').trim(), day: earliestVisitDay({ createdAt: row.createdAt as string | null, sentToPestecAt: row.sentToPestecAt as string | null }) });
     }
     if (rows.length < SAVED_ROWS_PAGE) break;
   }
@@ -240,6 +240,13 @@ export async function importPestecVisitsBatchServer(
           dateResponded: visit.dateResponded,
           error: visit.requestNumber ? `No baiting request found with Request Number ${visit.requestNumber}.` : 'This visit has no Request Number.',
         });
+        continue;
+      }
+
+      // The same rule as Pestec's own form. An invoice comes weeks after the work, when a newer request can be open there.
+      const earliest = fromInvoice && request ? earliestVisitDay(request) : '';
+      if (earliest && visit.dateResponded < earliest) {
+        failed.push({ requestNumber: visit.requestNumber, dateResponded: visit.dateResponded, error: `This work was done before ${visit.requestNumber} was made (${earliest}). Pick another request, or Routine service.` });
         continue;
       }
 

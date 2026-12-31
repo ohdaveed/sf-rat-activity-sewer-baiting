@@ -14,7 +14,7 @@ import { MOSQUITO_ALERT_DAYS, PESTEC_MOSQUITOES_SEEN_VALUES, PESTEC_MOSQUITO_LEV
 import { importPestecVisitsBatch } from '../lib/pestec-csv.functions';
 import type { PestecCsvImportContext } from '../lib/pestec-csv.server';
 import {
-  blankRow, findRequests, invoiceKey, isBaited, listProblems, NO_ANSWERS, readEvidence, reportedOnForm, requestsAt, rowProblems, stillNeeded, toVisit, unitsIn,
+  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, NO_ANSWERS, readEvidence, reportedOnForm, requestsAt, rowProblems, stillNeeded, toVisit, unitsIn,
   type InvoiceOrder, type InvoiceRow, type OrderAnswers, type RequestChoice, type RowProblem,
 } from '../lib/pestec-invoice';
 import { dropPictures, readPestecInvoice, type InvoiceStep, type ReadInvoice, type SheetPicture } from '../lib/read-pestec-invoice';
@@ -65,8 +65,9 @@ function RowFields({ row, only, onChange }: { row: InvoiceRow; only?: EditableFi
 }
 
 /** Which baiting request the order answers. Requests at the job's own address come first. */
-function RequestPicker({ order, requests, value, onPick }: { order: InvoiceOrder; requests: RequestChoice[]; value: string | null; onPick: (requestNumber: string) => void }) {
+function RequestPicker({ order, requests: all, value, onPick }: { order: InvoiceOrder; requests: RequestChoice[]; value: string | null; onPick: (requestNumber: string) => void }) {
   const [search, setSearch] = useState('');
+  const requests = useMemo(() => madeBy(all, order.day), [all, order.day]);
   const nearby = useMemo(() => requestsAt(requests, order.place), [requests, order.place]);
   const found = search.trim() ? findRequests(requests, search) : nearby;
   const picked = value && !found.some(item => item.requestNumber === value) ? requests.filter(item => item.requestNumber === value) : [];
@@ -74,10 +75,11 @@ function RequestPicker({ order, requests, value, onPick }: { order: InvoiceOrder
   return (
     <fieldset className="space-y-sm">
       <legend className="font-label text-label-md font-medium">Which baiting request is this for?</legend>
+      {order.day && <p className="font-body text-body-sm text-muted-foreground">Requests made after {formatFullDay(order.day)} aren’t listed.</p>}
       <SearchBar value={search} onValueChange={setSearch} placeholder="Search address or request number" aria-label={`Search baiting requests for order ${order.orderNumber}`} />
       {search.trim() && !found.length && <p role="status" className="font-body text-body-sm text-muted-foreground">No baiting request matches.</p>}
       <div className={choiceRowsClass}>
-        {[...picked, ...found].map(item => <RadioRow key={item.requestNumber} name={name} value={item.requestNumber} checked={value === item.requestNumber} title={item.address || 'No address'} detail={item.requestNumber} onPick={() => onPick(item.requestNumber)} />)}
+        {[...picked, ...found].map(item => <RadioRow key={item.requestNumber} name={name} value={item.requestNumber} checked={value === item.requestNumber} title={item.address || 'No address'} detail={[item.requestNumber, item.day && `made ${formatFullDay(item.day)}`].filter(Boolean).join(' · ')} onPick={() => onPick(item.requestNumber)} />)}
         <RadioRow name={name} value="" checked={value === ''} title="Routine service" detail="Not for a baiting request" onPick={() => onPick('')} />
       </div>
     </fieldset>
@@ -168,6 +170,10 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
       )}
 
       <SheetPictures pictures={pictures} orderNumber={order.orderNumber} />
+      {!wrong.length && (
+        <ToggleRow id={`count-${order.orderNumber}`} checked={answers.rowCount === order.rows.length} onChange={checked => onAnswers({ rowCount: checked ? order.rows.length : null })}
+          label={`The log sheet has ${plural(order.rows.length, 'row')}`} description="Open it and look at the last row’s number. A row missed at the end can’t be found any other way." />
+      )}
       <Disclosure label={`All ${plural(order.rows.length, 'row')}${later ? `, ${later} to fix` : ''}`} bodyClassName="p-0">
         <ul className="divide-y divide-border">
           {order.rows.map(row => (

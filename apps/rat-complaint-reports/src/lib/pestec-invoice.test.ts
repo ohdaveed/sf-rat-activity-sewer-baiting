@@ -1,7 +1,7 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
 import {
-  blankRow, buildOrders, findRequests, invoiceKey, listProblems, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestsAt, rowProblems, stillNeeded, toLocation, toVisit,
+  blankRow, buildOrders, findRequests, invoiceKey, listProblems, madeBy, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestsAt, rowProblems, stillNeeded, toLocation, toVisit,
   type InvoiceRow, type Word,
 } from './pestec-invoice';
 
@@ -92,6 +92,11 @@ describe('Pestec’s words', () => {
     expect(readEvidence('No Wire, Droppings, American Cockroaches')).toMatchObject({ evidence: ['Droppings', 'Other'], missingWire: true, notes: ['American cockroaches.'], unknown: [] });
     expect(readEvidence('None').evidence).toEqual(['None seen']);
     expect(readEvidence('Dropings').unknown).toEqual(['Dropings']);
+    // A list on two lines comes back with no comma between them.
+    expect(readEvidence('American Cockroaches Droppings')).toMatchObject({ evidence: ['Other', 'Droppings'], unknown: [] });
+    expect(readEvidence('Not Found No Wire')).toMatchObject({ notFound: true, missingWire: true, unknown: [] });
+    expect(readEvidence('Droppings Burows')).toMatchObject({ evidence: ['Droppings'], unknown: ['Burows'] });
+    expect(readEvidence('Nonesuch').unknown).toEqual(['Nonesuch']);
   });
 
   it('says why a manhole has no bait, in the form’s own words', () => {
@@ -127,9 +132,18 @@ describe('checking before a save', () => {
 
   it('lists what an order still needs', () => {
     const order = { orderNumber: '400001', day: '2026-12-02', otherDay: '', units: 12, place: '', rows: [row({}), row({ number: 2, address: '' })] };
-    expect(stillNeeded(order, NO_ANSWERS, '2026-12-31')).toEqual(['the baiting request', 'the visit type', '1 row to fix']);
-    expect(stillNeeded({ ...order, units: 90, rows: [row({})] }, { requestNumber: '', visitType: 'Pulse baiting', listChecked: false }, '2026-12-31')).toEqual(['a check of the rows']);
-    expect(stillNeeded({ ...order, rows: [row({ applied: '12' })] }, { requestNumber: '', visitType: 'Pulse baiting', listChecked: false }, '2026-12-01')).toEqual(['the work date']);
+    expect(stillNeeded(order, NO_ANSWERS, '2026-12-31')).toEqual(['the baiting request', 'the visit type', '1 row to fix', 'a check of the rows']);
+    expect(stillNeeded({ ...order, units: 90, rows: [row({})] }, { requestNumber: '', visitType: 'Pulse baiting', listChecked: false, rowCount: 1 }, '2026-12-31')).toEqual(['a check of the rows']);
+    expect(stillNeeded({ ...order, rows: [row({ applied: '12' })] }, { requestNumber: '', visitType: 'Pulse baiting', listChecked: false, rowCount: 1 }, '2026-12-01')).toEqual(['the work date']);
+  });
+
+  it('asks how many rows the sheet has, because a row missed at the end leaves no gap', () => {
+    const order = { orderNumber: '400001', day: '2026-12-02', otherDay: '', units: 6, place: '', rows: [row({}), row({ number: 2, applied: '', consumed: '', evidence: 'Inaccessible' })] };
+    const answers = { requestNumber: '', visitType: 'Pulse baiting' as const, listChecked: false };
+    expect(stillNeeded(order, { ...answers, rowCount: null }, '2026-12-31')).toEqual(['a check of the rows']);
+    expect(stillNeeded(order, { ...answers, rowCount: 2 }, '2026-12-31')).toEqual([]);
+    // Adding or removing a row asks again.
+    expect(stillNeeded({ ...order, rows: order.rows.slice(0, 1) }, { ...answers, rowCount: 2 }, '2026-12-31')).toEqual(['a check of the rows']);
   });
 
   it('saves an order under its own number, whatever request it goes to', () => {
@@ -140,7 +154,11 @@ describe('checking before a save', () => {
 });
 
 describe('finding the request', () => {
-  const requests = [{ requestNumber: 'SBR-2026-00001', address: '1 Test St' }, { requestNumber: 'SBR-2026-00012', address: '12 Test Ave' }];
+  const requests = [{ requestNumber: 'SBR-2026-00001', address: '1 Test St', day: '2026-11-30' }, { requestNumber: 'SBR-2026-00012', address: '12 Test Ave', day: '2026-12-20' }];
+  it('leaves out requests made after the work', () => {
+    expect(madeBy(requests, '2026-12-02')).toEqual([requests[0]!]);
+    expect(madeBy(requests, '2026-12-20')).toEqual(requests);
+  });
   it('searches number and address, and offers the job’s own address', () => {
     expect(findRequests(requests, 'test').length).toBe(2);
     expect(findRequests(requests, '00012')).toEqual([requests[1]!]);

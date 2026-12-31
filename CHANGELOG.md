@@ -2,8 +2,8 @@
 
 ## 2026-12-31
 - **Supervisors can upload Pestec's invoice** (David chose this). Not live until the staff app is published.
-  - Pestec results: **Import Pestec CSV** is now **Import from Pestec**, and it also takes the invoice PDF. It reads the "Pestec Manhole Log Sheet" pages, checks each order's row count and total against the sheet, and lists the rows that need a look.
-  - For each order the supervisor picks the baiting request, or **Routine service** when there is none, and the visit type. Nothing is chosen for them. The log sheet can be opened beside the rows, and any row can be fixed, added or removed.
+  - Pestec results: **Import Pestec CSV** is now **Import from Pestec**, and it also takes the invoice PDF. It reads the "Pestec Manhole Log Sheet" pages, checks each order's row numbers and total against the sheet, and lists the rows that need a look. The supervisor confirms how many rows the sheet has, because a row missed at the end leaves no gap.
+  - For each order the supervisor picks the baiting request, or **Routine service** when there is none, and the visit type. Nothing is chosen for them. A request made after the work can't be picked. The log sheet can be opened beside the rows, and any row can be fixed, added or removed.
   - The PDF is read on the device and isn't uploaded or kept. The part that reads pictures (Tesseract) comes with the app, about 7 MB, and loads only when an invoice has picture pages.
   - An order is saved once, by its order number. Uploading the same invoice again skips it.
   - Bait is saved as Take Down II Soft Bait in blocks, the word on Pestec's invoice. The technician is saved as "Pestec (invoice)", and names on the sheet aren't read.

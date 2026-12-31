@@ -180,30 +180,34 @@ export function buildOrders(pages: readonly ReportPage[], sheets: readonly LogSh
   return [...orders.values()];
 }
 
-/** Pestec's words for why a manhole has no bait. */
-const NOT_REACHED = /^inaccess/i;
-const NOT_FOUND = /^not found$/i;
 type Signs = { evidence: PestecEvidenceValue[]; missingWire: boolean; moldy: boolean; mosquitoes: boolean; notReached: boolean; notFound: boolean; notes: string[]; unknown: string[] };
+/** Pestec's words, each one whole. */
+const SIGNS: Array<[RegExp, (signs: Signs) => void]> = [
+  [/^none$/, signs => { signs.evidence.push('None seen'); }],
+  [/^gnaw/, signs => { signs.evidence.push('Gnawing'); }],
+  [/^dropping/, signs => { signs.evidence.push('Droppings'); }],
+  [/^no wire$/, signs => { signs.missingWire = true; }],
+  [/^mou?ldy bait$/, signs => { signs.moldy = true; }],
+  [/^mosquito/, signs => { signs.mosquitoes = true; }],
+  [/^inaccessible$/, signs => { signs.notReached = true; }],
+  [/^not found$/, signs => { signs.notFound = true; }],
+  [/cockroach/, signs => { signs.evidence.push('Other'); signs.notes.push('American cockroaches.'); }],
+  // Pestec doesn't say what was sighted, so its own word is kept.
+  [/^sighting/, signs => { signs.evidence.push('Other'); signs.notes.push('Pestec wrote “Sightings”.'); }],
+];
+const SIGN_WORDS = /\b(?:none|gnaw(?:ing)?s?|droppings?|no wire|mou?ldy bait|mosquito(?:e?s)?|inaccessible|not found|(?:american )?cockroach(?:es)?|sightings?)\b/gi;
 
 /** Pestec's "Evidence of activity" mixes signs, missing parts, and why a manhole was skipped. This sorts them. */
 export function readEvidence(text: string): Signs {
   const signs: Signs = { evidence: [], missingWire: false, moldy: false, mosquitoes: false, notReached: false, notFound: false, notes: [], unknown: [] };
-  const add = (value: PestecEvidenceValue) => { if (!signs.evidence.includes(value)) signs.evidence.push(value); };
-  for (const part of text.split(/[,;]+/).map(item => item.trim().replace(/\.$/, '')).filter(Boolean)) {
-    if (/^none$/i.test(part)) add('None seen');
-    else if (/^gnaw/i.test(part)) add('Gnawing');
-    else if (/^dropping/i.test(part)) add('Droppings');
-    else if (/^no wire$/i.test(part)) signs.missingWire = true;
-    else if (/^mou?ldy bait$/i.test(part)) signs.moldy = true;
-    else if (/^mosquito/i.test(part)) signs.mosquitoes = true;
-    else if (NOT_REACHED.test(part)) signs.notReached = true;
-    else if (NOT_FOUND.test(part)) signs.notFound = true;
-    else if (/^(?:american )?cockroach/i.test(part)) { add('Other'); signs.notes.push('American cockroaches.'); }
-    // Pestec doesn't say what was sighted, so its own word is kept.
-    else if (/^sighting/i.test(part)) { add('Other'); signs.notes.push('Pestec wrote “Sightings”.'); }
-    else signs.unknown.push(part);
+  for (const part of text.replace(/\s+/g, ' ').split(/[,;]/)) {
+    // A list that runs on to a second line can lose its comma, so a part can hold more than one sign.
+    for (const [found] of part.matchAll(SIGN_WORDS)) SIGNS.find(([word]) => word.test(found.toLowerCase()))![1](signs);
+    // Whatever is left was not understood, and is never dropped quietly.
+    const left = part.replace(SIGN_WORDS, ' ').replace(/\s+/g, ' ').trim();
+    if (/[^\s.]/.test(left)) signs.unknown.push(left);
   }
-  return signs;
+  return { ...signs, evidence: [...new Set(signs.evidence)], notes: [...new Set(signs.notes)] };
 }
 
 const NUMBER = /^\d{1,4}$/;
@@ -297,7 +301,10 @@ export const toVisit = (order: InvoiceOrder, { requestNumber, visitType }: { req
   rowNumbers: order.rows.map((row, index) => row.number ?? index + 1),
 });
 
-export type RequestChoice = { requestNumber: string; address: string };
+/** `day` is the first day a visit can answer it, or blank when it isn't known. */
+export type RequestChoice = { requestNumber: string; address: string; day: string };
+/** Work done before a request was made doesn't answer it. */
+export const madeBy = (requests: readonly RequestChoice[], day: string) => requests.filter(item => !item.day || !day || item.day <= day);
 const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 
 /** Requests whose number or address has every word typed. */
@@ -316,8 +323,8 @@ export const requestsAt = (requests: readonly RequestChoice[], place: string) =>
 };
 
 /** What the supervisor says about a whole order. `requestNumber` is null until they pick, and blank for routine service. */
-export type OrderAnswers = { requestNumber: string | null; visitType: PestecVisitType | ''; /** They checked the sheet, and its own total or numbering is off. */ listChecked: boolean };
-export const NO_ANSWERS: OrderAnswers = { requestNumber: null, visitType: '', listChecked: false };
+export type OrderAnswers = { requestNumber: string | null; visitType: PestecVisitType | ''; /** They checked the sheet, and its own total or numbering is off. */ listChecked: boolean; /** How many rows they say the sheet has. A row missed at the end leaves no gap to find. */ rowCount: number | null };
+export const NO_ANSWERS: OrderAnswers = { requestNumber: null, visitType: '', listChecked: false, rowCount: null };
 
 /** What an order still needs before it can be saved, in words that end "Still needed: ". Empty when it is ready. */
 export function stillNeeded(order: InvoiceOrder, answers: OrderAnswers, today: string): string[] {
@@ -327,7 +334,7 @@ export function stillNeeded(order: InvoiceOrder, answers: OrderAnswers, today: s
   if (answers.requestNumber === null) needed.push('the baiting request');
   if (!answers.visitType) needed.push('the visit type');
   if (rows) needed.push(rows === 1 ? '1 row to fix' : `${rows} rows to fix`);
-  if (listProblems(order).length && !answers.listChecked) needed.push('a check of the rows');
+  if (listProblems(order).length ? !answers.listChecked : answers.rowCount !== order.rows.length) needed.push('a check of the rows');
   return needed;
 }
 

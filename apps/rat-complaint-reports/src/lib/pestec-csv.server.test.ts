@@ -170,6 +170,14 @@ describe('importing an order from an invoice', () => {
     expect(tables.pestecTreatmentLocations).toHaveLength(2);
   });
 
+  it('refuses a request that was made after the work', async () => {
+    Object.assign(tables.sewerBaitingRequests![0]!, { createdAt: '2026-12-21T18:00:00Z' });
+    const result = await importPestecVisitsBatchServer(supervisor, [order]);
+    expect(result.failed[0]?.error).toContain('This work was done before SBR-1 was made (2026-12-21)');
+    expect(tables.pestecTreatmentVisits ?? []).toHaveLength(0);
+    expect(await importPestecVisitsBatchServer(supervisor, [routine])).toMatchObject({ visitsCreated: 1, failed: [] });
+  });
+
   it('sends no mosquito alert for routine service, and leaves an unasked question blank', async () => {
     const today = new Date().toISOString().slice(0, 10);
     const buggy = { ...location, mosquitoesSeen: 'Larvae', mosquitoLevel: 'High' };
