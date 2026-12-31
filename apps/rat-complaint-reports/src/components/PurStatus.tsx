@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
+import { sfDateTime } from '../lib/activity-row';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { isInPur, lastPurMark, lastPurUndo, purTask } from '../lib/pesticide';
 import { markPur } from '../lib/pesticide.functions';
@@ -11,8 +12,6 @@ import { AddEpaNumber } from './PesticideCorrection';
 import { RichTooltip } from './RichTooltip';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
-
-const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 
 /** The list this sits in, which takes focus when the report leaves it. */
 export const MOSQUITO_RESULTS_ID = 'mosquito-results';
@@ -104,7 +103,7 @@ export function PurDone({ pur, className }: { pur: Pur; className?: string }) {
     <div className={cn('flex flex-wrap items-center gap-x-3 font-body text-body-sm', className)}>
       <p className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-        <span><span className="font-medium">{!pur.inPur ? 'Removed from PUR' : pur.blocked.length ? 'The rest was added to PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {dateTime.format(new Date(last.at))}</span></span>
+        <span><span className="font-medium">{!pur.inPur ? 'Removed from PUR' : pur.blocked.length ? 'The rest was added to PUR' : 'Added to PUR'} </span><span className="tabular-nums text-muted-foreground">by {last.by} · {sfDateTime(last.at)}</span></span>
       </p>
       <PurUndo pur={pur} />
     </div>
@@ -117,8 +116,8 @@ export function PurHistoryList({ pur, className }: { pur: Pur; className?: strin
   if (!pur.earlier) return null;
   return (
     <ul aria-label="PUR history" className={cn('space-y-1 font-body text-body-sm tabular-nums', className)}>
-      {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {dateTime.format(new Date(last.at))}</span>{/* Among field notes, a bare Undo could read as undoing an edit. */}<PurUndo pur={pur} words="Undo PUR mark" /></li>}
-      {undone && <li>A later mark was undone by {undone.by} · {dateTime.format(new Date(undone.at))}</li>}
+      {pur.due && last && <li className="flex flex-wrap items-center gap-x-3"><span>Marked in PUR by {last.by} · {sfDateTime(last.at)}</span>{/* Among field notes, a bare Undo could read as undoing an edit. */}<PurUndo pur={pur} words="Undo PUR mark" /></li>}
+      {undone && <li>A later mark was undone by {undone.by} · {sfDateTime(undone.at)}</li>}
     </ul>
   );
 }

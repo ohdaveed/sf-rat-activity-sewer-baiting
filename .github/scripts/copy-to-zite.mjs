@@ -82,7 +82,7 @@ export const READ_ZITE = "git ls-tree -r -z HEAD | gzip -c | base64 -w0";
 export const LAST_COPY = "git log -1 --format=%B --grep='^Copied from GitHub [0-9a-f]\\{40\\}$'";
 export const unpackScript = ({ write, remove }) => [
   'set -e',
-  ...(write.length ? [`base64 -d ${UPLOAD} | tar -xzf -`, `rm -f ${UPLOAD}`] : []),
+  ...(write.length ? [`base64 -d < ${UPLOAD} | tar -xzf -`, `rm -f ${UPLOAD}`] : []),
   ...(remove.length ? [`rm -f -- ${remove.map(quote).join(' ')}`] : []),
 ].join('\n');
 export const commitMessage = ({ subject, headSha }) => `${subject}\n\nCopied from GitHub ${headSha}`;

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
+import { sfDateTime } from '../lib/activity-row';
 import { amountText } from '../lib/pest-details';
 import { appliedAtProblem, CORRECTION_REASONS, correctionProblem, isInPur, mayBeInPur, newPesticide, PESTICIDE_CHOICES, pesticideAnswer, pesticideProblem, pesticideRecords, removesApplication, type CorrectionReason } from '../lib/pesticide';
 import { correctPesticideApplication } from '../lib/pesticide.functions';
@@ -21,9 +22,8 @@ import { PesticideFields } from './PesticideFields';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
 
-const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 // Says what the time is the time of. The report above has its own time, for when the mosquitoes were seen.
-export const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${dateTime.format(new Date(value))}` : 'Time not recorded');
+export const appliedTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Applied ${sfDateTime(value)}` : 'Time not recorded');
 
 /** Each product applied, what was corrected, and a way for a supervisor to edit it until it is in PUR. */
 export function PesticideList({ items, location, showTime = true, showPur = false, label = 'Pesticide applied', className }: { items: Applied[]; location: string; showTime?: boolean; /** Says which products are in PUR, when another on the report isn't. */ showPur?: boolean; label?: string; className?: string }) {

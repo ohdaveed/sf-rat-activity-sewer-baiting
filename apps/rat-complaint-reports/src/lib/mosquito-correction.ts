@@ -1,3 +1,4 @@
+import { sfDateTime } from './activity-row';
 import { joinPlaces, LIFE_STAGES, sidesAndNote, STREET_SIDES, WATER_SOURCES, type LifeStage, type StandingWater, type StreetSide, type WaterSource } from './pest-details';
 import { isTreatmentFailure, type PesticideCorrection } from './pesticide';
 import type { SignLevel } from './sign-levels';
@@ -74,14 +75,12 @@ const minute = (value: string) => { const time = Date.parse(value); return Numbe
 /** The form shows no seconds, so times in the same minute are the same time. */
 export const sameTime = (a: string, b: string) => minute(a) === minute(b);
 
-const dateTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' });
 const stagesOf = (answers: MosquitoAnswers) => LIFE_STAGES.filter(stage => answers.lifeStages.includes(stage)).join(', ');
 
 /** The history with this change added, or null when nothing changed. Only the answers that changed are listed. */
 export function correctMosquito(saved: MosquitoAnswers, next: MosquitoAnswers, history: readonly PesticideCorrection[], by: { name: string; at: string }): PesticideCorrection[] | null {
-  const time = (value: string) => (minute(value) === null ? '' : dateTime.format(new Date(value)));
   const rows: Array<[string, string, string, boolean]> = [
-    ['Seen', time(saved.observedAt), time(next.observedAt), sameTime(saved.observedAt, next.observedAt)],
+    ['Seen', sfDateTime(saved.observedAt), sfDateTime(next.observedAt), sameTime(saved.observedAt, next.observedAt)],
     ['Standing water', saved.standingWater, next.standingWater, saved.standingWater === next.standingWater],
     ['Water in', saved.waterSource, next.waterSource, saved.waterSource === next.waterSource],
     ['Life stage', stagesOf(saved), stagesOf(next), stagesOf(saved) === stagesOf(next)],

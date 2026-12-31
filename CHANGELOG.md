@@ -14,6 +14,9 @@
   - The sheet has no map pins, so these rows don't make treatment sites yet.
 
 ## 2026-12-30
+- **Dates with a time read the same on every device** (David asked). Not live until the staff app is published.
+  - They always read "Dec 22, 2026, 10:15 AM". Safari, and Bun on a Mac, wrote "Dec 22, 2026 at 10:15 AM", which also failed 7 unit tests on a Mac.
+  - `.node-version` picks Node 24, the version GitHub's checks use.
 - **Both apps were published with everything up to #281.** This was checked in Zite at 6:36 PM on Dec 30. Lines below that say "not live" were written before that.
 - **Three new pages under More** (#268, #276, #269). Live in the staff app.
   - **Treatment sites** (supervisors): each physical spot, such as one manhole or tree well burrow, with its activity, Pestec visits, requests and pesticide in one history. It says which sites may need attention and why. A supervisor can mark a site verified and link a report that has no site. Nothing is merged or sent.

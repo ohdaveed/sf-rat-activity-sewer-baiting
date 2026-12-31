@@ -6,7 +6,7 @@ pre-commit:
         if [ ! -d .codegraph ] || ! command -v codegraph >/dev/null 2>&1 || ! command -v bun >/dev/null 2>&1; then
           exit 0
         fi
-        AFFECTED=$(git diff --cached --name-only --diff-filter=ACMR | codegraph affected --stdin --quiet)
+        AFFECTED=$(git diff --cached --name-only --diff-filter=ACMR | codegraph affected --stdin --quiet | sed "s|^|./|")
         if [ -n "$AFFECTED" ]; then
           bun test $AFFECTED
         fi
