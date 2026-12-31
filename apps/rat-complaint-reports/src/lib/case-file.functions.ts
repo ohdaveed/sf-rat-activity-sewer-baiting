@@ -10,7 +10,7 @@ import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { movedOutsideSf, OUTSIDE_SF } from './sf-bounds';
 import { toActivityView, toComplaintSummary } from './reports.server';
 import { isComplaintDay } from './complaint-day';
-import { duplicate311CaseNumberMessage, find311CaseNumberConflict } from './complaint-case-number.server';
+import { claim311CaseNumber } from './complaint-case-number.server';
 import {
   ACTIVITY_LEVELS,
   ACTIVITY_SIGNS,
@@ -82,15 +82,12 @@ export const editComplaintDetails = signedInFn({
     if (dateReceived && dateReceived !== existing.dateReceived && !isComplaintDay(dateReceived)) {
       throw new ZiteError('BAD_REQUEST', 'Enter a date like 12/26/2026.');
     }
-    const caseNumber = data.caseNumber?.trim() || '';
-    if (await find311CaseNumberConflict(caseNumber, data.id)) {
-      throw new ZiteError('CONFLICT', duplicate311CaseNumberMessage(caseNumber));
-    }
 
     const lat = data.latitude ?? null;
     const lng = data.longitude ?? null;
     if (movedOutsideSf({ latitude: existing.latitude ?? null, longitude: existing.longitude ?? null }, { latitude: lat, longitude: lng })) throw new ZiteError('BAD_REQUEST', OUTSIDE_SF);
     const geocodeStatus = geocodeStatusForCoords(lat, lng);
+    await claim311CaseNumber(data.id, data.caseNumber, existing._311CaseNumber);
 
     await zite.complaints.update({
       id: data.id,
