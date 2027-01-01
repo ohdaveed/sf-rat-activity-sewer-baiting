@@ -10,12 +10,12 @@ import { Card } from '@project/components/ui/card';
 import { Input } from '@project/components/ui/input';
 import { Textarea } from '@project/components/ui/textarea';
 import { Spinner } from '@project/components/ui/spinner';
-import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, nextStructure, quickDays, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
+import { MAX_LOCATIONS, MAX_PHOTOS_PER_VISIT, RESPONSE_TARGET_DAYS, VISIT_TYPES, isFirstVisit, quickDays, sfToday, structureKey, structureLabel, structuresAddedSince, structuresToTreat, submissionSchema, type LinkParams, type StructureToTreat } from '../lib/pestec-form';
 import { formatDay } from '../lib/dates';
 import { LevelText } from '../../../rat-complaint-reports/src/components/LevelText';
 import { clearOldDrafts, draftStore, phoneStorage, technicianName } from '../lib/drafts';
 import { focusFirstProblem } from '../lib/focus';
-import { cardsDone, doneSummary, fixMessage, newFormLocation, newKey, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
+import { addFormLocation, cardsDone, doneSummary, fixMessage, newFormLocation, newKey, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from '../lib/form-state';
 import { scrollBehavior } from '../../../rat-complaint-reports/src/lib/motion';
 import { submitPestecVisit } from '../lib/pestec.functions';
 import { formLocation } from '../../../rat-complaint-reports/src/lib/pestec-status';
@@ -196,21 +196,7 @@ export function TreatmentForm({ link, request, baitProducts, visits, allVisits, 
     ? { ...current, visit: { ...current.visit, photos: [...current.visit.photos, photo] } }
     : { ...current, locations: current.locations.map(row => (row.key === cardKey ? { ...row, photos: [...row.photos, photo] } : row)) }));
   const notePhotos = (picker: string, status: PhotoStatus | null) => setPhotoStatus(({ [picker]: _old, ...others }) => (status ? { ...others, [picker]: status } : others));
-  const addLocation = () => setState(current => {
-    const last = current.locations.at(-1);
-    const first = current.locations[0];
-    return {
-      ...current,
-      locations: [...current.locations, newFormLocation({
-        structureType: nextStructure(last?.structureType),
-        baitProduct: last?.baitProduct ?? '',
-        baitProductOther: last?.baitProductOther ?? '',
-        baitUnit: last?.baitUnit ?? null,
-        latitude: first?.latitude ?? '',
-        longitude: first?.longitude ?? '',
-      })],
-    };
-  });
+  const addLocation = () => setState(addFormLocation);
   /** Takes a card off at once, with ten seconds to change your mind. Asking first would slow down every removal. */
   const removeLocation = (card: FormLocation, index: number) => {
     const from = shown.current;

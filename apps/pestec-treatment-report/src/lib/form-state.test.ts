@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clearOldDrafts, draftStore, technicianName } from './drafts';
-import { cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
+import { addFormLocation, cardsDone, doneSummary, errorMap, fixMessage, newFormLocation, progressLine, putBack, reportSummary, stateFromVisit, submissionErrors, toSubmission, type FormLocation, type FormState, type SavedVisit } from './form-state';
 import { earliestVisitDay, notesWithSpot, splitSpot, submissionSchema } from './pestec-form';
 
 const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
@@ -9,6 +9,22 @@ const formWith = (...cards: Array<Partial<FormLocation>>): FormState => ({
   locations: cards.map(card => newFormLocation({ structureType: 'Catch basin', location: '100 Main St', treated: 'Not baited', obstructed: false, standingWater: 'No', notes: 'Access was blocked', ...card })),
 });
 const sentBy = (state: FormState) => submissionSchema.parse(toSubmission(state)).locations[0]!;
+
+it('keeps GPS on its own card when another address is added without a phone fix', () => {
+  const state = addFormLocation(formWith({ structureType: 'Burrow', latitude: '37.76', longitude: '-122.42', baitUnit: 'Blocks' }));
+  const added = state.locations[1]!;
+  assert.equal(added.structureType, 'Burrow');
+  assert.equal(added.baitUnit, 'Blocks');
+  assert.deepEqual([added.latitude, added.longitude], ['', '']);
+
+  added.location = '200 Main St';
+  const pins = () => toSubmission(state).locations.map(row => [row.latitude, row.longitude]);
+  assert.deepEqual(pins(), [[37.76, -122.42], [null, null]]);
+
+  added.latitude = '37.78';
+  added.longitude = '-122.41';
+  assert.deepEqual(pins(), [[37.76, -122.42], [37.78, -122.41]]);
+});
 
 describe('answers that are no longer on screen', () => {
   it('drops larvae after standing water goes back to No, with or without a level', () => {

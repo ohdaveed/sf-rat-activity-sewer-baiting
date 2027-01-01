@@ -1,4 +1,4 @@
-import { dropHiddenAnswers, emptyLocation, locationIssues, notesWithSpot, OTHER_PRODUCT, splitSpot, structureLabel, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
+import { dropHiddenAnswers, emptyLocation, locationIssues, nextStructure, notesWithSpot, OTHER_PRODUCT, splitSpot, structureLabel, submissionSchema, type LocationInput, type VisitInput } from './pestec-form';
 import type { loadSentVisits } from './pestec.server';
 
 /** A visit already sent to DPH, as the page loads it. */
@@ -29,6 +29,19 @@ export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in cr
 export function newFormLocation(seed: Partial<FormLocation> = {}): FormLocation {
   const base = emptyLocation();
   return { ...base, structureType: null, treated: null, obstructed: null, key: newKey(), baitPlaced: '', baitConsumed: '', latitude: '', longitude: '', showMosquito: false, ...seed };
+}
+
+export function addFormLocation(current: FormState): FormState {
+  const last = current.locations.at(-1);
+  return {
+    ...current,
+    locations: [...current.locations, newFormLocation({
+      structureType: nextStructure(last?.structureType),
+      baitProduct: last?.baitProduct ?? '',
+      baitProductOther: last?.baitProductOther ?? '',
+      baitUnit: last?.baitUnit ?? null,
+    })],
+  };
 }
 
 const toNumber = (value: string) => {
