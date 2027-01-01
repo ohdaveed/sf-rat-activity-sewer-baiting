@@ -51,7 +51,8 @@ const reportsQuery = ({ page, query, report, technician, applied, missingEpa, un
   staleTime: 30_000,
 });
 const portalTransferQuery = (cursor: number, all: boolean) => queryOptions({
-  queryKey: ['portalTransfer', all, cursor],
+  // Under mosquitoReports, so every save that refreshes the list refreshes this too.
+  queryKey: ['mosquitoReports', 'portal', all, cursor],
   queryFn: () => listPortalTransfers({ data: { cursor, all } }),
   staleTime: 30_000,
 });
@@ -301,7 +302,7 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
           {hasDetails && (
             <Disclosure look="plain" className="min-w-0 flex-1 font-body text-body-sm text-muted-foreground" bodyClassName="space-y-1" label="More details">
                 {treated && <p>{report.level && <><LevelText level={report.level} noun="mosquito activity" /> · </>}{seen}</p>}
-                {treated && <p>{seenTime(report.observedAt)}</p>}
+                {treated && report.reportType && <p>{seenTime(report.observedAt)}</p>}
                 {report.notes && <p className="whitespace-pre-wrap break-words">{report.notes}</p>}
                 <CorrectionHistory items={report.corrections} />
                 <PurHistoryList pur={pur} />

@@ -10,10 +10,12 @@ import { ACTIVITY_LOCATION_SQL } from './sql-pages';
 const PAGE_SIZE = 50;
 /** Alerts weren't recorded before this, so an older report without one says nothing about its email. */
 const ALERTS_RECORDED_FROM = '2026-12-25T16:00:00Z';
-/** Logged a few minutes ago or more, and no alert went out. */
-const ALERT_MISSING_SQL = `(a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
+/** Mosquitoes logged a few minutes ago or more, and no alert went out. An entry that only records pesticide has no alert to send. */
+const ALERT_MISSING_SQL = `(a."mosquitoReportType" IS NOT NULL AND a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
 /** A linked pesticide record, or the one product the older form kept on the activity itself. */
 const HAS_PESTICIDE_SQL = `(COALESCE(a."pesticideProduct", '') <> '' OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))`;
+/** When it happened. An entry that only records pesticide has no time mosquitoes were seen, so it goes by when the pesticide was applied. */
+const HAPPENED_AT_SQL = `COALESCE(a."mosquitoObservedAt", (SELECT MAX(p."appliedAt") FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" WHERE ap."activityAreasId" = a.id), a."loggedAt")`;
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 /**
@@ -94,7 +96,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
         FROM "ActivityAreas" a
         LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
         WHERE ${visible} AND ${shown} AND ${filters}
-        ORDER BY a."mosquitoObservedAt" DESC NULLS LAST, a.id DESC
+        ORDER BY ${HAPPENED_AT_SQL} DESC NULLS LAST, a.id DESC
         LIMIT ${PAGE_SIZE} OFFSET ${data.page * PAGE_SIZE}`,
       params,
     }),

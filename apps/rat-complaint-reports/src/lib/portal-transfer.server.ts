@@ -1,5 +1,6 @@
 import { zite } from './db.server';
 import { isInPur, readCorrections, readPurHistory } from './pesticide';
+import { staffPurApplication } from './pesticide-applications.server';
 
 const PAGE_SIZE = 50;
 const SCAN_SIZE = 200;
@@ -43,7 +44,8 @@ async function readRows(offset: number, limit: number) {
       LEFT JOIN "ActivityAreas" a ON a.id = ap."activityAreasId"
       LEFT JOIN "ziteUsers" u ON u.id = p."appliedBy"->>0
       WHERE lower(btrim(COALESCE(p.product, ''))) IN ('cocobear oil', 'fourstar briquet')
-        AND NOT COALESCE(p."enteredByMistake", false)
+        -- The same applications the monthly summary counts, so a practice record is never copied into the state portal.
+        AND ${staffPurApplication('p')}
       ORDER BY p."appliedAt" DESC NULLS LAST, p.id DESC
       LIMIT ${limit} OFFSET $1::int`,
     params: [offset],

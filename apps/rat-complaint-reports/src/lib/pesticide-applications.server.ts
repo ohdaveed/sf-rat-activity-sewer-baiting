@@ -19,6 +19,21 @@ export function inSanFrancisco(row: Record<string, unknown>): boolean {
 const notPractice = (row: string) => `COALESCE(${row}."location", '') NOT ILIKE 'TEST%' AND COALESCE(${row}."location", '') NOT ILIKE 'DEMO%'`;
 const sfDay = (column: string) => `(${column} AT TIME ZONE 'America/Los_Angeles')::date`;
 
+/** The same rule as inSanFrancisco, for a question that can't filter its rows afterwards. */
+const sfPlace = (zip: string, lat: string, lng: string) => {
+  const cleanZip = `BTRIM(COALESCE(${zip}, ''))`;
+  const latitude = `COALESCE(${lat}::float8, 0)`;
+  const longitude = `COALESCE(${lng}::float8, 0)`;
+  const hasPin = `(${latitude} <> 0 AND ${longitude} <> 0)`;
+  return `(${cleanZip} LIKE '941%' OR (${cleanZip} = '' AND NOT ${hasPin}) OR (${hasPin} AND ${latitude} BETWEEN 37.70 AND 37.84 AND ${longitude} BETWEEN -122.52 AND -122.35))`;
+};
+/** Applications that go in staff's PUR: not a mistake, tied to staff activity, not practice, and in San Francisco. */
+export const staffPurApplication = (row: string) => `NOT COALESCE(${row}."enteredByMistake", false)
+        AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" AS "staff" WHERE "staff"."pesticideApplicationsId" = ${row}.id)
+        ${archiveTablesOn() ? '' : `AND NOT EXISTS (SELECT 1 FROM "PestecTreatmentLocationsPesticideApplications" AS "contractor" WHERE "contractor"."pesticideApplicationsId" = ${row}.id)`}
+        AND ${notPractice(row)}
+        AND ${sfPlace(`${row}."zipCode"`, `${row}."latitude"`, `${row}."longitude"`)}`;
+
 /** Every application from `start` up to, but not including, `end`. Both are San Francisco days, YYYY-MM-DD. */
 export async function loadApplications(start: string, end: string, includePractice = false): Promise<ReportedApplication[]> {
   const found: ReportedApplication[] = [];
@@ -52,23 +67,12 @@ export async function loadApplications(start: string, end: string, includePracti
 
 /** Aggregates the monthly PUR rows in the database instead of transferring every application to the page. */
 export async function loadMonthlyApplicationSummary(start: string, end: string): Promise<SummaryRow[]> {
-  const sfPlace = (zip: string, lat: string, lng: string) => {
-    const cleanZip = `BTRIM(COALESCE(${zip}, ''))`;
-    const latitude = `COALESCE(${lat}::float8, 0)`;
-    const longitude = `COALESCE(${lng}::float8, 0)`;
-    const hasPin = `(${latitude} <> 0 AND ${longitude} <> 0)`;
-    return `(${cleanZip} LIKE '941%' OR (${cleanZip} = '' AND NOT ${hasPin}) OR (${hasPin} AND ${latitude} BETWEEN 37.70 AND 37.84 AND ${longitude} BETWEEN -122.52 AND -122.35))`;
-  };
   const { rows } = await zite.sql({
     query: `WITH "ApplicationsForMonth" AS (
       SELECT p."product" AS "product", p."registrationNumber" AS "registration", p."amount"::float8 AS "amount", p."unit" AS "unit"
       FROM "PesticideApplications" AS "p"
       WHERE ${sfDay('"p"."appliedAt"')} >= $1::date AND ${sfDay('"p"."appliedAt"')} < $2::date
-        AND NOT COALESCE("p"."enteredByMistake", false)
-        AND EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" AS "staff" WHERE "staff"."pesticideApplicationsId" = "p".id)
-        ${archiveTablesOn() ? '' : 'AND NOT EXISTS (SELECT 1 FROM "PestecTreatmentLocationsPesticideApplications" AS "contractor" WHERE "contractor"."pesticideApplicationsId" = "p".id)'}
-        AND ${notPractice('"p"')}
-        AND ${sfPlace('"p"."zipCode"', '"p"."latitude"', '"p"."longitude"')}
+        AND ${staffPurApplication('"p"')}
       UNION ALL
       SELECT "a"."pesticideProduct" AS "product", NULL::text AS "registration", "a"."pesticideAmount"::float8 AS "amount", "a"."pesticideUnit" AS "unit"
       FROM "ActivityAreas" AS "a"

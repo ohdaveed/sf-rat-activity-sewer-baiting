@@ -20,6 +20,8 @@ const PRODUCTS = {
   fourstar: 'FOURSTAR BRIQUETS - 83362- 3-AA (PRODNO60711)',
   bti: 'FOURSTAR BTI BRIQUETS - 83362- 2-AA- 89459 (PRODNO67599)',
 };
+/** The first two parts of an EPA number name the product, so "83362-3" and "83362- 3-AA" are the same one. */
+const epaProduct = (text: string) => text.match(/(\d+)\s*-\s*(\d+)/)?.slice(1).join('-') ?? '';
 const dateLabel = (value: string) => {
   const dateOnly = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (dateOnly) return `${dateOnly[2]}/${dateOnly[3]}/${dateOnly[1]}`;
@@ -76,7 +78,7 @@ function TransferCard({ entry }: { entry: Entry }) {
       <CopiedRow n="3" label="Location" value={entry.location || 'Location not recorded'} />
       <CopiedRow n="4" label="Location comments" value={entry.locationComments || 'None'} />
       <PortalRow n="5" label="Date applied" value={dateLabel(entry.appliedAt)} hint="Select this date in the portal calendar." />
-      <ProductRow oil={oil} />
+      <ProductRow oil={oil} registration={entry.registration} />
       <PortalRow n="7" label="Application method" value={oil ? 'SPRAY (D0)' : 'BAIT (BAITS, PASTES) (E0)'} />
       <PortalRow n="8" label="Target pest" value={TARGET} />
       <PortalRow n="9" label="Application type" value={APPLICATION_TYPE} />
@@ -94,9 +96,12 @@ function CopiedRow({ n, label, value }: { n: string; label: string; value: strin
   return <li className="grid min-w-0 grid-cols-1 items-center gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">{n}. {label}</span><span className="min-w-0 break-words font-body text-body-sm">{value}</span><CopyButton className="min-h-11 px-2" aria-label={`Copy ${label}`} done={`${label} copied.`} text={() => value}>Copy</CopyButton></li>;
 }
 
-function ProductRow({ oil }: { oil: boolean }) {
+function ProductRow({ oil, registration }: { oil: boolean; registration: string }) {
   const choices = oil ? [PRODUCTS.oil] : [PRODUCTS.fourstar, PRODUCTS.bti];
-  return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">6. Product applied</span><div className="min-w-0 space-y-2">{choices.map(value => <p key={value} className="break-all whitespace-pre-wrap font-mono text-xs">{value}</p>)}</div><div className="flex flex-col gap-1">{choices.map((value, index) => <CopyButton key={value} className="min-h-11 px-2" aria-label={`Copy product option ${index + 1}`} done="Product copied." text={() => value}>{oil ? 'Copy' : `Copy ${index + 1}`}</CopyButton>)}</div></li>;
+  const logged = epaProduct(registration);
+  const isLogged = (value: string) => logged !== '' && epaProduct(value) === logged;
+  const registered = registration.trim() || 'not recorded';
+  return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">6. Product applied</span><div className="min-w-0 space-y-2"><p className="font-body text-body-sm">Logged EPA number: {registered}</p>{!choices.some(isLogged) && <p className="font-body text-body-sm text-muted-foreground">This number matches no product here. Check the label before you choose.</p>}{choices.map((value, index) => <div key={value}><p className="break-all whitespace-pre-wrap font-mono text-xs">{value}</p>{!oil && isLogged(value) && <p className="font-label text-label-sm font-medium">Option {index + 1} matches the logged number.</p>}</div>)}</div><div className="flex flex-col gap-1">{choices.map((value, index) => <CopyButton key={value} className="min-h-11 px-2" aria-label={`Copy product option ${index + 1}`} done="Product copied." text={() => value}>{oil ? 'Copy' : `Copy ${index + 1}`}</CopyButton>)}</div></li>;
 }
 
 /** An application logged as "Other" can use any unit, such as mL. Its number is wrong in the portal's unit, so it can't be copied. */
@@ -112,7 +117,8 @@ function BriquetAmount({ amount }: { amount: number | null }) {
   const [ozEach, setOzEach] = useState('0.12');
   const count = amount ?? 0;
   const rate = Number(ozEach);
-  const canCalculate = amount !== null && Number.isFinite(rate) && rate >= 0;
+  // An empty box reads as 0, which would copy 0 oz.
+  const canCalculate = amount !== null && Number.isFinite(rate) && rate > 0;
   const calculated = useMemo(() => canCalculate ? String(Number((count * rate).toFixed(4))) : '', [count, rate, canCalculate]);
   return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">10. Amount used</span><div className="min-w-0 space-y-2"><p className="font-body text-body-sm">Logged briquet count: {amountText(amount)}</p><label className="flex flex-wrap items-center gap-2 font-body text-body-sm">Oz per briquet<Input type="number" inputMode="decimal" min="0" step="0.01" value={ozEach} onChange={event => setOzEach(event.target.value)} className="h-11 w-24" /></label><p className="font-label text-label-sm tabular-nums">{canCalculate ? `${amountText(amount)} × ${ozEach} = ${calculated} oz` : 'Enter a valid rate and logged count to calculate.'}</p></div><CopyButton className="min-h-11 px-2" disabled={!canCalculate} aria-label="Copy calculated ounces" done="Calculated amount copied." text={() => calculated}>Copy</CopyButton></li>;
 }

@@ -686,7 +686,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                 {pins.map((pin, index) => (
                   <li key={pin.id} data-pin={pin.id} className="scroll-mt-20 rounded-lg border bg-surface">
                     <PinCard
-                      onHalfTypedDate={markHalfTyped}
+                      halfTypedDate={halfTypedDates.has(pin.id)} onHalfTypedDate={markHalfTyped}
                       pin={pin}
                       title={pinHeading(pin, complaint)}
                       number={index + 1}
@@ -893,7 +893,7 @@ function SpotField({ pin, problem, onChange }: { pin: DraftPin; problem: PinProb
   );
 }
 
-function PinCard({ pin, title, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, address, hideRemove, onToggle, onChange, onHalfTypedDate, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, title, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, address, hideRemove, onToggle, onChange, halfTypedDate, onHalfTypedDate, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   /** The address, unless the page already shows it. */
   title: string;
@@ -915,6 +915,8 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
   address?: ReactNode;
   onToggle: () => void;
   onChange: (next: Partial<DraftPin>) => void;
+  /** The date box holds something that isn't a date. Its words live only in the box, so a closed card keeps its questions. */
+  halfTypedDate: boolean;
   onHalfTypedDate: (pinId: string, halfTyped: boolean) => void;
   /** Nothing is answered yet, so there is nothing to remove. */
   hideRemove: boolean;
@@ -952,8 +954,8 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
         </PlainTooltip>}
       </div>
       {problem && !open && <p role="alert" className="px-4 pb-3 text-xs font-medium text-destructive">{problem.message}</p>}
-      {open && (
-        <fieldset id={id('pin')} disabled={locked} className="min-w-0 space-y-4 border-t p-md sm:p-4 disabled:opacity-60">
+      {(open || halfTypedDate) && (
+        <fieldset id={id('pin')} hidden={!open} disabled={locked} className="min-w-0 space-y-4 border-t p-md sm:p-4 disabled:opacity-60">
           <Question ask="pests" problem={problem} label="What are you recording?" hint="Choose one.">
             <ChoiceChips name="What are you recording?" options={ACTIVITY_CHOICES} value={pin.pesticideOnly ? 'Pesticide application' : pin.pests.includes('Rats') ? 'Rodent activity' : null} onChange={choice => onChange(changeRecording(pin, choice === 'Pesticide application'))} />
           </Question>

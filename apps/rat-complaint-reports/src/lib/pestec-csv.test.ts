@@ -436,6 +436,9 @@ describe('the two manhole numbers', () => {
     const row = { location: '1 Main St', structureType: 'Sewer manhole', structureId: '100001' };
     assert.deepEqual(rowCode({ ...row, pucId: '' }), rowCode(row));
     assert.notEqual(rowCode({ ...row, pucId: 'N-10001' }).all, rowCode(row).all);
+    // Rows saved before the reason was kept have none, so they keep their code too.
+    assert.deepEqual(rowCode({ ...row, reasonNotBaited: null }), rowCode(row));
+    assert.notEqual(rowCode({ ...row, reasonNotBaited: 'Inaccessible' }).all, rowCode(row).all);
   });
 });
 

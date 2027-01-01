@@ -9,7 +9,7 @@ import { Spinner } from '@project/components/ui/spinner';
 import { Progress } from '@project/components/ui/progress';
 import { Link } from '@tanstack/react-router';
 import { FileUp, FileText } from 'lucide-react';
-import { readPestecInvoice, dropPictures, type InvoiceStep } from '../../../rat-complaint-reports/src/lib/read-pestec-invoice';
+import { createInvoiceReadProgress, readPestecInvoice, dropPictures, type InvoiceStep } from '../../../rat-complaint-reports/src/lib/read-pestec-invoice';
 import { submitInvoiceUpload, listMyInvoiceUploads } from '../lib/invoice-uploads.functions';
 
 const uploadsQuery = { queryKey: ['invoiceUploads', 'mine'], queryFn: () => listMyInvoiceUploads() };
@@ -50,12 +50,14 @@ export function InvoiceUploadPortal() {
     try {
       setProgress({ step: 'Uploading the invoice PDF', percent: 4 });
       const stored = await upload(file);
+      const reading = createInvoiceReadProgress();
       try {
-        const invoice = await readPestecInvoice(file, (next: InvoiceStep) => { setProgress({ step: next.doing, percent: Math.min(86, Math.round((next.done / next.total) * 82) + 4) }); });
+        const invoice = await readPestecInvoice(file, (next: InvoiceStep) => { setProgress({ step: next.doing, percent: Math.min(86, Math.round((next.done / next.total) * 82) + 4) }); }, reading);
         orders = invoice.orders;
-        dropPictures(invoice.pictures);
       } catch (cause) {
         extractionError = cause instanceof Error ? cause.message : 'The invoice could not be read.';
+      } finally {
+        dropPictures(reading.pictures);
       }
       setProgress({ step: 'Preparing the supervisor review', percent: 90 });
       const saved = await submitInvoiceUpload({ data: { fileUrl: stored.url, fileName: file.name, orders, extractionError } });

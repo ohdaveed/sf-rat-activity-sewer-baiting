@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
 type Row = Record<string, unknown>;
 let rows: Row[] = [];
+let asked = '';
 mock.module('zitejs/db', () => ({ zite: { sql: async ({ query, params }: { query: string; params: unknown[] }) => {
+  asked = query;
   const offset = Number(params[0] ?? 0);
   const limit = Number(query.match(/LIMIT (\d+)/)?.[1] ?? 0);
   return { rows: rows.slice(offset, offset + limit) };
@@ -35,5 +37,10 @@ describe('portal transfer paging', () => {
     expect(first.records).toHaveLength(50);
     expect(first.records.some(item => item.purHistory.length > 0)).toBe(true);
     expect(first).toMatchObject({ hasMore: true, nextCursor: 50 });
+  });
+
+  it('offers only what the monthly PUR summary counts: staff work in San Francisco, not practice and not a mistake', async () => {
+    await loadPortalTransfers({ cursor: 0, all: true });
+    for (const rule of [`NOT COALESCE(p."enteredByMistake", false)`, `"staff"."pesticideApplicationsId" = p.id`, `COALESCE(p."location", '') NOT ILIKE 'TEST%'`, `COALESCE(p."location", '') NOT ILIKE 'DEMO%'`, `LIKE '941%'`]) expect(asked).toContain(rule);
   });
 });

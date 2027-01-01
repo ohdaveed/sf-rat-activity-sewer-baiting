@@ -646,11 +646,12 @@ export function rowCode(row: SavedAnswers): RowCode {
     puc: text(row.pucId) ? fnv1aHex([...spot, text(row.pucId)].join('|')) : '',
     all: fnv1aHex([
       ...place, text(row.treated), text(row.baitProduct), number(row.baitPlaced), number(row.baitConsumed), text(row.baitUnit), text(row.baitEaten),
-      list(row.evidenceOfActivity), text(row.reasonNotBaited), String(Boolean(row.obstructed)), list(row.obstructionTypes), text(row.obstructionNotes), list(row.missingHardware),
+      list(row.evidenceOfActivity), String(Boolean(row.obstructed)), list(row.obstructionTypes), text(row.obstructionNotes), list(row.missingHardware),
       String(Boolean(row.hardwareReplaced)), text(row.standingWater), text(row.mosquitoesSeen), text(row.mosquitoLevel), text(row.notes),
       number(row.latitude), number(row.longitude),
       // Only when there is one, so rows saved before this column keep their code.
       ...(text(row.pucId) ? [text(row.pucId)] : []),
+      ...(text(row.reasonNotBaited) ? [`reason:${text(row.reasonNotBaited)}`] : []),
     ].join('|')),
   };
 }

@@ -28,6 +28,11 @@
   - A date that can't be read, such as 02/30/2026, now stops the save. Before, the last good date was saved.
   - **Portal helper** no longer offers to copy an amount logged in another unit, such as mL. It shows the amount and says to convert it.
   - Pestec Portal keeps the **Recurrent** visit type it reads from the invoice, and long file names wrap on phones.
+  - Closing an entry with an unreadable date keeps what was typed, so the save still stops.
+  - **Portal helper** lists only what the monthly PUR summary counts, so TEST and DEMO records and mistakes can't be copied into the state portal. It shows the logged EPA number, says which FourStar option matches it, and won't copy 0 oz when the rate is empty. It refreshes after every save.
+  - An entry that only records pesticide is listed by when it was applied, and no longer says its mosquito alert wasn't sent.
+  - The end of **Log activity** is no longer hidden behind the save bar.
+  - Invoice review: an upload can't be saved in part while one of its orders can't be read, rows saved before this change are still recognized, and the note box says Pestec can read it.
 
 ## 2026-12-30
 - **Dates with a time read the same on every device** (David asked). Not live until the staff app is published.

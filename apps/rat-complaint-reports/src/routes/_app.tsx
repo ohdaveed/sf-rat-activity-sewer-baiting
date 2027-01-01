@@ -6,10 +6,11 @@ import { loginHref } from 'zitejs/start';
 import { WaitingCount } from '../components/WaitingCount';
 import { OfflineStatusBanner, OfflineSyncProvider, PendingSyncHeaderButton } from '../components/PendingSyncDrawer';
 import { getPurTodoCount } from '../lib/mosquito-reports.functions';
+import { retryOnlyWithSignal } from '../lib/offline-loads';
 import { startOfflineOpen } from '../lib/offline-open';
 import sfSeal from '../assets/sf-seal-white.webp';
 
-const purCountQuery = queryOptions({ queryKey: ['pur', 'count'], queryFn: () => getPurTodoCount(), staleTime: 60_000 });
+const purCountQuery = queryOptions({ queryKey: ['pur', 'count'], queryFn: () => getPurTodoCount(), staleTime: 60_000, retry: retryOnlyWithSignal });
 const NAV_ITEMS = [
   { to: '/log', label: 'Log activity', shortLabel: 'Log', Icon: PlusCircle },
   { to: '/mosquito-reports', label: 'Pesticide and PUR', shortLabel: 'Pesticide', Icon: ClipboardCheck },
@@ -57,7 +58,7 @@ function AppLayout() {
               })}
             </ul>
           </nav>
-          <div className="flex min-w-0 flex-1 flex-col pb-[var(--bottom-nav-h)] lg:pb-0">
+          <div className="flex min-w-0 flex-1 flex-col pb-[max(var(--bottom-nav-h),var(--page-clearance,0px))]">
             <OfflineStatusBanner />
             <main id="main-content" tabIndex={-1} className="w-full flex-1 px-4 pb-7 pt-4 focus:outline-none sm:px-6 sm:py-6">
               <Outlet />

@@ -308,7 +308,7 @@ export function PestecInvoiceReview({ invoice, context, onBusy, onApproved }: { 
       {(ready.length > 0 || open > 0 || wholeInvoiceReady) && (
         <DialogFooter className="items-center">
           <p className="mr-auto font-body text-body-sm text-muted-foreground">{open ? `${plural(open, 'order')} not ready` : ''}</p>
-          <Button type="button" className="h-11" disabled={open > 0 || Boolean(saving)} onClick={() => void save()}>
+          <Button type="button" className="h-11" disabled={open > 0 || Boolean(saving) || Boolean(onApproved && !wholeInvoiceReady)} onClick={() => void save()}>
             {saving && <Spinner />}{saving ? 'Saving…' : ready.length ? `Save ${plural(ready.length, 'order')}` : 'Approve invoice'}
           </Button>
         </DialogFooter>
