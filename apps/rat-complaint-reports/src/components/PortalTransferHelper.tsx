@@ -7,6 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { CopyButton } from './CopyButton';
 import { usePur } from './PurStatus';
+import { PESTICIDES } from '../lib/pesticide';
 import type { listPortalTransfers } from '../lib/portal-transfer.functions';
 
 type PageData = Awaited<ReturnType<typeof listPortalTransfers>>;
@@ -79,7 +80,7 @@ function TransferCard({ entry }: { entry: Entry }) {
       <PortalRow n="7" label="Application method" value={oil ? 'SPRAY (D0)' : 'BAIT (BAITS, PASTES) (E0)'} />
       <PortalRow n="8" label="Target pest" value={TARGET} />
       <PortalRow n="9" label="Application type" value={APPLICATION_TYPE} />
-      {oil ? <OilAmount amount={entry.amount} /> : <BriquetAmount amount={entry.amount} />}
+      {entry.unit !== PESTICIDES[oil ? 'CocoBear Oil' : 'FourStar Briquet'].unit ? <OtherUnitAmount amount={entry.amount} unit={entry.unit} portalUnit={oil ? 'fluid ounces' : 'ounces'} /> : oil ? <OilAmount amount={entry.amount} /> : <BriquetAmount amount={entry.amount} />}
       <PortalRow n="11" label="Units used" value={oil ? 'Fluid Ounces (liquid)' : 'Ounces (solid)'} />
     </ol>
   </li>;
@@ -96,6 +97,11 @@ function CopiedRow({ n, label, value }: { n: string; label: string; value: strin
 function ProductRow({ oil }: { oil: boolean }) {
   const choices = oil ? [PRODUCTS.oil] : [PRODUCTS.fourstar, PRODUCTS.bti];
   return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">6. Product applied</span><div className="min-w-0 space-y-2">{choices.map(value => <p key={value} className="break-all whitespace-pre-wrap font-mono text-xs">{value}</p>)}</div><div className="flex flex-col gap-1">{choices.map((value, index) => <CopyButton key={value} className="min-h-11 px-2" aria-label={`Copy product option ${index + 1}`} done="Product copied." text={() => value}>{oil ? 'Copy' : `Copy ${index + 1}`}</CopyButton>)}</div></li>;
+}
+
+/** An application logged as "Other" can use any unit, such as mL. Its number is wrong in the portal's unit, so it can't be copied. */
+function OtherUnitAmount({ amount, unit, portalUnit }: { amount: number | null; unit: string; portalUnit: string }) {
+  return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)]"><span className="font-label text-label-sm font-medium">10. Amount used</span><div className="min-w-0"><p className="font-body text-body-sm">Logged: {amountText(amount)} {unit || '(unit not recorded)'}</p><p className="font-body text-body-sm text-muted-foreground">The portal needs {portalUnit}. Convert this amount before you enter it.</p></div></li>;
 }
 
 function OilAmount({ amount }: { amount: number | null }) {

@@ -24,7 +24,7 @@ function UploadHistory() {
       <CardContent className="space-y-3">
         {!data.length && <p className="text-sm text-muted-foreground">Your submitted invoices will show here.</p>}
         {data.map(item => <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 border-t border-border pt-3">
-          <div className="min-w-0"><p className="font-medium">Invoice #{item.displayId} · {item.fileName}</p><p className="text-sm text-muted-foreground">{item.status}</p>{item.reviewNotes && <p className="mt-1 text-sm">Supervisor note: {item.reviewNotes}</p>}{item.importResult && <p className="mt-1 text-sm text-muted-foreground">{item.importResult}</p>}</div>
+          <div className="min-w-0"><p className="font-medium [overflow-wrap:anywhere]">Invoice #{item.displayId} · {item.fileName}</p><p className="text-sm text-muted-foreground">{item.status}</p>{item.reviewNotes && <p className="mt-1 text-sm">Supervisor note: {item.reviewNotes}</p>}{item.importResult && <p className="mt-1 text-sm text-muted-foreground">{item.importResult}</p>}</div>
           <Link className="min-h-11 inline-flex items-center text-sm font-medium text-link underline underline-offset-4" to="/">Pestec Portal home</Link>
         </div>)}
       </CardContent>
@@ -80,7 +80,7 @@ export function InvoiceUploadPortal() {
         <CardContent className="space-y-4">
           <label htmlFor="invoice-pdf" className="block text-sm font-medium">Choose the invoice to send</label>
           <Input id="invoice-pdf" type="file" accept="application/pdf,.pdf" disabled={disabled} onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); setSuccess(''); }} />
-          {file && <p className="flex items-center gap-2 text-sm text-muted-foreground"><FileText className="h-4 w-4" aria-hidden="true" />{file.name}</p>}
+          {file && <p className="flex items-center gap-2 text-sm text-muted-foreground"><FileText className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{file.name}</span></p>}
           {progress && <div className="space-y-2"><p role="status" className="flex items-center gap-2 text-sm">{busy && <Spinner />}{progress.step}</p><Progress value={progress.percent} aria-label="Invoice submission progress" /></div>}
           <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={!file || disabled} onClick={() => void submit()}><FileUp aria-hidden="true" />{disabled ? 'Sending invoice…' : 'Send for review'}</Button>
         </CardContent>

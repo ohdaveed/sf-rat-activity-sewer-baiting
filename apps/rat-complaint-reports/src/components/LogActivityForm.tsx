@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { format, parse } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronDown, Crosshair, ImageOff, MapPin, Plus, Save, Trash2, WifiOff, X } from 'lucide-react';
@@ -28,7 +28,7 @@ import { Spinner } from '@project/components/ui/spinner';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { FileButton } from '@project/components/ui/file-button';
 import { LOG_ACTIVITY_COPY, mapPinsHeading, partialSaveMessage, restoredDraftMessage } from '../lib/activity-copy';
-import { changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, FIELD_RODENT_SIGNS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
+import { appliedOnDay, changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, FIELD_RODENT_SIGNS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
@@ -104,6 +104,14 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   /** The pins in the send under way. They can't be changed until it ends, because their answers are already on the way. */
   const [inSend, setInSend] = useState<string[]>([]);
   const [showProblems, setShowProblems] = useState(false);
+  /** Pins whose date box holds text that isn't saved, such as 02/30/2026. Their last good date must not be sent instead. */
+  const [halfTypedDates, setHalfTypedDates] = useState<ReadonlySet<string>>(new Set());
+  const markHalfTyped = useCallback((pinId: string, halfTyped: boolean) => setHalfTypedDates(old => {
+    if (old.has(pinId) === halfTyped) return old;
+    const next = new Set(old);
+    if (halfTyped) next.add(pinId); else next.delete(pinId);
+    return next;
+  }), []);
   /** Why the last save failed. Stays beside its button until the next try, because the message on screen goes away. */
   const [failed, setFailed] = useState<{ from: 'send' | 'no activity'; message: string } | null>(null);
   /** Set once everything sent has to wait for signal. The form makes way for it, so nobody records the visit twice. */
@@ -131,6 +139,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   const choices = useQuery(locationChoicesQuery);
   const placed = placeForComplaint(pins, choices.data, complaint, draft.places);
   const problemAt = (pin: DraftPin, where = placed): PinProblem | null => {
+    if (halfTypedDates.has(pin.id)) return { question: 'when', message: 'Fix the date before you save.' };
     const answers = pinProblemAt(pin, files[pin.id]?.length ?? 0);
     if (answers) return answers;
     const address = addressProblem(pin, complaint);
@@ -677,6 +686,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                 {pins.map((pin, index) => (
                   <li key={pin.id} data-pin={pin.id} className="scroll-mt-20 rounded-lg border bg-surface">
                     <PinCard
+                      onHalfTypedDate={markHalfTyped}
                       pin={pin}
                       title={pinHeading(pin, complaint)}
                       number={index + 1}
@@ -866,8 +876,9 @@ function PesticideApplicationSection({ pin, problem, id, onChange }: { pin: Draf
           {missing && <p role="alert" className="text-label-sm font-medium text-destructive">{problem.message}</p>}
         </div>;
       })}
-      {backdated && <Question ask="appliedAt" problem={problem} label="When was it applied?" htmlFor={id('applied-at')}>
-        <DateTimePicker id={id('applied-at')} value={pin.appliedAt && !Number.isNaN(Date.parse(pin.appliedAt)) ? new Date(pin.appliedAt) : undefined} onChange={date => onChange({ appliedAt: date ? format(date, "yyyy-MM-dd'T'HH:mm") : '' })} />
+      {/* Only the time: the day is "Date applied" above, so the two can't disagree. */}
+      {backdated && <Question ask="appliedAt" problem={problem} label="Time applied" htmlFor={id('applied-at')}>
+        <Input id={id('applied-at')} type="time" className={`${fieldInputClass} w-auto min-w-[7.5rem]`} value={appliedOnDay(pin) ? clockOf(pin.appliedAt) : ''} onChange={event => onChange({ appliedAt: event.target.value ? `${pin.dateObserved}T${event.target.value}` : '' })} />
       </Question>}
     </PestSection>
   );
@@ -882,7 +893,7 @@ function SpotField({ pin, problem, onChange }: { pin: DraftPin; problem: PinProb
   );
 }
 
-function PinCard({ pin, title, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, address, hideRemove, onToggle, onChange, onRemove, onPhotos, onRemoveWaitingPhoto }: {
+function PinCard({ pin, title, number, open, locked, problem, ready, place, listLoaded, pins, places, waitingPhotos, address, hideRemove, onToggle, onChange, onHalfTypedDate, onRemove, onPhotos, onRemoveWaitingPhoto }: {
   pin: DraftPin;
   /** The address, unless the page already shows it. */
   title: string;
@@ -904,6 +915,7 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
   address?: ReactNode;
   onToggle: () => void;
   onChange: (next: Partial<DraftPin>) => void;
+  onHalfTypedDate: (pinId: string, halfTyped: boolean) => void;
   /** Nothing is answered yet, so there is nothing to remove. */
   hideRemove: boolean;
   /** Left out while the pins are being sent. */
@@ -945,7 +957,7 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
           <Question ask="pests" problem={problem} label="What are you recording?" hint="Choose one.">
             <ChoiceChips name="What are you recording?" options={ACTIVITY_CHOICES} value={pin.pesticideOnly ? 'Pesticide application' : pin.pests.includes('Rats') ? 'Rodent activity' : null} onChange={choice => onChange(choice === 'Pesticide application' ? { pesticideOnly: true, pests: [], pesticideApplied: 'Yes' } : { pesticideOnly: false, pests: ['Rats'] })} />
           </Question>
-          <WhenSeen pin={pin} problem={problem} id={id} onChange={onChange} />
+          <WhenSeen pin={pin} problem={problem} id={id} onChange={onChange} onHalfTypedDate={onHalfTypedDate} />
           {pin.pesticideOnly && <PesticideApplicationSection pin={pin} problem={problem} id={id} onChange={onChange} />}
           <Question ask="photos" problem={problem} label={`Photos${photoNeeded ? '' : ' (optional)'}`} htmlFor={id('photos-upload')} hint="When available, a photo’s GPS location and capture date/time fill in automatically. Check them before saving.">
             <div className="flex flex-wrap gap-2">
@@ -1058,7 +1070,8 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
  * Mosquitoes always get a time; other activity gets one when a photo supplied it. A mosquito pin the phone
  * isn't at is never stamped as seen now by itself: the technician says so, or enters when.
  */
-function WhenSeen({ pin, problem, id, onChange }: { pin: DraftPin; problem: PinProblem | null; id: (name: string) => string; onChange: (next: Partial<DraftPin>) => void }) {
+function WhenSeen({ pin, problem, id, onChange, onHalfTypedDate }: { pin: DraftPin; problem: PinProblem | null; id: (name: string) => string; onChange: (next: Partial<DraftPin>) => void; onHalfTypedDate: (pinId: string, halfTyped: boolean) => void }) {
+  const halfTyped = useCallback((value: boolean) => onHalfTypedDate(pin.id, value), [onHalfTypedDate, pin.id]);
   const timed = pin.pests.includes('Mosquitoes') || Boolean(pin.seenTime);
   const backdated = isBackdated(pin);
   const dropTime = clockOf(pin.loggedAt);
@@ -1068,7 +1081,7 @@ function WhenSeen({ pin, problem, id, onChange }: { pin: DraftPin; problem: PinP
   return (
     <Question ask="when" problem={problem} label={pin.pesticideOnly ? 'Date applied' : timed ? 'Date and time seen' : 'Date seen'} htmlFor={id('seen-day')} hint={pin.pesticideOnly ? 'Starts as today. Change it if you applied this earlier.' : 'Starts as when you began this entry. Change it if you saw this earlier.'}>
       <div className="flex flex-wrap items-center gap-2">
-        <DatePicker id={id('seen-day')} className="w-auto min-w-[9.5rem]" value={pin.dateObserved ? parse(pin.dateObserved, 'yyyy-MM-dd', new Date()) : undefined} aria-invalid={problem?.question === 'when'} onChange={date => {
+        <DatePicker id={id('seen-day')} className="w-auto min-w-[9.5rem]" value={pin.dateObserved ? parse(pin.dateObserved, 'yyyy-MM-dd', new Date()) : undefined} aria-invalid={problem?.question === 'when'} onUncommitted={halfTyped} onChange={date => {
           const dateObserved = date ? format(date, 'yyyy-MM-dd') : '';
           onChange({ dateObserved, ...(pin.pesticideOnly && pin.appliedAt ? { appliedAt: dateObserved ? `${dateObserved}T${clockOf(pin.appliedAt)}` : '' } : {}) });
         }} />

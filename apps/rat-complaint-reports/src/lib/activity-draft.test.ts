@@ -103,7 +103,9 @@ describe('logging a pin', () => {
     assert.deepEqual([payload.pestsObserved, payload.pesticides, payload.mosquitoReportType], [[], [{ product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' }], undefined]);
     assert.equal(pinProblem({ ...application, pesticides: [] }), 'Choose the pesticide you applied.');
     const backdated = { ...application, dateObserved: '2026-12-20' };
-    assert.equal(pinProblem(backdated), 'Enter when it was applied.');
+    assert.equal(pinProblem(backdated), 'Enter the time it was applied.');
+    // A time on another day would put the application in the wrong month's PUR totals.
+    assert.equal(pinProblem({ ...backdated, appliedAt: '2026-12-21T10:00' }), 'Enter the time it was applied.');
     assert.equal(pinProblem({ ...backdated, appliedAt: '2026-12-20T10:00' }), '');
     assert.equal(pinPayload({ ...backdated, appliedAt: '2026-12-20T10:00' }, 'group-0001').pesticideAppliedAt, new Date(2026, 11, 20, 10, 0).toISOString());
     const sameDayPhotoTime = { ...application, appliedAt: '2026-12-22T10:00' };

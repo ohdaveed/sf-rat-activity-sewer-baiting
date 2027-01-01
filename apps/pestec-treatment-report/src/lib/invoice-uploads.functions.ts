@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from '../../../rat-complaint-reports/src/lib/db.server';
 import { INVOICE_FIELDS } from '../../../rat-complaint-reports/src/lib/pestec-invoice';
-import { MAX_VISIT_LOCATIONS } from '../../../rat-complaint-reports/src/lib/pestec-csv';
+import { MAX_VISIT_LOCATIONS, PESTEC_VISIT_TYPES } from '../../../rat-complaint-reports/src/lib/pestec-csv';
 
 const rowSchema = z.object({
   id: z.string().max(100),
@@ -20,6 +20,8 @@ const rowSchema = z.object({
 const orderSchema = z.object({
   orderNumber: z.string().max(40), day: z.string().max(20), otherDay: z.string().max(20),
   units: z.number().finite().nullable(), place: z.string().max(500), rows: z.array(rowSchema).max(MAX_VISIT_LOCATIONS),
+  // Read from the invoice, so the supervisor's review starts with it. A field left out here is dropped.
+  suggestedVisitType: z.enum(PESTEC_VISIT_TYPES).nullable().optional(),
 });
 export const submitInvoiceUpload = signedInFn({
   method: 'POST',

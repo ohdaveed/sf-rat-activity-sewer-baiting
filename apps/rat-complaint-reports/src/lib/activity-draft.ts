@@ -166,6 +166,12 @@ const seenTime = (pin: DraftPin) => Date.parse(seenAt(pin));
 /** A time as the phone's own clock reads it, HH:mm, the form a time input takes. */
 export const clockOf = (iso: string) => { const date = new Date(iso); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; };
 
+/** Whether the time applied is on the pin's own day. An older draft can hold a time on another day, so it is asked again. */
+export const appliedOnDay = (pin: Pick<DraftPin, 'dateObserved' | 'appliedAt'>) => {
+  const applied = Date.parse(pin.appliedAt);
+  return !Number.isNaN(applied) && localDay(applied) === pin.dateObserved;
+};
+
 /** What typing a time changes. The time the pin was dropped, on the day it was dropped, is not an earlier time: it means seen just now. */
 export const changeSeenTime = (pin: DraftPin, value: string): Partial<DraftPin> =>
   value === clockOf(pin.loggedAt) && pin.dateObserved === localDay(Date.parse(pin.loggedAt)) ? { seenTime: '', seenNow: true } : { seenTime: value };
@@ -203,9 +209,8 @@ function pesticideOnlyProblem(pin: DraftPin, now: number) {
   const used = pesticideProblem(pin.pesticides);
   if (used) return at(pin.pesticides.length ? 'pesticideUsed' : 'pesticides', used);
   if (!isBackdated(pin)) return null;
-  const applied = Date.parse(pin.appliedAt);
-  if (Number.isNaN(applied)) return at('appliedAt', 'Enter when it was applied.');
-  return applied > now ? at('appliedAt', 'The time it was applied can’t be in the future.') : null;
+  if (!appliedOnDay(pin)) return at('appliedAt', 'Enter the time it was applied.');
+  return Date.parse(pin.appliedAt) > now ? at('appliedAt', 'The time it was applied can’t be in the future.') : null;
 }
 
 function mosquitoProblem(pin: DraftPin, now: number) {
