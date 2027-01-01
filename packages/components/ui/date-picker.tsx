@@ -98,7 +98,11 @@ function DatePicker({
 
   React.useEffect(() => {
     if (value?.getTime() === valueRef.current?.getTime()) return;
+    // Only the time changed, as DateTimePicker's time box does. Typing that isn't a date yet stays, so it is never
+    // swapped for the last good day.
+    const sameDay = value && valueRef.current && format(value, DISPLAY_FORMAT) === format(valueRef.current, DISPLAY_FORMAT);
     valueRef.current = value;
+    if (sameDay) return;
     showSaved(value);
     if (value) setMonth(value);
   }, [value]);
@@ -266,6 +270,7 @@ function DatePicker({
 function DateTimePicker({
   value: rawValue,
   onChange,
+  onUncommitted,
   placeholder = 'Pick a date',
   disabled,
   className,
@@ -285,6 +290,12 @@ function DateTimePicker({
     setTimeText(formatTime(valueTime));
   }
 
+  const dateHalfTyped = React.useRef(false);
+  const handleUncommitted = React.useCallback((uncommitted: boolean) => {
+    dateHalfTyped.current = uncommitted;
+    onUncommitted?.(uncommitted);
+  }, [onUncommitted]);
+
   const handleDateChange = (date: Date | undefined) => {
     if (!date) {
       onChange?.(undefined);
@@ -300,7 +311,8 @@ function DateTimePicker({
 
   const handleTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const match = COMPLETE_TIME.exec(event.target.value);
-    if (!match) {
+    // With no day yet, a time alone means today, but not while the day box holds something else.
+    if (!match || (!value && dateHalfTyped.current)) {
       setTimeText(event.target.value);
       return;
     }
@@ -317,6 +329,7 @@ function DateTimePicker({
         <DatePicker
           value={value}
           onChange={handleDateChange}
+          onUncommitted={handleUncommitted}
           placeholder={placeholder}
           disabled={disabled}
           id={id}

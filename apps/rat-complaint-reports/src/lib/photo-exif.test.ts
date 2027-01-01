@@ -38,4 +38,14 @@ describe('photo details for Log Activity', () => {
     assert.equal(photoExifDateTime({ CreateDate: 'not a date' }), null);
     assert.equal(photoExifDateTime({}), null);
   });
+
+  it('leaves the date to the person when the camera gave none or an impossible one', () => {
+    for (const value of ['2026:02:30 10:24:59', '2026:13:01 10:24:59', '2026:12:31 25:00:00', '0000:00:00 00:00:00']) assert.equal(photoExifDateTime({ DateTimeOriginal: value }), null);
+    // What exifr makes of 0000:00:00 before this function sees it.
+    assert.equal(photoExifDateTime({ DateTimeOriginal: new Date(0, -1, 0).toISOString() }), null);
+  });
+  it('reads a saved UTC time as the same moment here', () => {
+    const taken = new Date(2026, 11, 31, 10, 24);
+    assert.equal(photoExifDateTime({ DateTimeOriginal: taken.toISOString() }), '2026-12-31T10:24');
+  });
 });

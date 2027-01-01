@@ -56,6 +56,8 @@ import { levelTone } from '../lib/status';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS = 10;
 const ACTIVITY_CHOICES = ['Rodent activity', 'Pesticide application'] as const;
+/** Names a pin's second date box, when its pesticide was applied, beside the pin's own date. */
+const appliedDateOf = (pinId: string) => `${pinId}:applied`;
 const ACTIVITY_LABELS = { Rats: 'Rodent activity', Mosquitoes: 'Mosquito activity' };
 const RODENT_SIGN_LABELS = { 'Live Rodent': 'Live animal', 'Damaged Toters': 'Chewed toters', Burrows: 'Rodent burrow' };
 const TECHNICIAN_LIFE_STAGES = ['Egg raft', 'Larvae', 'Pupae'] as const;
@@ -140,6 +142,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
   const placed = placeForComplaint(pins, choices.data, complaint, draft.places);
   const problemAt = (pin: DraftPin, where = placed): PinProblem | null => {
     if (halfTypedDates.has(pin.id)) return { question: 'when', message: 'Fix the date before you save.' };
+    if (halfTypedDates.has(appliedDateOf(pin.id))) return { question: 'appliedAt', message: 'Fix the date before you save.' };
     const answers = pinProblemAt(pin, files[pin.id]?.length ?? 0);
     if (answers) return answers;
     const address = addressProblem(pin, complaint);
@@ -686,7 +689,7 @@ export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { co
                 {pins.map((pin, index) => (
                   <li key={pin.id} data-pin={pin.id} className="scroll-mt-20 rounded-lg border bg-surface">
                     <PinCard
-                      halfTypedDate={halfTypedDates.has(pin.id)} onHalfTypedDate={markHalfTyped}
+                      halfTypedDate={halfTypedDates.has(pin.id) || halfTypedDates.has(appliedDateOf(pin.id))} onHalfTypedDate={markHalfTyped}
                       pin={pin}
                       title={pinHeading(pin, complaint)}
                       number={index + 1}
@@ -926,6 +929,7 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
   onRemoveWaitingPhoto: (id: string) => void;
 }) {
   const has = (pest: DraftPin['pests'][number]) => pin.pests.includes(pest);
+  const appliedHalfTyped = useCallback((value: boolean) => onHalfTypedDate(appliedDateOf(pin.id), value), [onHalfTypedDate, pin.id]);
   const signs = has('Rats') ? pin.signs : [];
   const rodentOptions = [...FIELD_RODENT_SIGNS, ...pin.signs.filter(sign => !FIELD_RODENT_SIGNS.some(option => option === sign))];
   const level = highestSignLevel(signs, pin.signLevels) ?? (has('Mosquitoes') ? pin.mosquitoLevel : '');
@@ -1024,7 +1028,7 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
                   {pin.pesticides.length > 0 && <p className="font-body text-body-sm text-muted-foreground">This application is saved with the map pin and listed in the PUR Log. Check the product and amount; only a supervisor can change them after saving.</p>}
                   {isBackdated(pin) && (
                     <Question ask="appliedAt" problem={problem} label="When did you apply it?" htmlFor={id('applied')}>
-                      <DateTimePicker id={id('applied')} value={pin.appliedAt || seenAt(pin) ? new Date(pin.appliedAt || seenAt(pin)) : undefined} onChange={date => onChange({ appliedAt: date ? format(date, "yyyy-MM-dd'T'HH:mm") : '' })} />
+                      <DateTimePicker id={id('applied')} onUncommitted={appliedHalfTyped} value={pin.appliedAt || seenAt(pin) ? new Date(pin.appliedAt || seenAt(pin)) : undefined} onChange={date => onChange({ appliedAt: date ? format(date, "yyyy-MM-dd'T'HH:mm") : '' })} />
                     </Question>
                   )}
                 </>
