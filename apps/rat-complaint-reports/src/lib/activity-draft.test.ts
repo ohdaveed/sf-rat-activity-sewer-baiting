@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { appliedAtOn, changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { appliedAtOn, changeRecording, changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -113,6 +113,13 @@ describe('logging a pin', () => {
     assert.equal(pinPayload(sameDayPhotoTime, 'group-0001').activityObservedAt, new Date(2026, 11, 22, 10, 0).toISOString());
     // Clearing the photo's time to type another must not fall back to when the pin was dropped.
     assert.equal(pinProblem({ ...application, appliedAt: appliedAtOn('2026-12-22', '') }), 'Enter the time it was applied.');
+  });
+  it('keeps a photo time when the kind of activity is chosen after the photo', () => {
+    const fromPhoto = { ...pin(), dateObserved: '2026-12-20', seenTime: '10:00' };
+    const application = { ...fromPhoto, ...changeRecording(fromPhoto, true), pesticides: [fourStar] };
+    assert.deepEqual([application.appliedAt, application.seenTime, pinProblem(application)], ['2026-12-20T10:00', '', '']);
+    const rodent = { ...application, ...changeRecording(application, false) };
+    assert.deepEqual([rodent.appliedAt, rodent.seenTime, rodent.pests], ['', '10:00', ['Rats']]);
   });
   it('lets technicians log rodent observations without deciding what Pestec should treat', () => {
     assert.equal(pinProblem(basin()), '');

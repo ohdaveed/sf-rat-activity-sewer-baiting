@@ -22,8 +22,9 @@
   - Invited Pestec employees sign in with an emailed code and upload the invoice PDF. It is read on their device, then the PDF and the rows are saved for a supervisor.
   - Links in request emails that were already sent still open the report form.
   - Invoices: there is a **Recurrent** visit type, an inaccessible manhole needs no address, and a failed read can continue from the page where it stopped. Mosquitoes and cockroaches are recorded as seen, with no amount.
-- **Four fixes to these changes** (from the PR review; not in Zite until the PR merges):
+- **Fixes to these changes** (from the PR review; not in Zite until the PR merges):
   - A pesticide application on an earlier day asks only for the time. Before, entering a time first saved it under today.
+  - A photo's time is kept when **Pesticide application** is chosen after the photo. Before, staff had to enter it again.
   - A date that can't be read, such as 02/30/2026, now stops the save. Before, the last good date was saved.
   - **Portal helper** no longer offers to copy an amount logged in another unit, such as mL. It shows the amount and says to convert it.
   - Pestec Portal keeps the **Recurrent** visit type it reads from the invoice, and long file names wrap on phones.

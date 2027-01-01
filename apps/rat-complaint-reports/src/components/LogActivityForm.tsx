@@ -28,7 +28,7 @@ import { Spinner } from '@project/components/ui/spinner';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { FileButton } from '@project/components/ui/file-button';
 import { LOG_ACTIVITY_COPY, mapPinsHeading, partialSaveMessage, restoredDraftMessage } from '../lib/activity-copy';
-import { appliedAtOn, appliedOnDay, changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, FIELD_RODENT_SIGNS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
+import { appliedAtOn, appliedOnDay, changeRecording, changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, FIELD_RODENT_SIGNS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
@@ -955,7 +955,7 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
       {open && (
         <fieldset id={id('pin')} disabled={locked} className="min-w-0 space-y-4 border-t p-md sm:p-4 disabled:opacity-60">
           <Question ask="pests" problem={problem} label="What are you recording?" hint="Choose one.">
-            <ChoiceChips name="What are you recording?" options={ACTIVITY_CHOICES} value={pin.pesticideOnly ? 'Pesticide application' : pin.pests.includes('Rats') ? 'Rodent activity' : null} onChange={choice => onChange(choice === 'Pesticide application' ? { pesticideOnly: true, pests: [], pesticideApplied: 'Yes' } : { pesticideOnly: false, pests: ['Rats'] })} />
+            <ChoiceChips name="What are you recording?" options={ACTIVITY_CHOICES} value={pin.pesticideOnly ? 'Pesticide application' : pin.pests.includes('Rats') ? 'Rodent activity' : null} onChange={choice => onChange(changeRecording(pin, choice === 'Pesticide application'))} />
           </Question>
           <WhenSeen pin={pin} problem={problem} id={id} onChange={onChange} onHalfTypedDate={onHalfTypedDate} />
           {pin.pesticideOnly && <PesticideApplicationSection pin={pin} problem={problem} id={id} onChange={onChange} />}

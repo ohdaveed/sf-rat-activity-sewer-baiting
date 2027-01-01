@@ -105,7 +105,7 @@ function OtherUnitAmount({ amount, unit, portalUnit }: { amount: number | null; 
 }
 
 function OilAmount({ amount }: { amount: number | null }) {
-  return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">10. Amount used</span><div className="min-w-0"><p className="font-body text-body-sm">Logged: {amountText(amount)}</p><div className="mt-1 flex flex-wrap gap-1">{['0.33', '0.34', '0.50', '1.00'].map(value => <CopyButton key={value} className="min-h-11 px-2" done={`Dose ${value} copied.`} aria-label={`Copy common dose ${value}`} text={() => value}>{value}</CopyButton>)}</div></div><CopyButton className="min-h-11 px-2" aria-label="Copy logged amount" done="Amount copied." text={() => amountText(amount)}>Copy</CopyButton></li>;
+  return <li className="grid min-w-0 grid-cols-1 items-start gap-x-2 border-b border-border/70 pb-2 sm:grid-cols-[minmax(9rem,0.7fr)_minmax(0,1fr)_auto]"><span className="font-label text-label-sm font-medium">10. Amount used</span><div className="min-w-0"><p className="font-body text-body-sm">Logged: {amountText(amount)}</p><div className="mt-1 flex flex-wrap gap-1">{['0.33', '0.34', '0.50', '1.00'].map(value => <CopyButton key={value} className="min-h-11 px-2" done={`Dose ${value} copied.`} aria-label={`Copy common dose ${value}`} text={() => value}>{value}</CopyButton>)}</div></div><CopyButton className="min-h-11 px-2" disabled={amount === null} aria-label="Copy logged amount" done="Amount copied." text={() => amountText(amount)}>Copy</CopyButton></li>;
 }
 
 function BriquetAmount({ amount }: { amount: number | null }) {
