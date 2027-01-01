@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { MapActivityAreaItem, MapPestecLocationItem } from './activity-map.types';
 import type { LocationSummary } from './locations';
-import { areaInstruction, canCoverTogether, findSources, mainPoint, recentlyBaited, sendKey, sourceBlock, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportInReach, supportProblem, supportSummary, type SupportLink } from './source-request';
+import { areaInstruction, canCoverTogether, findSources, initialLocation, mainPoint, recentlyBaited, sendKey, sourceBlock, sourceProblem, streetSpotAt, suggestedSources, supportByActivity, supportingCandidates, supportInReach, supportProblem, supportSummary, type SupportLink } from './source-request';
 
 const center = { latitude: 37.79, longitude: -122.39 };
 // 0.0005 degrees of latitude is about 182 feet.
@@ -15,6 +15,23 @@ const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary
 const bait = (dateDay: string, over: Partial<MapPestecLocationItem> = {}) => ({
   id: dateDay, kind: 'pestec', dateDay, treated: 'Baited', ...center, ...over,
 }) as MapPestecLocationItem;
+
+describe('initialLocation', () => {
+  const nearby = { location: '100 Main St', zipCode: '94105' };
+  const location = { ...center, address: nearby.location, zipCode: nearby.zipCode };
+
+  it('requires a new pin for Somewhere else when opened from activity', () => {
+    const draft = initialLocation('else', 'activity', center, nearby);
+    assert.deepEqual(draft, { latitude: null, longitude: null, address: '', zipCode: '' });
+    const source = { ...draft, type: 'Sewer manhole', crossStreet: '', exactSpot: 'NW corner' };
+    assert.equal(sourceProblem({ source, supportingIds: ['activity'] }), 'Drop a pin on the source.');
+  });
+
+  it('keeps the activity pin for an area and the chosen map center for a new source', () => {
+    assert.deepEqual(initialLocation('area', 'activity', center, nearby), location);
+    assert.deepEqual(initialLocation('else', undefined, center, nearby), location);
+  });
+});
 
 describe('suggestedSources', () => {
   it('offers anything Pestec can treat, nearest first', () => {

@@ -23,7 +23,7 @@ import { lookupCrossStreet } from '../lib/location.functions';
 import { feetBetween, TREATMENT_LABELS } from '../lib/locations';
 import { getMyAccess, listPestecRecipients } from '../lib/reports.functions';
 import {
-  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, isReadySource, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceBlock, sourceProblem, suggestedSources, supportInReach,
+  AREA_FEET, areaInstruction, CONTEXT_FEET, DEFAULT_AREA_REQUEST_FEET, DEFAULT_SUPPORT_FEET, initialLocation, isReadySource, RECENT_BAIT_FEET, recentlyBaited, sendKey, sourceBlock, sourceProblem, suggestedSources, supportInReach,
   type SendKey, type SourcePoint, type SourceType,
 } from '../lib/source-request';
 import { getRequestsAtPoint, getSourceActivity, sendSourceBaitingRequest } from '../lib/source-request.functions';
@@ -103,9 +103,14 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     chosenRadio.current?.focus();
   });
   const nearAddress = opened ?? (pin ? data.areas.find(area => (feetBetween(pin, area) ?? Infinity) <= RECENT_BAIT_FEET) : undefined);
-  const [placed, setPlaced] = useState<Placed>({
-    type: '', latitude: pin?.latitude ?? null, longitude: pin?.longitude ?? null, address: nearAddress?.location ?? '', crossStreet: '', zipCode: nearAddress?.zipCode ?? '', exactSpot: '', areaFeet: DEFAULT_AREA_REQUEST_FEET,
+  const initialDraft = (mode: 'area' | 'else'): Placed => ({
+    ...initialLocation(mode, areaId, pin, nearAddress), type: '', crossStreet: '', exactSpot: '', areaFeet: DEFAULT_AREA_REQUEST_FEET,
   });
+  const [areaDraft, setAreaDraft] = useState(() => initialDraft('area'));
+  const [sourceDraft, setSourceDraft] = useState(() => initialDraft('else'));
+  const area = choice === 'area';
+  const placed = area ? areaDraft : sourceDraft;
+  const setPlaced = area ? setAreaDraft : setSourceDraft;
   const [supportingIds, setSupportingIds] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [photoUrls, setPhotoUrls] = useState<string[] | null>(null);
@@ -120,7 +125,6 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
 
   // Never served from memory alone: the notice sends people off to delete or send the request it names, and then they come back.
   const details = useQuery({ queryKey: ['activityMap', 'source', source?.id], queryFn: () => getSourceActivity({ data: { id: source!.id } }), enabled: Boolean(source), staleTime: 0 });
-  const area = choice === 'area';
   const type: SourceType | '' = area ? 'Area' : placed.type;
   const point: SourcePoint | null = source
     ? { latitude: source.latitude!, longitude: source.longitude! }
@@ -163,7 +167,7 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     setTried(false);
     setShowProblem(false);
     setError('');
-    if (next === 'area' && placed.latitude !== null && placed.longitude !== null && !placed.crossStreet) void fillCrossStreet(placed.latitude, placed.longitude, true);
+    if (next === 'area' && areaDraft.latitude !== null && areaDraft.longitude !== null && !areaDraft.crossStreet) void fillCrossStreet(areaDraft.latitude, areaDraft.longitude, true);
   };
   const pick = (item: MapActivityAreaItem) => {
     setFound(item);
@@ -178,7 +182,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
     try {
       const found = await lookupCrossStreet({ data: { latitude, longitude, street } });
       const name = whole ? found?.intersection : found?.crossStreet;
-      if (name) setPlaced(current => (current.latitude === latitude && current.longitude === longitude && !current.crossStreet ? { ...current, crossStreet: name } : current));
+      const update = whole ? setAreaDraft : setSourceDraft;
+      if (name) update(current => (current.latitude === latitude && current.longitude === longitude && !current.crossStreet ? { ...current, crossStreet: name } : current));
     } catch { /* optional */ }
   };
 
@@ -305,6 +310,8 @@ function RequestForm({ data, areaId, start }: { data: ActivityMapPayload; areaId
                 </Field>
               )}
               <LocationPicker
+                key={choice}
+                center={pin ?? undefined}
                 value={{ latitude: placed.latitude, longitude: placed.longitude }}
                 hint={area ? `Tap the map to ${placed.latitude === null ? 'set' : 'move'} the center of the area.` : 'Tap the map where the source is.'}
                 onChange={found => {

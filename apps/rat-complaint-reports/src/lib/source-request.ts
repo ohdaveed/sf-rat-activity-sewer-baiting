@@ -27,6 +27,12 @@ export const RECENT_BAIT_FEET = 50;
 export const CONTEXT_FEET = 300;
 
 export type SourcePoint = { latitude: number; longitude: number };
+
+export function initialLocation(choice: 'else' | 'area', areaId: string | undefined, pin: SourcePoint | null, nearby?: Pick<MapActivityAreaItem, 'location' | 'zipCode'>) {
+  if (choice === 'else' && areaId) return { latitude: null, longitude: null, address: '', zipCode: '' };
+  return { latitude: pin?.latitude ?? null, longitude: pin?.longitude ?? null, address: nearby?.location ?? '', zipCode: nearby?.zipCode ?? '' };
+}
+
 export type Nearby = MapActivityAreaItem & { feet: number };
 
 function nearest(areas: readonly MapActivityAreaItem[], center: SourcePoint, feet: number): Nearby[] {
