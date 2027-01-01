@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
-import { zite } from 'zitejs/db';
+import { zite } from '../../../rat-complaint-reports/src/lib/db.server';
 import { INVOICE_FIELDS } from '../../../rat-complaint-reports/src/lib/pestec-invoice';
 import { MAX_VISIT_LOCATIONS } from '../../../rat-complaint-reports/src/lib/pestec-csv';
 

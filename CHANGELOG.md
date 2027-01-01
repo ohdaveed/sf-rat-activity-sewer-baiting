@@ -12,6 +12,16 @@
   - Bait is saved as Take Down II Soft Bait in blocks, the word on Pestec's invoice. The technician is saved as "Pestec (invoice)", and names on the sheet aren't read.
   - Routine service changes no request or complaint and sends no mosquito alert. An order for a request still sends one when mosquitoes were seen in the last 30 days.
   - The sheet has no map pins, so these rows don't make treatment sites yet.
+- **The staff app is now only Log activity and Pesticide and PUR** (David made these changes in Zite). Lines above and below about other staff screens describe the app before this.
+  - Complaints, Map, Review, Locations, Requests, Pestec results, Settings and the other screens open Log activity instead. No saved records were deleted.
+  - The server refuses new baiting requests, repeat requests and treatment failure notices.
+  - Log activity asks for **Rodent activity** or **Pesticide application**. It no longer asks what Pestec should treat, and no longer offers mosquitoes, cockroaches or other pests.
+  - Staff can start with a photo. When the photo has a San Francisco location and a time, they fill in the pin, date and time. All of the photo's details are saved with the activity.
+  - Pesticide and PUR has a new **Portal helper** tab to copy CocoBear Oil and FourStar Briquet applications into the state portal.
+- **Pestec Treatment Report is now Pestec Portal** (David made these changes in Zite).
+  - Invited Pestec employees sign in with an emailed code and upload the invoice PDF. It is read on their device, then the PDF and the rows are saved for a supervisor.
+  - Links in request emails that were already sent still open the report form.
+  - Invoices: there is a **Recurrent** visit type, an inaccessible manhole needs no address, and a failed read can continue from the page where it stopped. Mosquitoes and cockroaches are recorded as seen, with no amount.
 
 ## 2026-12-30
 - **Dates with a time read the same on every device** (David asked). Not live until the staff app is published.
