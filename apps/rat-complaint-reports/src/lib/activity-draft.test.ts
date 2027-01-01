@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { appliedAtOn, changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -111,6 +111,8 @@ describe('logging a pin', () => {
     const sameDayPhotoTime = { ...application, appliedAt: '2026-12-22T10:00' };
     assert.equal(pinProblem(sameDayPhotoTime), '');
     assert.equal(pinPayload(sameDayPhotoTime, 'group-0001').activityObservedAt, new Date(2026, 11, 22, 10, 0).toISOString());
+    // Clearing the photo's time to type another must not fall back to when the pin was dropped.
+    assert.equal(pinProblem({ ...application, appliedAt: appliedAtOn('2026-12-22', '') }), 'Enter the time it was applied.');
   });
   it('lets technicians log rodent observations without deciding what Pestec should treat', () => {
     assert.equal(pinProblem(basin()), '');

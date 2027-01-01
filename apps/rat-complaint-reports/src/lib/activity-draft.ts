@@ -166,6 +166,9 @@ const seenTime = (pin: DraftPin) => Date.parse(seenAt(pin));
 /** A time as the phone's own clock reads it, HH:mm, the form a time input takes. */
 export const clockOf = (iso: string) => { const date = new Date(iso); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; };
 
+/** The time applied, on the pin's day. A cleared time keeps the day, so the form still asks for it instead of saving when the pin was dropped. */
+export const appliedAtOn = (day: string, time: string) => `${day}T${time}`;
+
 /** Whether the time applied is on the pin's own day. An older draft can hold a time on another day, so it is asked again. */
 export const appliedOnDay = (pin: Pick<DraftPin, 'dateObserved' | 'appliedAt'>) => {
   const applied = Date.parse(pin.appliedAt);

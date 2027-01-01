@@ -28,7 +28,7 @@ import { Spinner } from '@project/components/ui/spinner';
 import { Disclosure } from '@project/components/ui/disclosure';
 import { FileButton } from '@project/components/ui/file-button';
 import { LOG_ACTIVITY_COPY, mapPinsHeading, partialSaveMessage, restoredDraftMessage } from '../lib/activity-copy';
-import { appliedOnDay, changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, FIELD_RODENT_SIGNS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
+import { appliedAtOn, appliedOnDay, changeSeenTime, clockOf, complaintPin, COUNT_LABELS, COUNTED_SIGNS, FIELD_RODENT_SIGNS, isBackdated, isFailedBasin, isToTreat, isUnanswered, localDay, dayBefore, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblemAt, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, seenAt, sendProblemMessage, type ActivityDraft, type DraftPin, type PinProblem, type PinQuestion } from '../lib/activity-draft';
 import { captureDeviceGps } from '../lib/device-gps';
 import { deleteDraftPhotos, loadDraftPhotos, saveDraftPhoto } from '../lib/draft-photos';
 import { lookupCrossStreet } from '../lib/location.functions';
@@ -878,7 +878,7 @@ function PesticideApplicationSection({ pin, problem, id, onChange }: { pin: Draf
       })}
       {/* Only the time: the day is "Date applied" above, so the two can't disagree. */}
       {backdated && <Question ask="appliedAt" problem={problem} label="Time applied" htmlFor={id('applied-at')}>
-        <Input id={id('applied-at')} type="time" className={`${fieldInputClass} w-auto min-w-[7.5rem]`} value={appliedOnDay(pin) ? clockOf(pin.appliedAt) : ''} onChange={event => onChange({ appliedAt: event.target.value ? `${pin.dateObserved}T${event.target.value}` : '' })} />
+        <Input id={id('applied-at')} type="time" className={`${fieldInputClass} w-auto min-w-[7.5rem]`} value={appliedOnDay(pin) ? clockOf(pin.appliedAt) : ''} onChange={event => onChange({ appliedAt: appliedAtOn(pin.dateObserved, event.target.value) })} />
       </Question>}
     </PestSection>
   );
@@ -1083,7 +1083,7 @@ function WhenSeen({ pin, problem, id, onChange, onHalfTypedDate }: { pin: DraftP
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker id={id('seen-day')} className="w-auto min-w-[9.5rem]" value={pin.dateObserved ? parse(pin.dateObserved, 'yyyy-MM-dd', new Date()) : undefined} aria-invalid={problem?.question === 'when'} onUncommitted={halfTyped} onChange={date => {
           const dateObserved = date ? format(date, 'yyyy-MM-dd') : '';
-          onChange({ dateObserved, ...(pin.pesticideOnly && pin.appliedAt ? { appliedAt: dateObserved ? `${dateObserved}T${clockOf(pin.appliedAt)}` : '' } : {}) });
+          onChange({ dateObserved, ...(pin.pesticideOnly && pin.appliedAt && dateObserved ? { appliedAt: appliedAtOn(dateObserved, Number.isNaN(Date.parse(pin.appliedAt)) ? '' : clockOf(pin.appliedAt)) } : {}) });
         }} />
         {timed && (
           <Described><Input
