@@ -25,7 +25,7 @@ Both apps share one database. The one in this workspace is **staging**, with dem
 
 **SF Vector Activity and Treatment Tracker (staff)**
 - Complaints list with **Mine** and **All**, search, filters for status, inspector, date and **Needs attention**, 25 per page. Tick rows to export them or close several at once.
-- New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused. The assigned inspector defaults to the person entering it.
+- New complaint with a required Complaint ID (typed by staff, or "Generate ID"). Duplicate IDs are refused, and so is a 311 Case # another complaint already has. The assigned inspector defaults to the person entering it.
 - Complaint page with notes, Directions, the Pestec response card and a **Needs attention** strip.
 - **Log activity** (`/log`): drop a pin or use your location. From a complaint, the location is filled in. A place for Pestec to treat needs a sign or pest, a photo, and where exactly it is. Until activity is on a request, **Edit** corrects it and keeps the old answers. Formal inspections are kept in a separate system.
 - **Review** (`/review`, supervisors): pick locations with new activity and send them to Pestec, one email for each location.

@@ -1,6 +1,16 @@
 # Changelog
 
 ## 2026-12-31
+- **Both apps were published with #283 and #285** at 11:25 PM on Dec 30. Lines below for those two that say "not live" were written before that. #271, dates with a time, was merged after it.
+- **Two complaints can't have the same 311 Case #** (#285).
+  - New complaint, Edit complaint and the CSV import refuse a number another complaint already has, archived ones included. Blank is still fine, and an old number never blocks another edit.
+  - If two people save the same new number at the same moment, both can be refused. Saving again works.
+- **The Activity map's filters are grouped** (#285).
+  - The groups are **Layers**, **Quick filters** and **Narrow results**. The map key puts a check on each layer that is showing.
+  - On phones the date range stays in view when the filters are folded.
+- **Follow-ups, Treatment sites and the PUR Log load their data with the page** (#285).
+  - Follow-ups and Treatment sites use the same boxes, lists, date picker and tabs as the other pages.
+  - The black boxes on **Check before upload** are real buttons for screen readers and keyboards.
 - **Pestec has 30 days to respond, not 14** (David asked for this: two periods of 15 days). Not live until both apps are published.
   - The treat-by date in the request email and on Pestec's form, Overdue, and the target on Pestec results all use 30 days. Requests already sent get the longer target too; an email already sent keeps the date it gave.
   - Pestec results: **Answered within 30 days** now counts requests by the day they were due. Counted by the day sent, the 30-day view would always be empty.
@@ -17,6 +27,7 @@
 - **Dates with a time read the same on every device** (David asked). Not live until the staff app is published.
   - They always read "Dec 22, 2026, 10:15 AM". Safari, and Bun on a Mac, wrote "Dec 22, 2026 at 10:15 AM", which also failed 7 unit tests on a Mac.
   - `.node-version` picks Node 24, the version GitHub's checks use.
+  - The tests for the Copy to Zite script pass on a Mac too.
 - **Both apps were published with everything up to #281.** This was checked in Zite at 6:36 PM on Dec 30. Lines below that say "not live" were written before that.
 - **Three new pages under More** (#268, #276, #269). Live in the staff app.
   - **Treatment sites** (supervisors): each physical spot, such as one manhole or tree well burrow, with its activity, Pestec visits, requests and pesticide in one history. It says which sites may need attention and why. A supervisor can mark a site verified and link a report that has no site. Nothing is merged or sent.
