@@ -302,10 +302,9 @@ function DateTimePicker({
       return;
     }
     const next = new Date(date);
-    // Keep the already-chosen time when only the day changes
-    if (value) {
-      next.setHours(value.getHours(), value.getMinutes(), 0, 0);
-    }
+    // Keep the already-chosen time when only the day changes, or the one typed while the day couldn't be read
+    const time = COMPLETE_TIME.exec(value ? formatTime(value) : timeText);
+    if (time) next.setHours(Number(time[1]), Number(time[2]), 0, 0);
     onChange?.(next);
   };
 
@@ -341,7 +340,8 @@ function DateTimePicker({
         aria-label="Time"
         value={timeText}
         onChange={handleTimeChange}
-        onBlur={() => setTimeText(formatTime(value))}
+        // A time typed beside a day that can't be read waits for that day to be fixed.
+        onBlur={() => { if (value || !dateHalfTyped.current) setTimeText(formatTime(value)); }}
         disabled={disabled}
         className="w-auto shrink-0"
       />
