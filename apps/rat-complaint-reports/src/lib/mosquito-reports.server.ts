@@ -22,7 +22,7 @@ const number = (value: unknown) => (value == null ? null : Number(value));
  */
 export type MosquitoReportQuery = { page: number; query: string; report?: string; technician?: string; applied?: AppliedRange; missingEpa?: boolean; untreated?: boolean };
 
-const VISIBLE_MOSQUITO_SQL = `a."mosquitoReportType" IS NOT NULL
+const VISIBLE_MOSQUITO_SQL = `(a."mosquitoReportType" IS NOT NULL OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))
   AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
     OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
 
@@ -143,7 +143,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
       observedAt: text(row.mosquitoObservedAt),
       level: text(row.mosquitoLevel),
       // The page shows the level and report type as badges, and lists pesticide records below. Phones with the older form only say larvae in a catch basin.
-      summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
+      summary: !row.mosquitoReportType ? 'Pesticide application' : staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
       pesticides: pesticides.filter(item => item.activityId === text(row.id)),
       /** The product and amount from the older form, which has no pesticide record to mark. */
       olderPesticide: pesticides.some(item => item.activityId === text(row.id)) ? '' : text(row.pesticide),

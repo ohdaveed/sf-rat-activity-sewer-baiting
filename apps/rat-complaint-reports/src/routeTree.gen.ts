@@ -17,6 +17,7 @@ import { Route as AppLogRouteImport } from './routes/_app/log'
 import { Route as AppMapRouteImport } from './routes/_app/map'
 import { Route as AppMosquitoReportsRouteImport } from './routes/_app/mosquito-reports'
 import { Route as AppPestecRouteImport } from './routes/_app/pestec'
+import { Route as AppPestecInvoiceUploadsRouteImport } from './routes/_app/pestec-invoice-uploads'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSurveillanceRouteImport } from './routes/_app/surveillance'
@@ -71,6 +72,11 @@ const AppMosquitoReportsRoute = AppMosquitoReportsRouteImport.update({
 const AppPestecRoute = AppPestecRouteImport.update({
   id: '/pestec',
   path: '/pestec',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPestecInvoiceUploadsRoute = AppPestecInvoiceUploadsRouteImport.update({
+  id: '/pestec-invoice-uploads',
+  path: '/pestec-invoice-uploads',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReviewRoute = AppReviewRouteImport.update({
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/map': typeof AppMapRoute
   '/mosquito-reports': typeof AppMosquitoReportsRoute
   '/pestec': typeof AppPestecRoute
+  '/pestec-invoice-uploads': typeof AppPestecInvoiceUploadsRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/surveillance': typeof AppSurveillanceRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/map': typeof AppMapRoute
   '/mosquito-reports': typeof AppMosquitoReportsRoute
   '/pestec': typeof AppPestecRoute
+  '/pestec-invoice-uploads': typeof AppPestecInvoiceUploadsRoute
   '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/surveillance': typeof AppSurveillanceRoute
@@ -213,6 +221,7 @@ export interface FileRoutesById {
   '/_app/map': typeof AppMapRoute
   '/_app/mosquito-reports': typeof AppMosquitoReportsRoute
   '/_app/pestec': typeof AppPestecRoute
+  '/_app/pestec-invoice-uploads': typeof AppPestecInvoiceUploadsRoute
   '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/surveillance': typeof AppSurveillanceRoute
@@ -241,6 +250,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/mosquito-reports'
     | '/pestec'
+    | '/pestec-invoice-uploads'
     | '/review'
     | '/settings'
     | '/surveillance'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/mosquito-reports'
     | '/pestec'
+    | '/pestec-invoice-uploads'
     | '/review'
     | '/settings'
     | '/surveillance'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/_app/map'
     | '/_app/mosquito-reports'
     | '/_app/pestec'
+    | '/_app/pestec-invoice-uploads'
     | '/_app/review'
     | '/_app/settings'
     | '/_app/surveillance'
@@ -370,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/pestec'
       fullPath: '/pestec'
       preLoaderRoute: typeof AppPestecRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pestec-invoice-uploads': {
+      id: '/_app/pestec-invoice-uploads'
+      path: '/pestec-invoice-uploads'
+      fullPath: '/pestec-invoice-uploads'
+      preLoaderRoute: typeof AppPestecInvoiceUploadsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/review': {
@@ -494,6 +513,7 @@ interface AppRouteChildren {
   AppMapRoute: typeof AppMapRoute
   AppMosquitoReportsRoute: typeof AppMosquitoReportsRoute
   AppPestecRoute: typeof AppPestecRoute
+  AppPestecInvoiceUploadsRoute: typeof AppPestecInvoiceUploadsRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSurveillanceRoute: typeof AppSurveillanceRoute
@@ -520,6 +540,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMapRoute: AppMapRoute,
   AppMosquitoReportsRoute: AppMosquitoReportsRoute,
   AppPestecRoute: AppPestecRoute,
+  AppPestecInvoiceUploadsRoute: AppPestecInvoiceUploadsRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSurveillanceRoute: AppSurveillanceRoute,

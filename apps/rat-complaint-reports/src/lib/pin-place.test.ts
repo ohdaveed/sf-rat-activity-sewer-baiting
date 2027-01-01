@@ -102,12 +102,12 @@ describe('the line under a pin’s location', () => {
   it('says when nothing saved is close by, so a new location is expected', () => {
     assert.equal(hint(pin('pin-one-1'), []), 'No saved location within 500 feet, so this pin makes a new one.');
   });
-  it('says what happens to a pin with no address, which Review shows only when there are rats to treat', () => {
+  it('explains what happens when a pin has no address and no location matches', () => {
     const says = (over: Partial<DraftPin>) => hint(pin('pin-one-1', { location: '', ...over }), []);
-    const start = 'This pin has no address yet. Add one to make a new location, or ';
-    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'Burrow' }), `${start}a supervisor files the pin in Review.`);
-    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'None' }), `${start}the pin is saved without a location.`);
-    assert.equal(says({ pests: ['Mosquitoes'] }), `${start}the pin is saved without a location.`);
+    const message = 'This pin has no address yet. Add one to make a location; if the app can’t match it when saved, it will be saved without a location. Tell a supervisor if it needs to be linked.';
+    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'Burrow' }), message);
+    assert.equal(says({ pests: ['Rats'], treatmentPoint: 'None' }), message);
+    assert.equal(says({ pests: ['Mosquitoes'] }), message);
   });
   it('says when the app matched the pin itself', () => {
     assert.equal(hint(pin('pin-one-1'), [known]), 'Matched to a saved location close by. Choose another if that is wrong.');

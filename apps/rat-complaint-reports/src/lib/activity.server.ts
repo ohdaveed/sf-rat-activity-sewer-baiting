@@ -12,6 +12,7 @@ import { findExistingRecordIdBySubmissionKey } from './offline-sync.server';
 import { sfDayOf } from './pestec-timing';
 import { pesticideText, readPestDetails } from './pest-details';
 import type { PesticideRecord } from './pesticide';
+import type { PhotoExifRecord } from './photo-exif';
 import { appliedPesticides, savePesticides } from './pesticide.server';
 import { stringList } from './row-values';
 import type { SignLevelMap, SignLevel } from './sign-levels';
@@ -35,6 +36,7 @@ export type SaveActivityInput = {
   latitude?: number;
   longitude?: number;
   dateObserved?: string;
+  activityObservedAt?: string;
   signsObserved: string[];
   signLevels?: SignLevelMap;
   activityLevel?: SignLevel | null;
@@ -61,6 +63,7 @@ export type SaveActivityInput = {
   catchBasinsWithActivity?: number | null;
   details?: string;
   photos?: Array<{ url: string; filename: string }>;
+  photoExif?: PhotoExifRecord[];
   treatmentPoint?: string;
   exactSpot?: string;
   photoSkipped?: boolean;
@@ -121,8 +124,8 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
   // Phones with the older form send only the catch basin switch.
   const mosquitoes = pests.includes('Mosquitoes') || (!input.noActivityObserved && Boolean(input.mosquitoLarvaeInCatchBasin));
   const mosquitoSeenAt = mosquitoes ? loggedTime(input.mosquitoObservedAt ?? input.loggedAt) : null;
-  // Pesticide is applied only for mosquitoes.
-  const pesticides = mosquitoes ? appliedPesticides(input) : [];
+  // Standalone pesticide entries and mosquito activity both save application records; legacy product fields are mosquito-only.
+  const pesticides = input.pesticides?.length ? input.pesticides : mosquitoes ? appliedPesticides(input) : [];
   const appliedAt = input.pesticideAppliedAt ? loggedTime(input.pesticideAppliedAt) : mosquitoSeenAt ?? loggedTime(input.loggedAt);
   const { otherPest, ...pestAnswers } = readPestDetails(input.noActivityObserved ? {} : { ...input, pesticide: pesticideText(pesticides) }, pests, input.otherPest?.trim() ?? '');
   /** The records are saved by now, so a failure in here must not make the phone think they weren't. Says when the mosquito email failed. */
@@ -214,6 +217,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       longitude: input.longitude ?? null,
       zipCode: input.zipCode?.trim() || complaint?.zipCode || null,
       dateObserved,
+      activityObservedAt: input.activityObservedAt ? loggedTime(input.activityObservedAt) : null,
       details: input.details?.trim() || null,
       signsObserved: noActivity ? [] : input.signsObserved,
       ...levels,
@@ -240,6 +244,7 @@ export async function saveActivity(input: SaveActivityInput, user: AuthUser): Pr
       exactSpot: noActivity ? null : input.exactSpot?.trim() || null,
       photoSkipped: !noActivity && !photos.length && Boolean(input.photoSkipped),
       photos,
+      photoExifMetadata: input.photoExif?.length ? JSON.stringify(input.photoExif) : null,
       addedBy: [user.id],
       submissionKey: input.submissionKey,
     }],

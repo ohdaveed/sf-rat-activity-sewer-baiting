@@ -537,6 +537,22 @@ describe('sending from more than one tab', () => {
     assert.deepEqual(sent, ['fine']);
     assert.deepEqual(manager.getSnapshot().items.map(item => [item.submissionKey, item.status]), [['stuck', 'queued']]);
   });
+
+  it('keeps each photo’s EXIF attached to its uploaded URL during offline sync', async () => {
+    const submitted: Array<OfflineActivityAreaPayload & { submissionKey: string }> = [];
+    const photo = createQueuedPhotoFile(new Blob(['image']), 'rat.jpg');
+    photo.exif = { Make: 'Example', Model: 'Field camera', GPSLatitude: [37, 46, 12] };
+    const manager = createOfflineQueueManager({
+      store: createMemoryQueueStore(), isOnline: () => true,
+      handlers: makeHandlers({ submitActivityArea: async input => { submitted.push(input); return {}; } }),
+    });
+    await manager.enqueue({
+      kind: 'activity_area', submissionKey: 'exif-photo-1', complaintId: '', files: [photo],
+      payload: { location: '1 Test St', signsObserved: [], photos: [] } as unknown as OfflineActivityAreaPayload,
+    });
+    await manager.syncAll();
+    assert.deepEqual(submitted[0]?.photoExif, [{ photoUrl: 'https://uploads.example.test/rat.jpg', filename: 'rat.jpg', metadata: photo.exif }]);
+  });
 });
 
 describe('activityAreaRequest', () => {
@@ -548,8 +564,8 @@ describe('activityAreaRequest', () => {
     pesticideUnit: 'oz', pesticides: [{ product: 'CocoBear Oil', registration: '8329-93-AA', amount: 2, unit: 'fl oz' }], pesticideAppliedAt: '2026-12-21T17:00:00.000Z', cockroachLocation: 'Catch basin', otherPest: 'Mice', cockroachesInCatchBasin: true, mosquitoLarvaeInCatchBasin: true,
     foodAndGarbageSources: 'Open toters', harborageSitesObserved: 'Ivy', treeWellsWithActivity: 2, catchBasinsWithActivity: 1,
     location: '100 Test St', crossStreet: 'Example Ave', zipCode: '94103', locationType: 'Street / Sidewalk',
-    latitude: 37.77, longitude: -122.41, dateObserved: '2026-12-22', signsObserved: ['Burrows'], signLevels: { Burrows: 'High' },
-    activityLevel: 'High', details: 'Two burrows', photos: [{ url: 'https://uploads.example.test/a.jpg', filename: 'a.jpg' }],
+    latitude: 37.77, longitude: -122.41, dateObserved: '2026-12-22', activityObservedAt: '2026-12-22T18:00:00.000Z', signsObserved: ['Burrows'], signLevels: { Burrows: 'High' },
+    activityLevel: 'High', details: 'Two burrows', photos: [{ url: 'https://uploads.example.test/a.jpg', filename: 'a.jpg' }], photoExif: [{ photoUrl: 'https://uploads.example.test/a.jpg', filename: 'a.jpg', metadata: { Make: 'Example' } }],
     treatmentPoint: 'Burrow', exactSpot: 'NW corner', photoSkipped: true, locationRecordId: 'location-1',
     newLocation: { key: 'pin-00001', kind: 'Street spot', address: '100 Test St', latitude: 37.77, longitude: -122.41 },
   };

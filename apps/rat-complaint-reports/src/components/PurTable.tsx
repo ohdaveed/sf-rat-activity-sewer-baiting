@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { tableHeadClass } from '@project/components/lib/choice-styles';
@@ -12,7 +12,7 @@ import { isInPur, isPartlyInPur, PUR_MARK_MAX, purStatus, purTask } from '../lib
 import { markPur } from '../lib/pesticide.functions';
 import { canCopyForPur, pasteRows, purCells, purRowsText, siteText } from '../lib/pur-log';
 import { PUR_BADGES } from '../lib/status';
-import { AddressLink } from './AddressLink';
+import { addressTextClass } from './AddressLink';
 import { CopyButton } from './CopyButton';
 import { CopyNumber } from './CopyNumber';
 import { SendMissedAlert } from './MosquitoCorrection';
@@ -61,6 +61,8 @@ export function PurTable({ reports }: { reports: readonly Report[] }) {
   const [picked, setPicked] = useState<readonly string[]>([]);
   const save = useMarkSelected(reports, () => setPicked([]));
   const selectable = reports.filter(report => report.pesticides.some(canCopyForPur) || isDue(report));
+  const selectionScope = selectable.map(report => report.id).join('|');
+  useEffect(() => { setPicked([]); }, [selectionScope]);
   // Only what is on the page counts, so a filter or a mark never leaves something picked out of sight.
   const chosen = selectable.filter(report => picked.includes(report.id));
   const due = chosen.filter(isDue);
@@ -108,7 +110,7 @@ function PurRow({ report, selectable, checked, onToggle }: { report: Report; sel
         <p className="text-muted-foreground">{report.technicianName}</p>
       </td>
       <th scope="row" className="break-words px-sm py-md text-left font-normal">
-        <span ref={pur.place} tabIndex={-1} className="block outline-none"><AddressLink to="/locations/$id" recordId={report.locationRecordId} look="table">{report.location || 'No address'}</AddressLink></span>
+        <span ref={pur.place} tabIndex={-1} className={`block outline-none ${addressTextClass('table')}`}>{report.location || 'No address'}</span>
         <span className="block text-muted-foreground">{[report.answers.exactSpot, report.crossStreet && `Near ${report.crossStreet}`, report.zipCode, report.answers.waterSource].filter(Boolean).join(' · ')}</span>
         <CopyButton className="-ml-4 min-h-tap" done="Site copied." aria-label={`Copy site: ${report.location}`} text={() => siteText(report)}>Copy site</CopyButton>
         {report.alertMissing && <SendMissedAlert id={report.id} location={report.location} canSend={report.canCorrect} className="sm:flex-col sm:items-stretch" />}

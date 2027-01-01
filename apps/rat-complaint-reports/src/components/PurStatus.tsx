@@ -37,6 +37,7 @@ export function usePur(items: Applied[], location: string) {
     onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['mosquitoReports'] }),
+        queryClient.invalidateQueries({ queryKey: ['portalTransfer'] }),
         queryClient.invalidateQueries({ queryKey: ['pur', 'count'] }),
       ]);
       // The button that had focus is gone, and maybe its whole report. Keep the person's place.

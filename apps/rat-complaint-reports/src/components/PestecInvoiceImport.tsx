@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, RotateCcw } from 'lucide-react';
 import { Banner } from '@project/components/ui/banner';
@@ -10,14 +10,14 @@ import { NativeSelect } from '@project/components/ui/native-select';
 import { Progress } from '@project/components/ui/progress';
 import { SearchBar } from '@project/components/ui/search-bar';
 import { Spinner } from '@project/components/ui/spinner';
-import { MOSQUITO_ALERT_DAYS, PESTEC_MOSQUITOES_SEEN_VALUES, PESTEC_MOSQUITO_LEVELS, PESTEC_VISIT_TYPES } from '../lib/pestec-csv';
+import { MOSQUITO_ALERT_DAYS, PESTEC_VISIT_TYPES } from '../lib/pestec-csv';
 import { importPestecVisitsBatch } from '../lib/pestec-csv.functions';
 import type { PestecCsvImportContext } from '../lib/pestec-csv.server';
 import {
-  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, NO_ANSWERS, readEvidence, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, toVisit, unitsIn,
+  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, readEvidence, reasonNotBaited, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, suggestedAnswers, toVisit, unitsIn,
   type InvoiceOrder, type InvoiceRow, type OrderAnswers, type RequestChoice, type RowProblem,
 } from '../lib/pestec-invoice';
-import { dropPictures, readPestecInvoice, type InvoiceStep, type ReadInvoice, type SheetPicture } from '../lib/read-pestec-invoice';
+import { createInvoiceReadProgress, dropPictures, readPestecInvoice, type InvoiceReadProgress, type InvoiceStep, type ReadInvoice, type SheetPicture } from '../lib/read-pestec-invoice';
 import { formatFullDay } from '../lib/dates';
 import { sfDayOf } from '../lib/pestec-timing';
 import { choiceRowsClass, RadioRow } from './ChoiceRows';
@@ -31,7 +31,7 @@ const baitLine = (row: InvoiceRow) => (row.applied || row.consumed ? `${row.appl
 
 type EditableField = RowProblem['field'];
 const LABELS: Record<EditableField, string> = {
-  nodeId: 'Node ID', pucId: 'PUC ID', address: 'Address or cross street', applied: 'Bait applied', consumed: 'Bait consumed', evidence: 'Evidence of activity', mosquitoesSeen: 'Mosquitoes seen', mosquitoLevel: 'How many mosquitoes',
+  nodeId: 'Node ID', pucId: 'PUC ID', address: 'Address or cross street', applied: 'Bait applied', consumed: 'Bait consumed', evidence: 'Evidence of activity',
 };
 const EVERY_FIELD: EditableField[] = ['nodeId', 'pucId', 'address', 'applied', 'consumed', 'evidence'];
 const WIDE = new Set<EditableField>(['address', 'evidence']);
@@ -39,24 +39,15 @@ const WIDE = new Set<EditableField>(['address', 'evidence']);
 /** The boxes for one row. `only` keeps it to the answers that need a look. */
 function RowFields({ row, only, onChange }: { row: InvoiceRow; only?: EditableField[]; onChange: (change: Partial<InvoiceRow>) => void }) {
   const problems = rowProblems(row);
-  const mosquitoes: EditableField[] = readEvidence(row.evidence).mosquitoes ? ['mosquitoesSeen', 'mosquitoLevel'] : [];
-  const fields = [...EVERY_FIELD, ...mosquitoes].filter(field => !only || only.includes(field));
+  const fields = EVERY_FIELD.filter(field => !only || only.includes(field));
   return (
     <div className="grid grid-cols-2 gap-md">
       {fields.map(field => {
         const id = `${row.id}-${field}`;
-        const choices = field === 'mosquitoesSeen' ? PESTEC_MOSQUITOES_SEEN_VALUES.filter(value => value !== 'None') : field === 'mosquitoLevel' ? PESTEC_MOSQUITO_LEVELS : null;
         return (
           <Field key={field} label={LABELS[field]} htmlFor={id} className={WIDE.has(field) ? 'col-span-2' : undefined}
             error={problems.find(problem => problem.field === field)?.message} hint={row.unsure.includes(field as InvoiceRow['unsure'][number]) ? 'Hard to read. Check it against the sheet.' : undefined}>
-            {choices ? (
-              <NativeSelect id={id} value={row[field]} onChange={event => onChange({ [field]: event.target.value })}>
-                <option value="">Choose</option>
-                {choices.map(value => <option key={value} value={value}>{value}</option>)}
-              </NativeSelect>
-            ) : (
-              <Input id={id} value={row[field]} autoComplete="off" inputMode={field === 'nodeId' || field === 'applied' || field === 'consumed' ? 'numeric' : undefined} className={fieldInputClass} onChange={event => onChange({ [field]: event.target.value })} />
-            )}
+            <Input id={id} value={row[field]} autoComplete="off" inputMode={field === 'nodeId' || field === 'applied' || field === 'consumed' ? 'numeric' : undefined} className={fieldInputClass} onChange={event => onChange({ [field]: event.target.value })} />
           </Field>
         );
       })}
@@ -121,8 +112,8 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-lg">
       <p className="font-body text-body-sm tabular-nums text-muted-foreground">
-        {plural(order.rows.length, 'manhole')}, {order.rows.filter(isBaited).length} baited, {plural(total, 'block')} applied.
-        {!wrong.length && (order.units === null ? ' The sheet has no total to check against.' : ' This matches Pestec’s total.')}
+        {plural(order.rows.length, 'manhole')}, {order.rows.filter(isBaited).length} baited. Location rows total: {plural(total, 'block')} applied. Printed invoice total: {order.units === null ? 'not listed' : plural(order.units, 'block')}.
+        {!wrong.length && order.units !== null && ' Totals match.'}
       </p>
 
       {wrong.length > 0 && (
@@ -213,17 +204,20 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
   );
 }
 
-const RowWords = ({ row }: { row: InvoiceRow }) => (
-  <div className="min-w-0 break-words font-body text-body-sm tabular-nums">
-    <p className="font-medium">{rowName(row)}{row.address && `: ${row.address}`}</p>
-    <p className="text-muted-foreground">{idLine(row)}</p>
-    <p className="text-muted-foreground">{baitLine(row)}{row.evidence && ` · ${row.evidence}`}</p>
-  </div>
-);
+const RowWords = ({ row }: { row: InvoiceRow }) => {
+  const reason = reasonNotBaited(row);
+  return (
+    <div className="min-w-0 break-words font-body text-body-sm tabular-nums">
+      <p className="font-medium">{rowName(row)}{row.address && `: ${row.address}`}</p>
+      <p className="text-muted-foreground">{idLine(row)}</p>
+      <p className="text-muted-foreground">{baitLine(row)}{row.evidence && ` · ${row.evidence}`}{reason && ` · Not baited: ${reason}`}</p>
+    </div>
+  );
+};
 
 type Saved = { state: 'saved' | 'failed'; message: string };
 
-function InvoiceReview({ invoice, context, onBusy }: { invoice: ReadInvoice; context: PestecCsvImportContext; onBusy: (busy: boolean) => void }) {
+export function PestecInvoiceReview({ invoice, context, onBusy, onApproved }: { invoice: ReadInvoice; context: PestecCsvImportContext; onBusy: (busy: boolean) => void; onApproved?: (orders: InvoiceOrder[]) => Promise<void> }) {
   const queryClient = useQueryClient();
   const [orders, setOrders] = useState(invoice.orders);
   const [answers, setAnswers] = useState<Record<string, OrderAnswers>>({});
@@ -239,33 +233,40 @@ function InvoiceReview({ invoice, context, onBusy }: { invoice: ReadInvoice; con
     if (results[order.orderNumber]?.state === 'saved') return 'saved';
     if (before?.finished && before.rows.length >= order.rows.length && order.rows.length) return 'before';
     if (!order.orderNumber || !order.rows.length) return 'unread';
-    return stillNeeded(order, answers[order.orderNumber] ?? NO_ANSWERS, today).length ? 'open' : 'ready';
+    return stillNeeded(order, answers[order.orderNumber] ?? suggestedAnswers(order), today).length ? 'open' : 'ready';
   };
   const ready = orders.filter(order => stateOf(order) === 'ready');
   const open = orders.filter(order => stateOf(order) === 'open').length;
+  const wholeInvoiceReady = orders.every(order => ['ready', 'before', 'saved'].includes(stateOf(order)));
 
   const save = async () => {
     onBusy(true);
-    for (const order of ready) {
-      const { requestNumber, visitType } = answers[order.orderNumber]!;
-      setSaving(order.orderNumber);
-      let result: Saved;
-      try {
-        const saved = await importPestecVisitsBatch({ data: { visits: [toVisit(order, { requestNumber: requestNumber ?? '', visitType: visitType || 'Other' })] } });
-        const done = saved.visitsCreated + saved.skippedDuplicates > 0;
-        result = {
-          state: done ? 'saved' : 'failed',
-          message: [done && (saved.visitsCreated ? `Saved ${plural(saved.locationsCreated, 'manhole')}.` : 'This order was already saved.'), ...saved.failed.map(item => item.error)].filter(Boolean).join(' ') || 'This order was not saved. Try again.',
-        };
-      } catch (error) {
-        result = { state: 'failed', message: error instanceof Error ? error.message : 'This order was not saved. Try again.' };
+    let failed = false;
+    try {
+      for (const order of ready) {
+        const { requestNumber, visitType } = answers[order.orderNumber] ?? suggestedAnswers(order);
+        setSaving(order.orderNumber);
+        let result: Saved;
+        try {
+          const saved = await importPestecVisitsBatch({ data: { visits: [toVisit(order, { requestNumber: requestNumber ?? '', visitType: visitType || 'Other' })] } });
+          const done = saved.visitsCreated + saved.skippedDuplicates > 0;
+          result = {
+            state: done ? 'saved' : 'failed',
+            message: [done && (saved.visitsCreated ? `Saved ${plural(saved.locationsCreated, 'manhole')}.` : 'This order was already saved.'), ...saved.failed.map(item => item.error)].filter(Boolean).join(' ') || 'This order was not saved. Try again.',
+          };
+        } catch (error) {
+          result = { state: 'failed', message: error instanceof Error ? error.message : 'This order was not saved. Try again.' };
+        }
+        if (result.state === 'failed') failed = true;
+        setResults(before => ({ ...before, [order.orderNumber]: result }));
       }
-      setResults(before => ({ ...before, [order.orderNumber]: result }));
+      if (wholeInvoiceReady && !failed) await onApproved?.(orders);
+      await Promise.all(['pestecTreatmentVisits', 'activityMap', 'complaints', 'pestecCsvImport'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+    } finally {
+      setSaving('');
+      onBusy(false);
+      top.current?.focus();
     }
-    setSaving('');
-    onBusy(false);
-    top.current?.focus();
-    await Promise.all(['pestecTreatmentVisits', 'activityMap', 'complaints', 'pestecCsvImport'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
   };
 
   const card = (order: InvoiceOrder): ReactNode => {
@@ -278,10 +279,10 @@ function InvoiceReview({ invoice, context, onBusy }: { invoice: ReadInvoice; con
       <>
         {result?.state === 'failed' && <Banner tone="error" announce="off">{result.message}</Banner>}
         <OrderCard
-          order={order} answers={answers[order.orderNumber] ?? NO_ANSWERS} context={context} disabled={Boolean(saving)}
+          order={order} answers={answers[order.orderNumber] ?? suggestedAnswers(order)} context={context} disabled={Boolean(saving)}
           pictures={invoice.pictures.filter(picture => picture.orderNumber === order.orderNumber)}
           onOrder={next => setOrders(before => before.map(item => (item.orderNumber === order.orderNumber ? next : item)))}
-          onAnswers={change => setAnswers(before => ({ ...before, [order.orderNumber]: { ...(before[order.orderNumber] ?? NO_ANSWERS), ...change } }))}
+          onAnswers={change => setAnswers(before => ({ ...before, [order.orderNumber]: { ...(before[order.orderNumber] ?? suggestedAnswers(order)), ...change } }))}
         />
       </>
     );
@@ -304,11 +305,11 @@ function InvoiceReview({ invoice, context, onBusy }: { invoice: ReadInvoice; con
           </li>
         ))}
       </ul>
-      {(ready.length > 0 || open > 0) && (
+      {(ready.length > 0 || open > 0 || wholeInvoiceReady) && (
         <DialogFooter className="items-center">
           <p className="mr-auto font-body text-body-sm text-muted-foreground">{open ? `${plural(open, 'order')} not ready` : ''}</p>
-          <Button type="button" className="h-11" disabled={!ready.length || Boolean(saving)} onClick={() => void save()}>
-            {saving && <Spinner />}{saving ? 'Saving…' : ready.length ? `Save ${plural(ready.length, 'order')}` : 'Save'}
+          <Button type="button" className="h-11" disabled={open > 0 || Boolean(saving)} onClick={() => void save()}>
+            {saving && <Spinner />}{saving ? 'Saving…' : ready.length ? `Save ${plural(ready.length, 'order')}` : 'Approve invoice'}
           </Button>
         </DialogFooter>
       )}
@@ -322,30 +323,56 @@ export function PestecInvoiceImport({ file, context, onBusy, onReset }: { file: 
   const [invoice, setInvoice] = useState<ReadInvoice | null>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const progressRef = useRef<{ file: File; progress: InvoiceReadProgress } | null>(null);
 
-  useEffect(() => {
-    let left = false;
-    let mine: ReadInvoice | null = null;
-    readPestecInvoice(file, next => { if (!left) setStep(next); }).then(
-      result => {
-        mine = result;
-        if (left) dropPictures(result.pictures); else setInvoice(result);
-      },
-      (error: unknown) => {
-        console.error('The invoice could not be read.', error);
-        if (!left) setProblem(error instanceof Error ? error.message : 'This PDF could not be read. Try again.');
-      },
-    );
-    return () => { left = true; if (mine) dropPictures(mine.pictures); };
+  const runRead = useCallback(async () => {
+    const current = progressRef.current;
+    if (!current || current.file !== file) return;
+    setProblem('');
+    setReading(true);
+    try {
+      const result = await readPestecInvoice(file, next => { if (progressRef.current === current) setStep(next); }, current.progress);
+      if (progressRef.current === current) setInvoice(result);
+      else dropPictures(result.pictures);
+    } catch (error) {
+      console.error('The invoice could not be read.', error);
+      if (progressRef.current === current) setProblem(error instanceof Error ? error.message : 'This PDF could not be read. Try again.');
+    } finally {
+      if (progressRef.current === current) setReading(false);
+      else dropPictures(current.progress.pictures);
+    }
   }, [file]);
 
+  useEffect(() => {
+    const current = { file, progress: createInvoiceReadProgress() };
+    progressRef.current = current;
+    setStep({ doing: 'Opening the PDF', done: 0, total: 1 });
+    setInvoice(null);
+    setProblem('');
+    void runRead();
+    return () => {
+      if (progressRef.current === current) {
+        dropPictures(current.progress.pictures);
+        progressRef.current = null;
+      }
+    };
+  }, [file, runRead]);
+
+  const progress = progressRef.current?.file === file ? progressRef.current.progress : null;
+  const retryLabel = progress?.totalPages ? `Retry from page ${progress.nextPage}` : 'Try reading again';
   return (
     <div className="space-y-lg">
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <p className="min-w-0 break-all font-body text-body-sm font-medium">{file.name}</p>
-        <Button type="button" variant="ghost" className="h-11" disabled={busy} onClick={onReset}><RotateCcw aria-hidden="true" />Change file</Button>
+        <Button type="button" variant="ghost" className="h-11" disabled={busy || reading} onClick={onReset}><RotateCcw aria-hidden="true" />Change file</Button>
       </div>
-      {problem && <Banner tone="error">{problem}</Banner>}
+      {problem && (
+        <div className="space-y-sm">
+          <Banner tone="error">{problem}</Banner>
+          {progress && !progress.finished && <Button type="button" variant="outline" className="h-11" disabled={reading} onClick={() => void runRead()}><RotateCcw aria-hidden="true" />{retryLabel}</Button>}
+        </div>
+      )}
       {!problem && !invoice && (
         <div className="space-y-md rounded border border-border p-lg">
           <p role="status" className="flex items-center gap-sm font-body text-body-sm"><Spinner className="text-primary" />{step.doing}…</p>
@@ -353,7 +380,7 @@ export function PestecInvoiceImport({ file, context, onBusy, onReset }: { file: 
           <p className="font-body text-body-sm text-muted-foreground">The PDF is read on this device and isn’t uploaded.</p>
         </div>
       )}
-      {invoice && <InvoiceReview invoice={invoice} context={context} onBusy={next => { setBusy(next); onBusy(next); }} />}
+      {invoice && <PestecInvoiceReview invoice={invoice} context={context} onBusy={next => { setBusy(next); onBusy(next); }} />}
     </div>
   );
 }

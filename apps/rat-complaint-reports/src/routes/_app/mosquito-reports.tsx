@@ -14,7 +14,6 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { Switch } from '@project/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Disclosure } from '@project/components/ui/disclosure';
-import { AddressLink } from '../../components/AddressLink';
 import { CopyButton } from '../../components/CopyButton';
 import { FilterSelect } from '../../components/FilterSelect';
 import { monthlySummaryQuery, PurMonthlySummary } from '../../components/PurMonthlySummary';
@@ -32,6 +31,8 @@ import { isPartlyInPur, purStatus } from '../../lib/pesticide';
 import { BACKDATED_BADGE, PUR_BADGES, arrangeBadges } from '../../lib/status';
 import { useSearchText } from '../../lib/use-search-text';
 import { listMosquitoReports } from '../../lib/mosquito-reports.functions';
+import { listPortalTransfers } from '../../lib/portal-transfer.functions';
+import { PortalTransferHelper } from '../../components/PortalTransferHelper';
 import { getMyAccess, listTechnicians } from '../../lib/reports.functions';
 
 /** `report` is one report's id, from the button in its email. An old link with `pur=todo` opens the full list. `pur` and `q` keep the EPA number filter and the search after a reload. */
@@ -39,8 +40,8 @@ const searchSchema = z.object({ report: z.string().uuid().optional().catch(undef
   tech: z.string().max(100).optional().catch(undefined), applied: z.enum(APPLIED_RANGES).optional().catch(undefined),
   /** Adds the reports with nothing applied. */
   untreated: z.literal('show').optional().catch(undefined),
-  /** The monthly summary, and the cards in place of the table. */
-  view: z.literal('monthly').optional().catch(undefined), layout: z.literal('cards').optional().catch(undefined) });
+  /** The monthly summary and the portal-transfer helper. */
+  view: z.enum(['monthly', 'portal']).optional().catch(undefined), portal: z.enum(['all', 'needs']).optional().catch(undefined), layout: z.literal('cards').optional().catch(undefined) });
 
 type ReportsInput = { page: number; query: string; report?: string; technician?: string; applied?: AppliedRange; missingEpa: boolean; untreated: boolean };
 /** The loader and the page share this, so the loader's answer is the one the page uses. */
@@ -49,17 +50,23 @@ const reportsQuery = ({ page, query, report, technician, applied, missingEpa, un
   queryFn: () => listMosquitoReports({ data: { page, query, report, technician, applied, missingEpa, untreated } }),
   staleTime: 30_000,
 });
+const portalTransferQuery = (cursor: number, all: boolean) => queryOptions({
+  queryKey: ['portalTransfer', all, cursor],
+  queryFn: () => listPortalTransfers({ data: { cursor, all } }),
+  staleTime: 30_000,
+});
 
 export const Route = createFileRoute('/_app/mosquito-reports')({
   validateSearch: search => searchSchema.parse(search),
-  head: () => ({ meta: [{ title: 'PUR Log · SF Vector Activity and Treatment Tracker' }] }),
-  loaderDeps: ({ search }) => ({ report: search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report }),
+  head: () => ({ meta: [{ title: 'Pesticide and PUR · SF Vector Activity Tracker' }] }),
+  loaderDeps: ({ search }) => ({ report: search.report, query: search.q ?? '', technician: search.report ? undefined : search.tech, applied: search.report ? undefined : search.applied, missingEpa: search.pur === 'missing-epa' && !search.report, untreated: search.untreated === 'show', monthly: search.view === 'monthly' && !search.report, portal: search.view === 'portal' && !search.report, portalAll: search.portal === 'all' }),
   loader: async ({ context, deps }) => {
     const months = recentMonths();
     await Promise.all([
-      !deps.monthly && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
+      !deps.monthly && !deps.portal && context.queryClient.query(reportsQuery({ page: 0, query: deps.query, report: deps.report, technician: deps.technician, applied: deps.applied, missingEpa: deps.missingEpa, untreated: deps.untreated })).catch(() => undefined),
       deps.monthly && context.queryClient.query(monthlySummaryQuery(months[0].value)).catch(() => undefined),
-      !deps.monthly && !deps.report && context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 }).catch(() => undefined),
+      deps.portal && context.queryClient.query(portalTransferQuery(0, deps.portalAll)).catch(() => undefined),
+      !deps.monthly && !deps.portal && !deps.report && context.queryClient.query({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 }).catch(() => undefined),
       context.queryClient.query({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 }).catch(() => undefined),
     ]);
     return { months };
@@ -72,12 +79,17 @@ const seenTime = (value: string) => (Number.isFinite(Date.parse(value)) ? `Seen 
 
 function MosquitoReportsPage() {
   const { months } = Route.useLoaderData();
-  const { report, pur, q, tech, applied: appliedSearch, untreated: untreatedSearch, view, layout } = Route.useSearch();
+  const { report, pur, q, tech, applied: appliedSearch, untreated: untreatedSearch, view, portal, layout } = Route.useSearch();
   const navigate = Route.useNavigate();
   const missingEpa = pur === 'missing-epa' && !report;
   const untreated = untreatedSearch === 'show';
   const [technician, applied] = report ? [undefined, undefined] : [tech, appliedSearch];
   const monthly = view === 'monthly' && !report;
+  const portalView = view === 'portal' && !report;
+  const portalAll = portal === 'all';
+  const [transferCursors, setTransferCursors] = useState<number[]>([0]);
+  const transferCursor = transferCursors.at(-1) ?? 0;
+  const transfer = useQuery({ ...portalTransferQuery(transferCursor, portalAll), enabled: portalView });
   const asTable = !report && layout !== 'cards';
   // The list follows the address, which follows the search box.
   const query = q ?? '';
@@ -88,14 +100,14 @@ function MosquitoReportsPage() {
   const foldedCount = [technician, applied].filter(Boolean).length;
   const reports = useQuery({
     ...reportsQuery({ page, query, report, technician, applied, missingEpa, untreated }),
-    enabled: !monthly,
+    enabled: !monthly && !portalView,
     // Keeps the old list up while a search or page loads. Not for the filters, or an empty list, whose message would be wrong.
     placeholderData: (previous, previousQuery) => (previous?.records.length && previousQuery?.queryKey[4] === (technician ?? '') && previousQuery.queryKey[5] === (applied ?? '') && previousQuery.queryKey[6] === missingEpa && previousQuery.queryKey[7] === untreated ? previous : undefined),
   });
   const data = reports.data;
   // Fixing the last report on the last page can empty it, with a filter on.
   if (page > 0 && data && !data.records.length) setPage(page - 1);
-  const staff = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000, enabled: !monthly && !report });
+  const staff = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000, enabled: !monthly && !portalView && !report });
   const filtered = Boolean(query || technician || applied);
   const filter = (next: Partial<ReturnType<typeof Route.useSearch>>) => { setPage(0); void navigate({ search: prev => ({ ...prev, ...next }), replace: true, resetScroll: false }); };
   const showAll = () => {
@@ -112,22 +124,35 @@ function MosquitoReportsPage() {
   const emptyText = report ? 'This report isn’t on the list. It may have been deleted, or its complaint archived.'
     : missingEpa ? 'No reports are missing an EPA registration number.'
     : untreatedCount && !untreated ? `Nothing on the list. ${untreatedCount === 1 ? 'One report with nothing applied matches' : `${untreatedCount} reports with nothing applied match`}.`
-    : filtered ? 'No reports match your search and filters.' : 'No mosquito reports yet. They appear here when someone picks Mosquitoes in Log activity.';
+    : filtered ? 'No records match your search and filters.' : 'No pesticide applications yet. Add one from Log activity.';
   const [todoCount, enteredCount] = [data?.toDoTotal ?? 0, data?.enteredTotal ?? 0];
   const inPurTotal = todoCount + enteredCount;
   return (
     <div className={`mx-auto w-full space-y-5 ${report ? 'max-w-[840px]' : ''}`}>
       <header className="space-y-3">
-        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">PUR Log</h1>
-        <p className="hidden font-body text-body-sm text-muted-foreground sm:block">Enter each pesticide in the state Pesticide Use Report (PUR) yourself, then mark it here.</p>
+        <h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Pesticide and PUR</h1>
+        <p className="hidden font-body text-body-sm text-muted-foreground sm:block">Review each application, enter it in the state Pesticide Use Report (PUR), then mark it here.</p>
+        <Button asChild variant="outline" className="min-h-tap"><Link to="/log">Log an application</Link></Button>
       </header>
       {!report && (
-        <Tabs value={monthly ? 'monthly' : 'reports'} onValueChange={next => void navigate({ search: prev => ({ ...prev, view: next === 'monthly' ? 'monthly' : undefined }), replace: true, resetScroll: false })}>
-          <TabsList aria-label="PUR Log views">
+        <Tabs value={monthly ? 'monthly' : portalView ? 'portal' : 'reports'} onValueChange={next => {
+          setTransferCursors([0]);
+          void navigate({ search: prev => ({ ...prev, view: next === 'monthly' || next === 'portal' ? next : undefined }), replace: true, resetScroll: false });
+        }}>
+          <TabsList aria-label="PUR Log views" className="flex w-full flex-wrap sm:w-auto">
             <TabsTrigger value="reports" className="flex-1 sm:flex-none">By report</TabsTrigger>
             <TabsTrigger value="monthly" className="flex-1 sm:flex-none">Monthly summary</TabsTrigger>
+            <TabsTrigger value="portal" className="flex-1 sm:flex-none">Portal helper</TabsTrigger>
           </TabsList>
           <TabsContent value="monthly" className="mt-5"><PurMonthlySummary months={months} /></TabsContent>
+          <TabsContent value="portal" className="mt-5">
+            {transfer.isPending ? <Loading label="Loading pesticide applications">{[0, 1, 2].map(row => <Skeleton key={row} className="h-52" />)}</Loading>
+              : transfer.error || !transfer.data ? <EmptyState look="solid" role="alert" title="Pesticide applications didn’t load." action={<Button variant="outline" onClick={() => void transfer.refetch()}>Try again</Button>} />
+                : <PortalTransferHelper data={transfer.data} all={portalAll} onAllChange={next => {
+                  setTransferCursors([0]);
+                  void navigate({ search: prev => ({ ...prev, portal: next ? 'all' : undefined }), replace: true, resetScroll: false });
+                }} onNext={() => { if (transfer.data?.nextCursor != null) setTransferCursors(current => [...current, transfer.data!.nextCursor!]); }} onPrevious={() => setTransferCursors(current => current.slice(0, -1))} canPrevious={transferCursor > 0} />}
+          </TabsContent>
           <TabsContent value="reports" className="mt-5 space-y-5">{list()}</TabsContent>
         </Tabs>
       )}
@@ -142,7 +167,7 @@ function MosquitoReportsPage() {
         <p className="font-label text-label-md tabular-nums">{enteredCount} of {inPurTotal} entered in PUR{blockedCount > 0 && ` · ${blockedCount} missing an EPA number`}</p>
       )}
       {report ? (
-        <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/mosquito-reports" search={{}}>Show all mosquito reports</Link></Button>
+        <Button asChild variant="outline" className="min-h-tap font-label text-label-md"><Link to="/mosquito-reports" search={{}}>Show all pesticide records</Link></Button>
       ) : (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-sm">
           <SearchBar
@@ -250,10 +275,10 @@ function ReportCard({ report }: { report: Awaited<ReturnType<typeof listMosquito
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
         {/* On a phone the status is always on its own line under the location, so every card has the same shape. From 768px it sits beside it. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 ref={pur.place} tabIndex={-1} className="w-full min-w-0 outline-none md:w-auto"><AddressLink to="/locations/$id" recordId={report.locationRecordId}>{report.location || 'No address'}</AddressLink></h3>
+          <h3 ref={pur.place} tabIndex={-1} className="w-full min-w-0 outline-none md:w-auto">{report.location || 'No address'}</h3>
           {badges.map(spec => <Badge key={spec.label} tone={spec.tone} icon={spec.icon}>{spec.label}</Badge>)}
         </div>
-        {report.canCorrect && <CorrectMosquitoReport report={report} />}
+        {report.canCorrect && report.reportType && <CorrectMosquitoReport report={report} />}
       </div>
       {/* Each fact carries the dot after it, so a wrapped line never starts with a dot. */}
       <p className="mt-1 flex flex-wrap gap-x-1.5 font-body text-body-sm tabular-nums text-muted-foreground">

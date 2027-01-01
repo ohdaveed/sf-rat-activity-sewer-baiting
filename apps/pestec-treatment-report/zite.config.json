@@ -4,9 +4,17 @@
   "integrationSettings": {
     "email": {}
   },
+  "authentication": {
+    "signup": "disabled",
+    "authenticationMethods": {
+      "emailSignIn": true,
+      "googleSignIn": false,
+      "sso": false
+    }
+  },
   "seoSettings": {
-    "title": "Pestec Treatment Report · SF DPH",
-    "description": "Report treatment results for an SF DPH baiting request.",
+    "title": "Pestec Portal · SF DPH",
+    "description": "Upload Pestec invoices and report results for SF DPH baiting requests.",
     "thumbnailUrl": "",
     "faviconUrl": ""
   },

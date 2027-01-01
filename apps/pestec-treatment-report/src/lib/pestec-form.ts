@@ -10,7 +10,7 @@ export const MAX_LOCATIONS = 25;
 export const MAX_PHOTOS_PER_VISIT = 10;
 export const MAX_TEXT = 2000;
 
-export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
+export const VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Recurrent', 'Inspection only', 'Other'] as const;
 /** On a first visit no earlier bait is there, so nobody is asked how much of it was eaten. */
 export const isFirstVisit = (visitType: string | null | undefined) => visitType === 'Initial baiting';
 export const STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
