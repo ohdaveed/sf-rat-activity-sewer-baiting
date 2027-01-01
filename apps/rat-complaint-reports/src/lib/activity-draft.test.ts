@@ -120,6 +120,9 @@ describe('logging a pin', () => {
     assert.deepEqual([application.appliedAt, application.seenTime, pinProblem(application)], ['2026-12-20T10:00', '', '']);
     const rodent = { ...application, ...changeRecording(application, false) };
     assert.deepEqual([rodent.appliedAt, rodent.seenTime, rodent.pests], ['', '10:00', ['Rats']]);
+    // Tapping the chosen answer again keeps a corrected time, and a date being changed doesn't lose the time.
+    assert.deepEqual(changeRecording({ ...application, seenTime: '10:00', appliedAt: '2026-12-20T11:00' }, true), {});
+    assert.equal(changeRecording({ ...application, dateObserved: '' }, false).seenTime, '10:00');
   });
   it('lets technicians log rodent observations without deciding what Pestec should treat', () => {
     assert.equal(pinProblem(basin()), '');

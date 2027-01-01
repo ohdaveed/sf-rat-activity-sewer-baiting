@@ -176,9 +176,16 @@ export const appliedOnDay = (pin: Pick<DraftPin, 'dateObserved' | 'appliedAt'>) 
 };
 
 /** What choosing rodent activity or a pesticide application changes. A photo can set the time before this is answered, so the time moves with the answer. */
-export const changeRecording = (pin: DraftPin, pesticideOnly: boolean): Partial<DraftPin> => (pesticideOnly
-  ? { pesticideOnly, pests: [], pesticideApplied: 'Yes', ...(pin.seenTime ? { appliedAt: appliedAtOn(pin.dateObserved, pin.seenTime), seenTime: '' } : {}) }
-  : { pesticideOnly, pests: ['Rats'], ...(pin.pesticideOnly && appliedOnDay(pin) ? { seenTime: clockOf(pin.appliedAt) } : {}), appliedAt: '' });
+export function changeRecording(pin: DraftPin, pesticideOnly: boolean): Partial<DraftPin> {
+  if (pesticideOnly) {
+    // Tapping the chosen answer again changes nothing, such as a time already corrected.
+    if (pin.pesticideOnly) return {};
+    return { pesticideOnly, pests: [], pesticideApplied: 'Yes', ...(pin.seenTime ? { appliedAt: appliedAtOn(pin.dateObserved, pin.seenTime), seenTime: '' } : {}) };
+  }
+  // The day can be blank while the technician changes it. The time is still good.
+  const keepsTime = pin.pesticideOnly && (appliedOnDay(pin) || (!pin.dateObserved && !Number.isNaN(Date.parse(pin.appliedAt))));
+  return { pesticideOnly, pests: ['Rats'], ...(keepsTime ? { seenTime: clockOf(pin.appliedAt) } : {}), appliedAt: '' };
+}
 
 /** What typing a time changes. The time the pin was dropped, on the day it was dropped, is not an earlier time: it means seen just now. */
 export const changeSeenTime = (pin: DraftPin, value: string): Partial<DraftPin> =>
