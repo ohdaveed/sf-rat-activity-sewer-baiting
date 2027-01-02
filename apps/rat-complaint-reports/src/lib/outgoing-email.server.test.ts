@@ -11,7 +11,9 @@ mock.module('zitejs/email', () => ({ Email: { send: async (email: Sent) => { sen
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async () => { caught += 1; return new Response('{}'); }) as unknown as typeof fetch;
 const { sendOutgoingEmail } = await import('./outgoing-email.server');
-const { APP_URL, PESTEC_APP_URL } = await import('./app-id');
+const appId = { ...await import('./app-id') };
+const appIds = { ...await import('@project/components/lib/app-ids') };
+const { APP_URL } = appId;
 
 const email = { to: ['crew@pestecipm.com'], cc: ['boss@example.com'], replyTo: 'tech@example.com', subject: 'Baiting request', html: '<p>Hi</p>', idempotencyKey: 'k' };
 const testMode = (on: boolean) => {
@@ -95,11 +97,27 @@ describe('an app whose address is not in app-ids.ts', () => {
       expect(caught).toBe(0);
     });
   }
-  it('does not stop the staff app or the Pestec app', async () => {
-    for (const url of [APP_URL, PESTEC_APP_URL, `${PESTEC_APP_URL}/`]) {
+  it('does not stop the staff app', async () => {
+    for (const url of [APP_URL, `${APP_URL}/`]) {
       ownAddress(url);
       expect(await sendOutgoingEmail(email)).toMatchObject({ success: true });
     }
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(2);
+  });
+  // The live workspace has no Pestec app, so that id stays as staging's there.
+  it('does not stop the live staff app when only the staff id was changed', async () => {
+    const live = 'https://livestaff1.zite.so';
+    mock.module('@project/components/lib/app-ids', () => ({ ...appIds, STAFF_APP_ID: 'livestaff1' }));
+    mock.module('./app-id', () => ({ ...appId, APP_ID: 'livestaff1', APP_URL: live }));
+    try {
+      ownAddress(live);
+      expect(await sendOutgoingEmail(email)).toMatchObject({ success: true });
+      ownAddress(APP_URL);
+      expect(await sendOutgoingEmail(email)).toMatchObject({ success: false });
+      expect(sent).toHaveLength(1);
+    } finally {
+      mock.module('@project/components/lib/app-ids', () => appIds);
+      mock.module('./app-id', () => appId);
+    }
   });
 });

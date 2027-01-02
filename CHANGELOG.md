@@ -7,6 +7,7 @@
   - The mosquito alert email no longer has a map picture, because the Pestec app served it. The coordinates and the Google Maps link stay.
   - Past baiting requests and Pestec reports stay in the database. No database fields changed.
   - The "Pestec replies" address is now labelled **Test address**. Email test mode still uses it, and its saved value did not change.
+- **Mosquito alerts can be sent from a new workspace that has no Pestec app.** Before, email refused to send there until the Pestec app's id was changed too. It still refuses when the staff app's id is wrong. Nothing changes in the workspace used now.
 
 ## 2026-12-31
 - **Pestec has 30 days to respond, not 14** (David asked for this: two periods of 15 days). Not live until both apps are published.
