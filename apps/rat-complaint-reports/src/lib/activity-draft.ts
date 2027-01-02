@@ -1,5 +1,5 @@
 import type { ActivityLevelOption, OfflineActivityAreaPayload, PestOption, SignOption } from './offline-queue';
-import { feetBetween, BAIT_POINTS, isOldPoint, isTreatmentPoint, needsTreatment, type TreatmentPoint } from './locations';
+import { feetBetween, isOldPoint, isTreatmentPoint, needsTreatment, type TreatmentPoint } from './locations';
 import { pinTitle, type NewPlace, type PlaceChoice } from './pin-place';
 import {
   joinPlaces, LIFE_STAGES, ROACH_PLACES, sidesAndNote, STANDING_WATER, STREET_SIDES, WATER_SOURCES,
@@ -16,11 +16,11 @@ export const COUNTED_SIGNS: readonly SignOption[] = ['Live Rodent', 'Burrows'];
 export const COUNT_LABELS: Record<SignLevel, string> = { Low: '1', Moderate: '2–4', High: '5 or more' };
 /** Mice go under Other. */
 export const DRAFT_PESTS = ['Rats', 'Mosquitoes', 'Cockroaches', 'Other pest'] as const satisfies readonly PestOption[];
+export const FIELD_ACTIVITY_TYPES = ['Rats', 'Mosquitoes'] as const satisfies readonly PestOption[];
+export const FIELD_RODENT_SIGNS = ['Live Rodent', 'Droppings', 'Damaged Toters', 'Burrows', 'Rub Marks'] as const satisfies readonly SignOption[];
 export type DraftPest = (typeof DRAFT_PESTS)[number];
 
 export const NOT_SURE = 'Not sure';
-export const DRAFT_TREATMENT_POINTS = [...BAIT_POINTS, NOT_SURE] as const;
-
 export type DraftPin = {
   /** Also the record's submissionKey, so a retry never saves the pin twice. */
   id: string;
@@ -41,6 +41,8 @@ export type DraftPin = {
   signLevels: SignLevelMap;
   /** What the technician saw. Answers below for a pest that isn't picked stay here but are never sent. */
   pests: DraftPest[];
+  /** A pesticide application logged on its own, not as a mosquito observation. */
+  pesticideOnly: boolean;
   standingWater: StandingWater | '';
   waterSources: WaterSource[];
   waterOther: string;
@@ -57,7 +59,7 @@ export type DraftPin = {
   harborageSitesObserved: string;
   details: string;
   photos: Array<{ url: string; filename: string }>;
-  /** What Pestec should treat here. '' means the technician hasn't answered; "Not sure" leaves it to a supervisor. */
+  /** What Pestec should treat here, if a supervisor has already decided. '' leaves the observation for Review. */
   treatmentPoint: TreatmentPoint | typeof NOT_SURE | '';
   sides: StreetSide[];
   /** Anything else that helps the crew find it. Pestec sees this and the side. */
@@ -87,7 +89,7 @@ export const dayBefore = (time: Date | number) => {
 export function newPin(id: string, point: { latitude: number; longitude: number }, now: Date): DraftPin {
   return {
     id, loggedAt: now.toISOString(), dateObserved: localDay(now), seenTime: '', seenNow: false, latitude: point.latitude, longitude: point.longitude,
-    location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [],
+    location: '', crossStreet: '', zipCode: '', locationType: '', signs: [], signLevels: {}, pests: [], pesticideOnly: false,
     standingWater: '',
     waterSources: [], waterOther: '', lifeStages: [], mosquitoLevel: '', pesticideApplied: '', pesticides: [], appliedAt: '',
     roachPlaces: [], roachOther: '', otherPest: '', foodAndGarbageSources: '', harborageSitesObserved: '',
@@ -117,7 +119,7 @@ export const isUnanswered = (pin: DraftPin, filled: DraftPin | null) =>
 export const isToTreat = (pin: DraftPin) => pin.pests.includes('Rats') && needsTreatment(pin.treatmentPoint);
 /** Pestec's monthly catch basin treatment didn't work here. */
 export const isFailedBasin = (pin: DraftPin) =>
-  pin.pests.includes('Mosquitoes') && pin.standingWater === 'Yes' && isTreatmentFailure(joinPlaces(pin.waterSources, pin.waterOther), pin.lifeStages);
+  pin.pests.includes('Mosquitoes') && isTreatmentFailure(joinPlaces(pin.waterSources, pin.waterOther), pin.lifeStages);
 /** Pestec has to find this spot, so it needs a corner and a photo. */
 export const needsSpot = (pin: DraftPin) => isToTreat(pin) || isFailedBasin(pin);
 /** Changes the corners. An amount nobody has typed over follows them: one briquet for each catch basin. */
@@ -148,12 +150,14 @@ export function phoneAtPin(pin: Pick<DraftPin, 'latitude' | 'longitude'>, phone:
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
-/** A time of day is kept only for mosquitoes. */
+/** Mosquito reports always ask for a time; other activities have one when a photo supplied it. */
 const timed = (pin: Pick<DraftPin, 'pests'>) => pin.pests.includes('Mosquitoes');
 
 /** Seen before the pin was dropped: on an earlier day or, for mosquitoes, at an earlier time. */
-export const isBackdated = (pin: Pick<DraftPin, 'pests' | 'dateObserved' | 'seenTime' | 'loggedAt'>) =>
-  pin.dateObserved !== localDay(Date.parse(pin.loggedAt)) || (timed(pin) && pin.seenTime !== '');
+export const isBackdated = (pin: Pick<DraftPin, 'pests' | 'dateObserved' | 'seenTime' | 'loggedAt'> & Partial<Pick<DraftPin, 'pesticideOnly' | 'appliedAt'>>) =>
+  pin.dateObserved !== localDay(Date.parse(pin.loggedAt))
+  || pin.seenTime !== ''
+  || Boolean(pin.pesticideOnly && pin.appliedAt && Date.parse(pin.appliedAt) !== Date.parse(pin.loggedAt));
 
 /** When it was seen, as the phone's local date and time (YYYY-MM-DDTHH:mm). '' until a backdated pin has its time. */
 export const seenAt = (pin: Pick<DraftPin, 'dateObserved' | 'seenTime'>) => (DAY.test(pin.dateObserved) && TIME.test(pin.seenTime) ? `${pin.dateObserved}T${pin.seenTime}` : '');
@@ -162,20 +166,46 @@ const seenTime = (pin: DraftPin) => Date.parse(seenAt(pin));
 /** A time as the phone's own clock reads it, HH:mm, the form a time input takes. */
 export const clockOf = (iso: string) => { const date = new Date(iso); return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; };
 
+/** The time applied, on the pin's day. A cleared time keeps the day, so the form still asks for it instead of saving when the pin was dropped. */
+export const appliedAtOn = (day: string, time: string) => `${day}T${time}`;
+
+/** Whether the time applied is on the pin's own day. An older draft can hold a time on another day, so it is asked again. */
+export const appliedOnDay = (pin: Pick<DraftPin, 'dateObserved' | 'appliedAt'>) => {
+  const applied = Date.parse(pin.appliedAt);
+  return !Number.isNaN(applied) && localDay(applied) === pin.dateObserved;
+};
+
+/** What choosing rodent activity or a pesticide application changes. A photo can set the time before this is answered, so the time moves with the answer. */
+export function changeRecording(pin: DraftPin, pesticideOnly: boolean): Partial<DraftPin> {
+  if (pesticideOnly) {
+    // Tapping the chosen answer again changes nothing, such as a time already corrected.
+    if (pin.pesticideOnly) return {};
+    return { pesticideOnly, pests: [], pesticideApplied: 'Yes', ...(pin.seenTime ? { appliedAt: appliedAtOn(pin.dateObserved, pin.seenTime), seenTime: '' } : {}) };
+  }
+  // The day can be blank while the technician changes it. The time is still good.
+  const keepsTime = pin.pesticideOnly && (appliedOnDay(pin) || (!pin.dateObserved && !Number.isNaN(Date.parse(pin.appliedAt))));
+  return { pesticideOnly, pests: ['Rats'], ...(keepsTime ? { seenTime: clockOf(pin.appliedAt) } : {}), appliedAt: '' };
+}
+
 /** What typing a time changes. The time the pin was dropped, on the day it was dropped, is not an earlier time: it means seen just now. */
 export const changeSeenTime = (pin: DraftPin, value: string): Partial<DraftPin> =>
   value === clockOf(pin.loggedAt) && pin.dateObserved === localDay(Date.parse(pin.loggedAt)) ? { seenTime: '', seenNow: true } : { seenTime: value };
 
 /** The question on the form that a problem belongs to, so Send can go to it and the message can sit beside it. */
-export type PinQuestion = 'pests' | 'when' | 'signs' | 'treat' | 'spot' | 'water' | 'waterSources' | 'lifeStages' | 'mosquitoLevel' | 'pesticideApplied' | 'pesticides' | 'pesticideUsed' | 'appliedAt' | 'roaches' | 'other' | 'photos' | 'address' | 'location';
+export type PinQuestion = 'pests' | 'when' | 'signs' | 'spot' | 'water' | 'waterSources' | 'lifeStages' | 'mosquitoLevel' | 'pesticideApplied' | 'pesticides' | 'pesticideUsed' | 'appliedAt' | 'roaches' | 'other' | 'photos' | 'address' | 'location';
 export type PinProblem = { question: PinQuestion; message: string };
 const at = (question: PinQuestion, message: string): PinProblem => ({ question, message });
 
 /** What is wrong with when the pin was seen. One date for the whole pin, so every pest can be backdated. */
 function whenProblem(pin: DraftPin, now: number) {
-  if (!DAY.test(pin.dateObserved)) return at('when', 'Enter the date this was seen.');
-  if (pin.dateObserved > localDay(now)) return at('when', 'The date seen can’t be in the future.');
-  if (!timed(pin)) return null;
+  const subject = pin.pesticideOnly ? 'applied' : 'seen';
+  if (!DAY.test(pin.dateObserved)) return at('when', `Enter the date this was ${subject}.`);
+  if (pin.dateObserved > localDay(now)) return at('when', `The date ${subject} can’t be in the future.`);
+  if (!timed(pin)) {
+    if (!pin.seenTime) return null;
+    if (Number.isNaN(seenTime(pin))) return at('when', 'Enter the time this was seen.');
+    return seenTime(pin) > now ? at('when', 'The time seen can’t be in the future.') : null;
+  }
   if (!isBackdated(pin)) return pin.seenNow ? null : at('when', 'Say when you saw the mosquitoes: tap "Seen just now", or enter the date and time.');
   if (Number.isNaN(seenTime(pin))) return at('when', 'Enter the time the mosquitoes were seen.');
   return seenTime(pin) > now ? at('when', 'The time seen can’t be in the future.') : null;
@@ -184,17 +214,23 @@ function whenProblem(pin: DraftPin, now: number) {
 const spotProblem = (pin: DraftPin) => (sidesAndNote(pin.sides, pin.exactSpot) ? null : at('spot', 'Choose a corner or side of the street, or describe the spot.'));
 
 function ratsProblem(pin: DraftPin) {
-  if (!pin.signs.length) return at('signs', 'Add at least one sign of rats.');
+  if (!pin.signs.length) return at('signs', 'Choose at least one rodent sign.');
   const missing = signsMissingLevel(pin.signs, pin.signLevels);
-  if (missing.length) return at('signs', `Choose an amount for ${missing.join(', ')}.`);
-  if (!pin.treatmentPoint) return at('treat', 'Choose what Pestec should treat here, or "Not sure".');
+  if (missing.length) return at('signs', `Choose a level for ${missing.join(', ')}.`);
   return isToTreat(pin) ? spotProblem(pin) : null;
 }
 
+function pesticideOnlyProblem(pin: DraftPin, now: number) {
+  const used = pesticideProblem(pin.pesticides);
+  if (used) return at(pin.pesticides.length ? 'pesticideUsed' : 'pesticides', used);
+  if (!isBackdated(pin)) return null;
+  if (!appliedOnDay(pin)) return at('appliedAt', 'Enter the time it was applied.');
+  return Date.parse(pin.appliedAt) > now ? at('appliedAt', 'The time it was applied can’t be in the future.') : null;
+}
+
 function mosquitoProblem(pin: DraftPin, now: number) {
-  if (!pin.standingWater) return at('water', 'Say whether there is standing water.');
-  if (pin.standingWater === 'Yes' && !pin.waterSources.length) return at('waterSources', 'Say where the standing water is.');
-  if (pin.standingWater === 'Yes' && pin.waterSources.includes('Other') && !pin.waterOther.trim()) return at('waterSources', 'Describe where the water is.');
+  if (!pin.waterSources.length) return at('waterSources', 'Choose the water source where mosquitoes were found.');
+  if (pin.waterSources.includes('Other') && !pin.waterOther.trim()) return at('waterSources', 'Describe the water source.');
   if (!pin.lifeStages.length) return at('lifeStages', 'Choose the mosquito life stage.');
   if (isFailedBasin(pin) && spotProblem(pin)) return spotProblem(pin);
   if (!pin.mosquitoLevel) return at('mosquitoLevel', 'Choose how many mosquitoes there are.');
@@ -212,13 +248,14 @@ function roachProblem(pin: DraftPin) {
 
 /** What still needs fixing before this pin can be sent. `waitingPhotos` counts photos kept on the phone until there's signal. */
 export function pinProblemAt(pin: DraftPin, waitingPhotos = 0, now = Date.now()): PinProblem | null {
-  if (!pin.pests.length) return at('pests', 'Choose what you saw.');
+  if (!pin.pests.length && !pin.pesticideOnly) return at('pests', 'Choose what you are recording.');
   return whenProblem(pin, now)
+    || (pin.pesticideOnly && pesticideOnlyProblem(pin, now))
     || (pin.pests.includes('Rats') && ratsProblem(pin))
     || (pin.pests.includes('Mosquitoes') && mosquitoProblem(pin, now))
     || (pin.pests.includes('Cockroaches') && roachProblem(pin))
     || (pin.pests.includes('Other pest') && !pin.otherPest.trim() && at('other', 'Say what the other pest was.'))
-    || (needsSpot(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && at('photos', 'Add a photo, or tick "Couldn’t take a photo".'))
+    || (isFailedBasin(pin) && !pin.photos.length && !waitingPhotos && !pin.photoSkipped && at('photos', 'Add a photo, or tick "Couldn’t take a photo".'))
     || null;
 }
 
@@ -231,14 +268,21 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
   const [rats, mosquitoes, roaches] = [pin.pests.includes('Rats'), pin.pests.includes('Mosquitoes'), pin.pests.includes('Cockroaches')];
   const signs = rats ? pin.signs : [];
   const backdated = mosquitoes && isBackdated(pin) && !Number.isNaN(seenTime(pin));
-  const water = mosquitoes && pin.standingWater === 'Yes';
-  const pesticide = mosquitoes && pin.pesticideApplied === 'Yes';
+  const applicationBackdated = pin.pesticideOnly && (
+    pin.dateObserved !== localDay(Date.parse(pin.loggedAt))
+    || Boolean(pin.appliedAt && Date.parse(pin.appliedAt) !== Date.parse(pin.loggedAt))
+  );
+  const activityTime = pin.pesticideOnly ? pin.appliedAt : pin.seenTime ? seenAt(pin) : '';
+  const activityObservedAt = activityTime && !Number.isNaN(Date.parse(activityTime)) ? new Date(activityTime).toISOString() : undefined;
+  const water = mosquitoes;
+  const pesticide = pin.pesticideOnly || (mosquitoes && pin.pesticideApplied === 'Yes');
   return {
     complaintId: complaintId || undefined,
     groupKey,
     loggedAt: pin.loggedAt,
     // One day for the whole pin, whatever was seen.
     dateObserved: DAY.test(pin.dateObserved) ? pin.dateObserved : localDay(Date.parse(pin.loggedAt)),
+    activityObservedAt,
     location: pinTitle(pin),
     crossStreet: pin.crossStreet || undefined,
     zipCode: pin.zipCode || undefined,
@@ -251,12 +295,12 @@ export function pinPayload(pin: DraftPin, groupKey: string, complaintId?: string
     pestsObserved: pin.pests,
     mosquitoReportType: mosquitoes ? (backdated ? 'Backdated report' : 'Field visit') : undefined,
     mosquitoObservedAt: backdated ? new Date(seenTime(pin)).toISOString() : mosquitoes ? pin.loggedAt : undefined,
-    mosquitoStandingWater: (mosquitoes && pin.standingWater) || undefined,
+    mosquitoStandingWater: mosquitoes ? 'Yes' : undefined,
     standingWaterSource: water ? joinPlaces(pin.waterSources, pin.waterOther) : undefined,
-    mosquitoLifeStage: mosquitoes ? pin.lifeStages : undefined,
+    mosquitoLifeStage: mosquitoes ? pin.lifeStages.filter(stage => stage !== 'Adults') : undefined,
     mosquitoLevel: (mosquitoes && pin.mosquitoLevel) || undefined,
     pesticides: pesticide ? pesticideRecords(pin.pesticides) : undefined,
-    pesticideAppliedAt: pesticide && backdated && pin.appliedAt && !Number.isNaN(Date.parse(pin.appliedAt)) ? new Date(pin.appliedAt).toISOString() : undefined,
+    pesticideAppliedAt: pesticide && (applicationBackdated || backdated) && pin.appliedAt && !Number.isNaN(Date.parse(pin.appliedAt)) ? new Date(pin.appliedAt).toISOString() : undefined,
     cockroachLocation: roaches ? joinPlaces(pin.roachPlaces, pin.roachOther) : undefined,
     otherPest: pin.pests.includes('Other pest') ? pin.otherPest.trim() : undefined,
     // Baiting requests still carry these two.
@@ -311,6 +355,7 @@ export function readActivityDraft(raw: string | null): ActivityDraft | null {
     const picked = <T extends string>(options: readonly T[], value: unknown) => options.filter(option => Array.isArray(value) && value.includes(option));
     const one = <T extends string>(options: readonly T[], value: unknown) => options.find(option => option === value) ?? '';
     pin.pests = picked(DRAFT_PESTS, saved.pests);
+    pin.pesticideOnly = saved.pesticideOnly === true;
     pin.standingWater = one(STANDING_WATER, saved.standingWater);
     pin.atAddress = one(['Yes', 'No'] as const, saved.atAddress);
     pin.pesticides = readPesticides(saved);

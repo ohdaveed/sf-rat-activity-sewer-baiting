@@ -13,7 +13,7 @@ import {
 describe('activity handoff copy', () => {
   it('distinguishes saving activity from sending requests to Pestec', () => {
     assert.deepEqual(LOG_ACTIVITY_COPY, {
-      intro: 'Add one map pin for each place you checked. Saving records the activity in the staff app; it does not send a baiting request to Pestec.',
+      intro: 'Drop a pin, then record rodent activity or a pesticide application. Each entry is saved in the staff tracker.',
       noSignal: 'No signal. “Use my location” still works. Activity will be saved on this phone and synced when signal returns.',
       save: 'Save activity',
       saving: 'Saving…',

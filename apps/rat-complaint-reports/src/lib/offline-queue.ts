@@ -2,6 +2,7 @@ import { isRedirect } from '@tanstack/react-router';
 import type { TreatmentPoint } from './locations';
 import type { LifeStage, PesticideUnit, ReportType, StandingWater } from './pest-details';
 import type { PesticideRecord } from './pesticide';
+import type { PhotoExif, PhotoExifRecord } from './photo-exif';
 import type { NewPlace } from './pin-place';
 export type OfflineEntryKind = 'complaint_note' | 'activity_area' | 'baiting_request';
 export type OfflineQueueStatus = 'queued' | 'syncing' | 'failed';
@@ -17,6 +18,8 @@ export type QueuedPhotoFile = {
   mimeType: string;
   size: number;
   blob: Blob;
+  /** Parsed locally before the photo is uploaded; the URL is attached after upload. */
+  exif?: PhotoExif;
 };
 
 export type PestOption = 'Rats' | 'Mice' | 'Cockroaches' | 'Mosquitoes' | 'Other pest';
@@ -64,11 +67,14 @@ export type OfflineActivityAreaPayload = {
   latitude?: number;
   longitude?: number;
   dateObserved?: string;
+  /** EXIF capture time for non-pesticide activity, when available. */
+  activityObservedAt?: string;
   signsObserved: SignOption[];
   signLevels?: Record<string, ActivityLevelOption>;
   activityLevel?: ActivityLevelOption | null;
   details?: string;
   photos: UploadedPhotoRef[];
+  photoExif?: PhotoExifRecord[];
   treatmentPoint?: TreatmentPoint;
   exactSpot?: string;
   photoSkipped?: boolean;
@@ -901,9 +907,17 @@ export function createOfflineQueueManager(config: {
         }));
       } else if (ready.kind === 'activity_area') {
         const photos = mergeUniqueAttachments(ready.payload.photos, uploaded);
+        const photoExif = [
+          ...(ready.payload.photoExif ?? []),
+          ...ready.files.flatMap(file => {
+            const photo = ready.uploadedByFileId[file.id];
+            return photo ? [{ photoUrl: photo.url, filename: file.filename, metadata: file.exif ?? {} }] : [];
+          }),
+        ];
         const result = await sendOnce(ready.submissionKey, () => handlers.submitActivityArea({
           ...ready.payload,
           photos,
+          photoExif,
           submissionKey: ready.submissionKey,
         }));
         alertFailed = Boolean(result.alertFailed);

@@ -98,7 +98,7 @@ export const savedImportRows = () => `
     ) AS "noteSaved",
     loc.location AS location, loc."structureType" AS "structureType", loc."structureId" AS "structureId", ${pucIdSql()} AS "pucId", loc.treated AS treated,
     loc."baitProduct" AS "baitProduct", loc."baitPlaced" AS "baitPlaced", loc."baitConsumed" AS "baitConsumed", loc."baitUnit" AS "baitUnit", ${undilutedOzSql()} AS "undilutedOz",
-    loc."baitEaten" AS "baitEaten", loc."evidenceOfActivity" AS "evidenceOfActivity", loc.obstructed AS obstructed,
+    loc."baitEaten" AS "baitEaten", loc."reasonNotBaited" AS "reasonNotBaited", loc."evidenceOfActivity" AS "evidenceOfActivity", loc.obstructed AS obstructed,
     loc."obstructionTypes" AS "obstructionTypes", loc."obstructionNotes" AS "obstructionNotes", loc."missingHardware" AS "missingHardware",
     loc."hardwareReplaced" AS "hardwareReplaced", loc."standingWater" AS "standingWater", loc."mosquitoesSeen" AS "mosquitoesSeen",
     loc."mosquitoLevel" AS "mosquitoLevel", loc.notes AS notes, loc.latitude AS latitude, loc.longitude AS longitude
@@ -212,6 +212,43 @@ const alertRow = (place: AlertPlace) => ({
   standingWater: place.standingWater ?? null, mosquitoesSeen: place.mosquitoesSeen, mosquitoLevel: place.mosquitoLevel ?? null,
 }) as Submission['locations'][number];
 
+/** Saves invoice sightings idempotently after their treatment-location rows exist. */
+async function saveInvoiceObservations(visit: NormalizedPestecVisitImport, visitId: string) {
+  if (!isInvoiceKey(visit.submissionKey) || !visit.locations.some(location => location.observedPests?.length)) return;
+  const { records: locations } = await zite.pestecTreatmentLocations.findAll({
+    filters: { visit: visitId }, fields: ['rowKey'], limit: MAX_VISIT_LOCATIONS,
+  });
+  const locationIdByRowKey = new Map(locations.map(location => [location.rowKey ?? '', location.id]));
+  const mosquitoes: Parameters<typeof zite.pestecMosquitoObservations.bulkCreate>[0]['records'] = [];
+  const cockroaches: Parameters<typeof zite.pestecCockroachObservations.bulkCreate>[0]['records'] = [];
+  const copies = new Map<string, number>();
+
+  for (const location of visit.locations) {
+    const code = rowCode(location).all;
+    const copy = copies.get(code) ?? 0;
+    copies.set(code, copy + 1);
+    const rowKey = `${visit.submissionKey}:${code}:${copy}`;
+    const locationId = locationIdByRowKey.get(rowKey);
+    if (!location.observedPests?.length) continue;
+    if (!locationId) throw new Error('An invoice sighting could not be linked to its saved treatment location.');
+    const base = {
+      observedOn: visit.dateResponded,
+      pestecTreatmentVisit: [visitId],
+      pestecTreatmentLocation: [locationId],
+      invoiceEvidence: location.invoiceEvidence ?? '',
+    };
+    if (location.observedPests.includes('Mosquitoes')) mosquitoes.push({ ...base, observation: 'Mosquitoes observed', sourceKey: `${rowKey}:mosquitoes` });
+    if (location.observedPests.includes('Cockroaches')) cockroaches.push({ ...base, observation: 'Cockroaches observed', sourceKey: `${rowKey}:cockroaches` });
+  }
+
+  for (let start = 0; start < mosquitoes.length; start += 100) {
+    await zite.pestecMosquitoObservations.bulkCreate({ records: mosquitoes.slice(start, start + 100), matchOn: ['sourceKey'] });
+  }
+  for (let start = 0; start < cockroaches.length; start += 100) {
+    await zite.pestecCockroachObservations.bulkCreate({ records: cockroaches.slice(start, start + 100), matchOn: ['sourceKey'] });
+  }
+}
+
 export async function importPestecVisitsBatchServer(
   user: { id: string; email: string },
   visits: NormalizedPestecVisitImport[],
@@ -280,11 +317,6 @@ export async function importPestecVisitsBatchServer(
       // An earlier import can stop after saving the visit. Only a visit with all its steps done is a duplicate;
       // otherwise the steps left over run on the same visit (each one is keyed, so nothing is saved twice).
       const allSaved = Boolean(existing) && !fresh.length && (!complaintId || Boolean(note));
-      if (allSaved && !alertDue) {
-        if (!changed.length) skippedDuplicates += 1;
-        continue;
-      }
-
       const visitedAt = visitTime(visit.dateResponded, now);
       const requestNum = request?.requestNumber?.trim() || visit.requestNumber;
       const visitResult = existing ? { records: [existing] } : await zite.pestecTreatmentVisits.bulkCreate({
@@ -298,6 +330,7 @@ export async function importPestecVisitsBatchServer(
             overallNotes: visit.overallNotes || null,
             source: 'CSV import',
             reviewStatus: 'New',
+            ...(fromInvoice ? { invoiceBaitTotal: visit.invoiceBaitTotal ?? null } : {}),
             formVersion: FORM_VERSION,
             submissionKey: visit.submissionKey,
             submittedAt: now,
@@ -344,6 +377,7 @@ export async function importPestecVisitsBatchServer(
           baitUnit: loc.treated === 'Baited' ? loc.baitUnit : null,
           ...(archiveTablesOn() ? {} : { undilutedQtyOz: loc.treated === 'Baited' ? loc.undilutedOz ?? null : null }),
           baitEaten: loc.treated === 'Baited' ? loc.baitEaten : null,
+          reasonNotBaited: loc.treated === 'Not baited' ? loc.reasonNotBaited ?? null : null,
           evidenceOfActivity: loc.evidenceOfActivity,
           obstructed: loc.obstructed,
           obstructionTypes: loc.obstructed ? loc.obstructionTypes : [],
@@ -374,6 +408,11 @@ export async function importPestecVisitsBatchServer(
 
       for (let start = 0; start < locationRecords.length; start += 100) {
         await zite.pestecTreatmentLocations.bulkCreate({ records: locationRecords.slice(start, start + 100), matchOn: ['rowKey'] });
+      }
+      if (fromInvoice) await saveInvoiceObservations(visit, savedVisit.id);
+      if (allSaved && !alertDue) {
+        if (!changed.length) skippedDuplicates += 1;
+        continue;
       }
       if (request && !allSaved) await zite.sewerBaitingRequests.update({
         id: request.id,

@@ -68,9 +68,15 @@ function emailsMissing(visit: PestecTreatmentVisitsRecordType, view: ReturnType<
 }
 
 /** For DPH screens only. The follow-up note is internal, so it is kept out of toPestecVisitView, which Pestec's page also gets. */
-const toStaffVisitView = (visit: PestecTreatmentVisitsRecordType, locations: PestecTreatmentLocationsRecordType[]) => {
+export const toStaffVisitView = (visit: PestecTreatmentVisitsRecordType, locations: PestecTreatmentLocationsRecordType[]) => {
   const view = toPestecVisitView(visit, locations);
-  return { ...view, reviewNote: shownReviewNote(visit.reviewStatus, visit.reviewNote), emailsMissing: emailsMissing(visit, view) };
+  return {
+    ...view,
+    invoiceBaitTotal: visit.invoiceBaitTotal ?? null,
+    locations: view.locations.map((row, index) => ({ ...row, reasonNotBaited: locations[index]?.reasonNotBaited ?? '' })),
+    reviewNote: shownReviewNote(visit.reviewStatus, visit.reviewNote),
+    emailsMissing: emailsMissing(visit, view),
+  };
 };
 
 /** Pestec visits and their location rows for the given baiting requests, newest visit first. Pestec's page sees these. */

@@ -115,6 +115,7 @@ export function PestecDashboardView({ data, range, tab, onRangeChange, onTabChan
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           <ManholeLookupDialog />
+          {data.isSupervisor && <Button asChild type="button" variant="outline" className="min-h-11"><Link to="/pestec-invoice-uploads"><ClipboardList aria-hidden="true" />Invoice uploads</Link></Button>}
           {data.isSupervisor && <PestecCsvImportDialog />}
           <RangePicker value={range} onChange={onRangeChange} />
         </div>

@@ -8,6 +8,7 @@ import {
   isPestecPiiBlockedHeader,
   normalizeBaitEaten,
   normalizePestecDate,
+  normalizeVisitType,
   parseNonNegativeNumber,
   normalizeEvidence,
   normalizeMissingHardware,
@@ -98,6 +99,12 @@ describe('field normalizers', () => {
     assert.equal(normalizePestecDate('46000'), '2025-12-09');
     assert.equal(normalizePestecDate('2026-02-31'), null);
     assert.equal(normalizePestecDate('not-a-date'), null);
+  });
+
+  it('recognizes the recurrent government service as a visit type', () => {
+    assert.equal(normalizeVisitType('GOV RECURRENT'), 'Recurrent');
+    assert.equal(normalizeVisitType('recurrent manhole treatment'), 'Recurrent');
+    assert.equal(normalizeVisitType('Pulse baiting'), 'Pulse baiting');
   });
 
   it('normalizes bait eaten bands and shorthand strings', () => {
@@ -440,6 +447,9 @@ describe('the two manhole numbers', () => {
     const row = { location: '1 Main St', structureType: 'Sewer manhole', structureId: '100001' };
     assert.deepEqual(rowCode({ ...row, pucId: '' }), rowCode(row));
     assert.notEqual(rowCode({ ...row, pucId: 'N-10001' }).all, rowCode(row).all);
+    // Rows saved before the reason was kept have none, so they keep their code too.
+    assert.deepEqual(rowCode({ ...row, reasonNotBaited: null }), rowCode(row));
+    assert.notEqual(rowCode({ ...row, reasonNotBaited: 'Inaccessible' }).all, rowCode(row).all);
   });
 });
 

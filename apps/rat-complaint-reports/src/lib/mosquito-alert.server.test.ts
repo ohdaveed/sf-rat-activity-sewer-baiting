@@ -30,11 +30,11 @@ describe('the mosquito alert to staff', () => {
   it('says the level, the pesticide and what happens next before anything is opened', async () => {
     const { subject, text, html } = await send();
     expect(subject).toBe('Catch basin mosquito report (High) - 100 Test St - pesticide applied');
-    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito activity in a catch basin at 100 Test St, Southwest corner', 'High level', 'waiting in Review for a supervisor', 'Open Review', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'You get this email because', 'View this report']) expect(text).toContain(part);
+    for (const part of ['Egg raft, larvae, and pupae found in a catch basin', 'Mosquito activity in a catch basin at 100 Test St, Southwest corner', 'High level', 'A supervisor needs to follow up on this report.', 'Standing Water In Catch basin', 'Date Observed Dec 10, 2026, 10:30 AM', 'Pesticide Applied FourStar Briquet, 1 briquet / CocoBear Oil, 2 fl oz / Applied Dec 10, 2026, 10:45 AM', 'Reported By Test Technician', 'You get this email because', 'View this report']) expect(text).toContain(part);
     expect(html).toContain(`https://4zm1c9duzo.zite.so/mosquito-reports?report=${args.requestId}`);
-    // Review is the main button. Technicians get this email too and can't open Review, so the report stays one tap away.
-    expect(html.indexOf('zite.so/review#treatment-failures')).toBeGreaterThan(0);
-    expect(html.indexOf('zite.so/review#treatment-failures')).toBeLessThan(html.indexOf('/mosquito-reports?report='));
+    // The app's only available destination for this saved report is the PUR Log.
+    expect(html).not.toContain('zite.so/review#treatment-failures');
+    expect(html.indexOf('/mosquito-reports?report=')).toBeGreaterThan(0);
     expect(html).toContain('role="presentation"');
     expect(text).not.toContain('Action needed');
     expect(text).not.toContain('Notes');
@@ -64,7 +64,7 @@ describe('the mosquito alert to staff', () => {
   it('asks for action when larvae are waiting for a supervisor and no pesticide went down', async () => {
     const { subject, text, html } = await send({ found: { ...found, pesticide: '' } });
     expect(subject).toBe('Catch basin mosquito report (High) - 100 Test St - action needed');
-    expect(text).toContain('Action needed: No pesticide was applied. A supervisor needs to review this report.');
+    expect(text).toContain('Action needed: A supervisor needs to follow up on this report.');
     expect(html).toContain('bgcolor="#f9e3a3"');
   });
   it('marks backdated reports and shows when no photos are attached', async () => {
@@ -76,7 +76,7 @@ describe('the mosquito alert to staff', () => {
     const { subject, text, html } = await send({ found: { mosquitoReportType: '', mosquitoStandingWater: '', standingWaterSource: '', mosquitoLifeStage: [], mosquitoLevel: '', pesticide: '' } });
     expect(subject).toBe('Catch basin mosquito report - 100 Test St - action needed');
     expect(text).toContain('Larvae found in a catch basin');
-    expect(text).toContain('waiting in Review');
+    expect(text).toContain('A supervisor needs to follow up on this report.');
     expect(html).not.toContain('?report=');
   });
   it('names a repeat, and escapes what people type', async () => {

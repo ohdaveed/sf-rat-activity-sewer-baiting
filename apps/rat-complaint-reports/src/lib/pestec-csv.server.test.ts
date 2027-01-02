@@ -7,6 +7,7 @@ import { sfDayOf } from './pestec-timing';
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]> = {};
 let failNoteOnce = false;
+let failObservationOnce = false;
 let failEmail = false;
 let sent: Row[] = [];
 let requestNumbers: string[] = [];
@@ -22,6 +23,7 @@ const table = (name: string) => {
     findAll: async ({ filters }: { filters?: Row } = {}) => ({ records: rows().filter(row => matches(row, filters)) }),
     bulkCreate: async ({ records, matchOn = [] }: { records: Row[]; matchOn?: string[] }) => {
       if (name === 'complaintNotes' && failNoteOnce) { failNoteOnce = false; throw new Error('database is busy'); }
+      if ((name === 'pestecMosquitoObservations' || name === 'pestecCockroachObservations') && failObservationOnce) { failObservationOnce = false; throw new Error('observation table is busy'); }
       const saved = records.map(record => {
         const same = matchOn.length ? rows().find(row => matchOn.every(key => row[key] === record[key])) : undefined;
         if (same) return Object.assign(same, record);
@@ -59,6 +61,7 @@ const visit = {
 beforeEach(() => {
   tables = { sewerBaitingRequests: [{ id: 'r1', requestNumber: 'SBR-1', complaint: ['c1'], pestecStatus: 'Awaiting Pestec' }] };
   failNoteOnce = false;
+  failObservationOnce = false;
   failEmail = false;
   sent = [];
 });
@@ -136,7 +139,7 @@ describe('importing a Pestec CSV', () => {
 });
 
 describe('importing an order from an invoice', () => {
-  const order = { ...visit, submissionKey: 'inv-400001', pestecTechnician: 'Pestec (invoice)', overallNotes: 'From Pestec’s invoice, order 400001.' } as unknown as NormalizedPestecVisitImport;
+  const order = { ...visit, submissionKey: 'inv-400001', pestecTechnician: 'Pestec (invoice)', overallNotes: 'From Pestec’s invoice, order 400001.', invoiceBaitTotal: 12, locations: [{ ...location, treated: 'Not baited', reasonNotBaited: 'Inaccessible' }, { ...location, location: '102 Main St' }] } as unknown as NormalizedPestecVisitImport;
   const routine = { ...order, requestNumber: '' };
 
   it('saves routine service with no request, and touches no request or complaint', async () => {
@@ -161,6 +164,40 @@ describe('importing an order from an invoice', () => {
     const result = await importPestecVisitsBatchServer(supervisor, [{ ...visit, requestNumber: '' }]);
     expect(result.failed[0]?.error).toBe('This visit has no Request Number.');
     expect(tables.pestecTreatmentVisits ?? []).toHaveLength(0);
+  });
+
+  it('saves the printed invoice total and explicit not-baited reason', async () => {
+    await importPestecVisitsBatchServer(supervisor, [order]);
+    expect(tables.pestecTreatmentVisits![0]).toMatchObject({ invoiceBaitTotal: 12 });
+    expect(tables.pestecTreatmentLocations![0]).toMatchObject({ treated: 'Not baited', reasonNotBaited: 'Inaccessible' });
+  });
+
+  it('tracks invoice mosquito and cockroach sightings by visit and treatment location, without duplicates', async () => {
+    const sighting = { ...location, observedPests: ['Mosquitoes', 'Cockroaches'], invoiceEvidence: 'Mosquitoes, American Cockroaches' };
+    const invoice = { ...order, locations: [sighting] } as unknown as NormalizedPestecVisitImport;
+    await importPestecVisitsBatchServer(supervisor, [invoice]);
+    expect(tables.pestecMosquitoObservations).toMatchObject([{
+      observation: 'Mosquitoes observed', observedOn: invoice.dateResponded,
+      pestecTreatmentVisit: [tables.pestecTreatmentVisits![0]!.id],
+      pestecTreatmentLocation: [tables.pestecTreatmentLocations![0]!.id], invoiceEvidence: 'Mosquitoes, American Cockroaches',
+    }]);
+    expect(tables.pestecCockroachObservations).toMatchObject([{
+      observation: 'Cockroaches observed', observedOn: invoice.dateResponded,
+      pestecTreatmentVisit: [tables.pestecTreatmentVisits![0]!.id],
+      pestecTreatmentLocation: [tables.pestecTreatmentLocations![0]!.id], invoiceEvidence: 'Mosquitoes, American Cockroaches',
+    }]);
+    await importPestecVisitsBatchServer(supervisor, [invoice]);
+    expect(tables.pestecMosquitoObservations).toHaveLength(1);
+    expect(tables.pestecCockroachObservations).toHaveLength(1);
+  });
+
+  it('retries tracking invoice sightings after the treatment rows were saved', async () => {
+    failObservationOnce = true;
+    const invoice = { ...order, locations: [{ ...location, observedPests: ['Cockroaches'], invoiceEvidence: 'American Cockroaches' }] } as unknown as NormalizedPestecVisitImport;
+    expect((await importPestecVisitsBatchServer(supervisor, [invoice])).failed).toHaveLength(1);
+    expect(tables.pestecTreatmentLocations).toHaveLength(1);
+    expect(await importPestecVisitsBatchServer(supervisor, [invoice])).toMatchObject({ failed: [] });
+    expect(tables.pestecCockroachObservations).toHaveLength(1);
   });
 
   it('saves an order once, even when a number is read another way the next time', async () => {

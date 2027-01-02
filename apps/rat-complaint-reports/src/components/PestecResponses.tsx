@@ -195,6 +195,7 @@ function VisitCard({ visit, isSupervisor, defaultOpen = false }: { visit: Pestec
         </CollapsibleTrigger>
         {visit.reviewNote && <div className="px-3 pb-3 sm:px-4"><ReviewNote status={visit.reviewStatus} note={visit.reviewNote} /></div>}
         <CollapsibleContent className="px-3 pb-3 sm:px-4 sm:pb-4">
+          {visit.invoiceBaitTotal !== null && visit.invoiceBaitTotal !== undefined && <p className="mb-3 text-sm text-muted-foreground">Printed invoice total: {visit.invoiceBaitTotal} each · Location rows total: {visit.locations.reduce((sum, row) => sum + (row.baitPlaced ?? 0), 0)} each applied</p>}
           <ul className="divide-y rounded-lg border">
             {visit.locations.map(row => <LocationRow key={row.id} row={row} />)}
           </ul>
@@ -217,6 +218,7 @@ function LocationRow({ row }: { row: PestecLocationView }) {
   const mapUrl = row.latitude !== null && row.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${row.latitude},${row.longitude}` : '';
   const facts: Array<[string, string]> = ([
     ['Bait', bait],
+    ['Reason not baited', row.reasonNotBaited ?? ''],
     ['Activity', row.evidence.join(', ')],
     ['Obstructed', row.obstructed ? [row.obstructionTypes.join(', '), row.obstructionNotes].filter(Boolean).join(' — ') : ''],
     ['Missing', row.missingHardware.filter(item => item !== 'None').join(', ') + (row.hardwareReplaced ? ' (replaced)' : '')],

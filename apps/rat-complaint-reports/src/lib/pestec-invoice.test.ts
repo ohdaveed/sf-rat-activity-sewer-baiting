@@ -1,7 +1,7 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
 import {
-  blankRow, buildOrders, findRequests, invoiceKey, listProblems, madeBy, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, toLocation, toVisit,
+  blankRow, buildOrders, findRequests, invoiceKey, listProblems, madeBy, NO_ANSWERS, readEvidence, readLogSheet, readReportPage, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, suggestedAnswers, toLocation, toVisit,
   type InvoiceRow, type Word,
 } from './pestec-invoice';
 
@@ -77,7 +77,8 @@ describe('the report page', () => {
   ];
 
   it('gives the order, day, bait and place', () => {
-    expect(readReportPage(page('400001'))).toEqual({ orderNumber: '400001', day: '2026-12-02', units: 1012, ounces: 285.5776, place: '1 Test Street' });
+    expect(readReportPage(page('400001'))).toEqual({ orderNumber: '400001', day: '2026-12-02', units: 1012, ounces: 285.5776, place: '1 Test Street', suggestedVisitType: null });
+    expect(readReportPage([...page('400002'), ...line(160, ['', '', 'GOV', 'RECURRENT'])])).toMatchObject({ suggestedVisitType: 'Recurrent' });
     expect(readReportPage(line(10, ['', 'INVOICE:', '412']))).toBeNull();
   });
 
@@ -98,21 +99,24 @@ describe('Pestec’s words', () => {
     expect(readEvidence('None').evidence).toEqual(['None seen']);
     expect(readEvidence('Dropings').unknown).toEqual(['Dropings']);
     // A list on two lines comes back with no comma between them.
-    expect(readEvidence('American Cockroaches Droppings')).toMatchObject({ evidence: ['American cockroaches', 'Droppings'], unknown: [] });
+    expect(readEvidence('American Cockroaches Droppings')).toMatchObject({ evidence: ['American cockroaches', 'Droppings'], cockroaches: true, unknown: [] });
     expect(readEvidence('Not Found No Wire')).toMatchObject({ evidence: ['Not found', 'No wire'], notFound: true, missingWire: true, unknown: [] });
     expect(readEvidence('Droppings Burows')).toMatchObject({ evidence: ['Droppings'], unknown: ['Burows'] });
     expect(readEvidence('Nonesuch').unknown).toEqual(['Nonesuch']);
   });
 
   it('says why a manhole has no bait, in the form’s own words', () => {
-    expect(toLocation(row({ applied: '', consumed: '', evidence: 'Inaccessible' }), 0, INVOICE)).toMatchObject({ treated: 'Not baited', baitPlaced: null, baitUnit: null, undilutedOz: null, obstructed: true, obstructionTypes: ['Other'], evidenceOfActivity: ['Inaccessible'], notes: "Couldn't get to it." });
-    expect(toLocation(row({ applied: '', consumed: '', evidence: 'Not Found' }), 0, INVOICE)).toMatchObject({ treated: 'Not baited', obstructed: false, notes: 'Another reason. Manhole not found.' });
-    expect(toLocation(row({ applied: '0', evidence: 'No Wire' }), 0, INVOICE)).toMatchObject({ treated: 'Not baited', missingHardware: ['Wire'], notes: 'Another reason. No bait applied.' });
+    expect(toLocation(row({ address: '', applied: '', consumed: '', evidence: 'Inaccessible' }), 0, INVOICE)).toMatchObject({ location: '', treated: 'Not baited', baitPlaced: null, baitUnit: null, undilutedOz: null, reasonNotBaited: 'Inaccessible', obstructed: true, obstructionTypes: ['Other'], evidenceOfActivity: ['Inaccessible'], notes: "Couldn't get to it." });
+    expect(toLocation(row({ applied: '', consumed: '', evidence: 'Not Found' }), 0, INVOICE)).toMatchObject({ treated: 'Not baited', reasonNotBaited: 'Not found', obstructed: false, notes: 'Another reason. Manhole not found.' });
+    expect(toLocation(row({ applied: '0', evidence: 'No Wire' }), 0, INVOICE)).toMatchObject({ treated: 'Not baited', reasonNotBaited: null, missingHardware: ['Wire'], notes: 'Another reason. No bait applied.' });
   });
 
   it('never answers a question the sheet doesn’t', () => {
     expect(toLocation(row({}), 0, INVOICE)).toMatchObject({ treated: 'Baited', baitPlaced: 6, baitConsumed: 0, baitUnit: 'Each', undilutedOz: 1.6931, baitEaten: null, standingWater: 'Not checked', mosquitoesSeen: null, mosquitoLevel: null });
     expect(toLocation(row({ consumed: '6', evidence: 'Moldy Bait' }), 0, INVOICE)).toMatchObject({ baitConsumed: 6, baitEaten: 'Not eaten - bait spoiled', evidenceOfActivity: ['Moldy bait'], notes: '' });
+    expect(toLocation(row({ evidence: 'Mosquitoes' }), 0, INVOICE)).toMatchObject({ mosquitoesSeen: null, mosquitoLevel: null, observedPests: ['Mosquitoes'], evidenceOfActivity: ['Mosquitoes'], invoiceEvidence: 'Mosquitoes', notes: 'Mosquitoes observed.' });
+    expect(toLocation(row({ evidence: 'American Cockroaches' }), 0, INVOICE)).toMatchObject({ observedPests: ['Cockroaches'], invoiceEvidence: 'American Cockroaches', evidenceOfActivity: ['American cockroaches'], notes: '' });
+    expect(toLocation(row({ evidence: 'Mosquitoes, American Cockroaches' }), 0, INVOICE)).toMatchObject({ observedPests: ['Mosquitoes', 'Cockroaches'], notes: 'Mosquitoes observed.' });
   });
 });
 
@@ -134,14 +138,21 @@ describe('checking before a save', () => {
   it('stops at a row that is missing something', () => {
     expect(fields({})).toEqual([]);
     expect(fields({ address: '' })).toEqual(['address']);
+    expect(fields({ address: '', applied: '', consumed: '', evidence: 'Inaccessible' })).toEqual([]);
+    expect(fields({ address: '', applied: '', consumed: '', evidence: 'Not Found' })).toEqual(['address']);
     expect(fields({ nodeId: '9000O1' })).toEqual(['nodeId']);
     expect(fields({ nodeId: '', pucId: '50001' })).toEqual([]);
     expect(fields({ applied: '' })).toEqual(['applied']);
     expect(fields({ applied: '6', evidence: 'Inaccessible' })).toEqual(['applied']);
     expect(fields({ evidence: 'None, Droppings' })).toEqual(['evidence']);
     expect(fields({ evidence: 'None, No Wire' })).toEqual([]);
-    expect(fields({ evidence: 'Mosquitoes' })).toEqual(['mosquitoesSeen', 'mosquitoLevel']);
-    expect(fields({ evidence: 'Mosquitoes', mosquitoesSeen: 'Larvae', mosquitoLevel: 'Low' })).toEqual([]);
+    expect(fields({ evidence: 'Mosquitoes' })).toEqual([]);
+    expect(fields({ evidence: 'American Cockroaches' })).toEqual([]);
+  });
+
+  it('preselects a type only when the invoice identifies recurrent service', () => {
+    expect(suggestedAnswers({ suggestedVisitType: 'Recurrent' })).toMatchObject({ visitType: 'Recurrent' });
+    expect(suggestedAnswers({ suggestedVisitType: null })).toEqual(NO_ANSWERS);
   });
 
   it('notices a missed row, a repeated one and a total that is off', () => {
@@ -169,7 +180,7 @@ describe('checking before a save', () => {
 
   it('saves an order under its own number, whatever request it goes to', () => {
     const order = { orderNumber: '400001', day: '2026-12-02', otherDay: '', units: 6, ounces: null, place: '1 Test Street', rows: [row({})] };
-    expect(toVisit(order, { requestNumber: ' sbr-2026-00001 ', visitType: 'Pulse baiting' })).toMatchObject({ submissionKey: invoiceKey('400001'), requestNumber: 'SBR-2026-00001', dateResponded: '2026-12-02', overallNotes: 'From Pestec’s invoice, order 400001. 1 Test Street.' });
+    expect(toVisit(order, { requestNumber: ' sbr-2026-00001 ', visitType: 'Pulse baiting' })).toMatchObject({ submissionKey: invoiceKey('400001'), requestNumber: 'SBR-2026-00001', dateResponded: '2026-12-02', invoiceBaitTotal: 6, overallNotes: 'From Pestec’s invoice, order 400001. 1 Test Street.' });
     expect(toVisit(order, { requestNumber: '', visitType: 'Other' }).requestNumber).toBe('');
   });
 });

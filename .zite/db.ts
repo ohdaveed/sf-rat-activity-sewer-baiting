@@ -107,6 +107,10 @@
 //   "LocationsTreatmentSites" — columns: "locationsId", "treatmentSitesId" (joins "Locations" and "Treatment Sites")
 //   "PesticideApplicationsPesticideReportBatches" — columns: "pesticideApplicationsId", "pesticideReportBatchesId" (joins "Pesticide Applications" and "Pesticide Report Batches")
 //   "TreatmentSiteFollowUpsTreatmentSites" — columns: "treatmentSiteFollowUpsId", "treatmentSitesId" (joins "Treatment Site Follow Ups" and "Treatment Sites")
+//   "PestecMosquitoObservationsPestecTreatmentVisits" — columns: "pestecMosquitoObservationsId", "pestecTreatmentVisitsId" (joins "Pestec Mosquito Observations" and "Pestec Treatment Visits")
+//   "PestecMosquitoObservationsPestecTreatmentLocations" — columns: "pestecMosquitoObservationsId", "pestecTreatmentLocationsId" (joins "Pestec Mosquito Observations" and "Pestec Treatment Locations")
+//   "PestecCockroachObservationsPestecTreatmentVisits" — columns: "pestecCockroachObservationsId", "pestecTreatmentVisitsId" (joins "Pestec Cockroach Observations" and "Pestec Treatment Visits")
+//   "PestecCockroachObservationsPestecTreatmentLocations" — columns: "pestecCockroachObservationsId", "pestecTreatmentLocationsId" (joins "Pestec Cockroach Observations" and "Pestec Treatment Locations")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -307,6 +311,9 @@ export type ActivityAreasRecordType = {
   /** "GPS Accuracy (m)". 1 decimal places, format: local (e.g. 1,000,000.50) */
   gpsAccuracyM?: number;
   treatmentActions?: ("Observation only" | "Emptied standing water" | "Pesticide application" | "Unable to treat" | "Other" | string)[];
+  photoExifMetadata?: string;
+  /** "Activity Observed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h, tz: America/Los_Angeles, timezone displayed to user */
+  activityObservedAt?: string;
 };
 
 /** What you may write when creating or updating a record in the "Activity Areas" table. */
@@ -360,6 +367,8 @@ export type ActivityAreasRecordInput = {
   pestecMonthlyDotReference: string | null;
   gpsAccuracyM: string | number | null;
   treatmentActions: "Observation only" | "Emptied standing water" | "Pesticide application" | "Unable to treat" | "Other" | string | ("Observation only" | "Emptied standing water" | "Pesticide application" | "Unable to treat" | "Other" | string)[] | null;
+  photoExifMetadata: string | null;
+  activityObservedAt: string | Date | null;
 };
 
 /** A record in the "Complaint Notes" table, as it is read back. */
@@ -593,7 +602,7 @@ export type PestecTreatmentVisitsRecordType = {
   visitLabel?: string;
   /** Links to sewerBaitingRequests ("Sewer Baiting Requests"). Single record only. "Baiting Request" */
   baitingRequest?: string | string[];
-  visitType?: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | string;
+  visitType?: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | "Recurrent" | string;
   /** "Date Responded". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
   dateResponded?: string;
   pestecTechnician?: string;
@@ -623,13 +632,19 @@ export type PestecTreatmentVisitsRecordType = {
   visitStartedAt?: string;
   /** "Visit Ended At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   visitEndedAt?: string;
+  /** "Invoice Bait Total". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  invoiceBaitTotal?: number;
+  /** Links to pestecMosquitoObservations ("Pestec Mosquito Observations"). "Pestec Mosquito Observations" */
+  pestecMosquitoObservations?: string | string[];
+  /** Links to pestecCockroachObservations ("Pestec Cockroach Observations"). "Pestec Cockroach Observations" */
+  pestecCockroachObservations?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Visits" table. */
 export type PestecTreatmentVisitsRecordInput = {
   visitLabel: string | null;
   baitingRequest: string | string[] | null;
-  visitType: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | string | null;
+  visitType: "Initial baiting" | "Pulse baiting" | "Inspection only" | "Other" | "Recurrent" | string | null;
   dateResponded: string | Date | null;
   pestecTechnician: string | null;
   overallNotes: string | null;
@@ -649,6 +664,9 @@ export type PestecTreatmentVisitsRecordInput = {
   reviewNote: string | null;
   visitStartedAt: string | Date | null;
   visitEndedAt: string | Date | null;
+  invoiceBaitTotal: string | number | null;
+  pestecMosquitoObservations: string | string[] | null;
+  pestecCockroachObservations: string | string[] | null;
 };
 
 /** A record in the "Pestec Treatment Locations" table, as it is read back. */
@@ -702,6 +720,11 @@ export type PestecTreatmentLocationsRecordType = {
   pucId?: string;
   /** "Undiluted Qty (oz)". 4 decimal places, format: local (e.g. 1,000,000.50) */
   undilutedQtyOz?: number;
+  reasonNotBaited?: "Inaccessible" | "Not found" | string;
+  /** Links to pestecMosquitoObservations ("Pestec Mosquito Observations"). "Pestec Mosquito Observations" */
+  pestecMosquitoObservations?: string | string[];
+  /** Links to pestecCockroachObservations ("Pestec Cockroach Observations"). "Pestec Cockroach Observations" */
+  pestecCockroachObservations?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Pestec Treatment Locations" table. */
@@ -740,6 +763,9 @@ export type PestecTreatmentLocationsRecordInput = {
   pesticideApplications: string | string[] | null;
   pucId: string | null;
   undilutedQtyOz: string | number | null;
+  reasonNotBaited: "Inaccessible" | "Not found" | string | null;
+  pestecMosquitoObservations: string | string[] | null;
+  pestecCockroachObservations: string | string[] | null;
 };
 
 /** A record in the "Locations" table, as it is read back. */
@@ -2160,7 +2186,7 @@ export type TreatmentSiteFollowUpsRecordInput = {
   completedAt: string | Date | null;
 };
 
-/** A record in the "My form 123 submissions" table, as it is read back. */
+/** A record in the "Pestec Invoice Uploads" table, as it is read back. */
 export type MyForm123SubmissionsRecordType = {
   id: string;
   /** Primary field. Read-only. "ID" */
@@ -2168,11 +2194,76 @@ export type MyForm123SubmissionsRecordType = {
   uploadAFile?: ZiteAttachment[];
   /** Read-only. "Source" */
   source?: any;
+  submittedBy?: string | string[];
+  reviewStatus?: "Needs review" | "Approved" | "Rejected" | string;
+  extractedVisits?: string;
+  reviewNotes?: string;
+  reviewedBy?: string | string[];
+  /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h, tz: America/Los_Angeles, timezone displayed to user */
+  reviewedAt?: string;
+  importResult?: string;
 };
 
-/** What you may write when creating or updating a record in the "My form 123 submissions" table. */
+/** What you may write when creating or updating a record in the "Pestec Invoice Uploads" table. */
 export type MyForm123SubmissionsRecordInput = {
   uploadAFile: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
+  submittedBy: string | string[] | null;
+  reviewStatus: "Needs review" | "Approved" | "Rejected" | string | null;
+  extractedVisits: string | null;
+  reviewNotes: string | null;
+  reviewedBy: string | string[] | null;
+  reviewedAt: string | Date | null;
+  importResult: string | null;
+};
+
+/** A record in the "Pestec Mosquito Observations" table, as it is read back. */
+export type PestecMosquitoObservationsRecordType = {
+  id: string;
+  /** Primary field. "Observation" */
+  observation?: string;
+  /** "Observed On". Date-only field (YYYY-MM-DD string), null when unset, display as "iso" format (e.g. 2024-01-15) */
+  observedOn?: string;
+  /** Links to pestecTreatmentVisits ("Pestec Treatment Visits"). "Pestec Treatment Visit" */
+  pestecTreatmentVisit?: string | string[];
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Location" */
+  pestecTreatmentLocation?: string | string[];
+  invoiceEvidence?: string;
+  sourceKey?: string;
+};
+
+/** What you may write when creating or updating a record in the "Pestec Mosquito Observations" table. */
+export type PestecMosquitoObservationsRecordInput = {
+  observation: string | null;
+  observedOn: string | Date | null;
+  pestecTreatmentVisit: string | string[] | null;
+  pestecTreatmentLocation: string | string[] | null;
+  invoiceEvidence: string | null;
+  sourceKey: string | null;
+};
+
+/** A record in the "Pestec Cockroach Observations" table, as it is read back. */
+export type PestecCockroachObservationsRecordType = {
+  id: string;
+  /** Primary field. "Observation" */
+  observation?: string;
+  /** "Observed On". Date-only field (YYYY-MM-DD string), null when unset, display as "iso" format (e.g. 2024-01-15) */
+  observedOn?: string;
+  /** Links to pestecTreatmentVisits ("Pestec Treatment Visits"). "Pestec Treatment Visit" */
+  pestecTreatmentVisit?: string | string[];
+  /** Links to pestecTreatmentLocations ("Pestec Treatment Locations"). "Pestec Treatment Location" */
+  pestecTreatmentLocation?: string | string[];
+  invoiceEvidence?: string;
+  sourceKey?: string;
+};
+
+/** What you may write when creating or updating a record in the "Pestec Cockroach Observations" table. */
+export type PestecCockroachObservationsRecordInput = {
+  observation: string | null;
+  observedOn: string | Date | null;
+  pestecTreatmentVisit: string | string[] | null;
+  pestecTreatmentLocation: string | string[] | null;
+  invoiceEvidence: string | null;
+  sourceKey: string | null;
 };
 
 export interface ZiteAuthUser {
@@ -2222,7 +2313,9 @@ export const zite = {
   treatmentSites: createTableClient<TreatmentSitesRecordType, TreatmentSitesRecordInput>('TreatmentSites'), // "Treatment Sites"
   pesticideReportBatches: createTableClient<PesticideReportBatchesRecordType, PesticideReportBatchesRecordInput>('PesticideReportBatches'), // "Pesticide Report Batches"
   treatmentSiteFollowUps: createTableClient<TreatmentSiteFollowUpsRecordType, TreatmentSiteFollowUpsRecordInput>('TreatmentSiteFollowUps'), // "Treatment Site Follow Ups"
-  myForm123Submissions: createTableClient<MyForm123SubmissionsRecordType, MyForm123SubmissionsRecordInput>('MyForm123Submissions'), // "My form 123 submissions"
+  myForm123Submissions: createTableClient<MyForm123SubmissionsRecordType, MyForm123SubmissionsRecordInput>('MyForm123Submissions'), // "Pestec Invoice Uploads"
+  pestecMosquitoObservations: createTableClient<PestecMosquitoObservationsRecordType, PestecMosquitoObservationsRecordInput>('PestecMosquitoObservations'), // "Pestec Mosquito Observations"
+  pestecCockroachObservations: createTableClient<PestecCockroachObservationsRecordType, PestecCockroachObservationsRecordInput>('PestecCockroachObservations'), // "Pestec Cockroach Observations"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };
