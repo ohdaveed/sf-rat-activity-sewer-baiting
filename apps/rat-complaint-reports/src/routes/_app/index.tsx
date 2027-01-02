@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
@@ -92,6 +92,7 @@ const needsPinSearchSchema = z
 
 // Filters live in the address (e.g. /?who=all&status=Open&dateRange=30&needsPin=true), so Back and shared links keep them.
 const searchSchema = z.object({
+  home: z.literal('complaints').optional().catch(undefined),
   q: z.string().max(100).optional().catch(undefined),
   status: z.enum(STATUS_OPTIONS).optional().catch(undefined),
   sort: z.enum(QUEUE_LEGACY_SORTS).optional().catch(undefined),
@@ -122,6 +123,9 @@ const toInput = (search: QueueSearch): ListInput => ({
 
 export const Route = createFileRoute('/_app/')({
   validateSearch: search => searchSchema.parse(search),
+  beforeLoad: ({ search }) => {
+    if (Object.values(search).every(value => value === undefined)) throw redirect({ to: '/log', replace: true });
+  },
   head: () => ({ meta: [{ title: 'Complaints · SF Vector Activity and Treatment Tracker' }, { name: 'description', content: 'Staff complaint intake and technician activity reports' }] }),
   loaderDeps: ({ search }) => ({ input: toInput(search), view: search.view }),
   loader: async ({ context, deps }) => {

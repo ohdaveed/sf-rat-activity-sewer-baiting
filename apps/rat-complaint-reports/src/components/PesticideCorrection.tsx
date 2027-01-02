@@ -5,7 +5,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Banner } from '@project/components/ui/banner';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
-import { Input } from '@project/components/ui/input';
+import { DateTimePicker } from '@project/components/ui/date-picker';
 import { Textarea } from '@project/components/ui/textarea';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
 import { sfDateTime } from '../lib/activity-row';
@@ -16,8 +16,7 @@ import { cn } from '@project/components/lib/utils';
 import { CopyNumber } from './CopyNumber';
 import { CorrectionHistory } from './CorrectionHistory';
 import { EditPencil } from './EditPencil';
-import { ChoiceChips, Field, fieldInputClass, fieldTextareaClass } from './field-controls';
-import { fromLocal, toLocal } from './MosquitoCorrection';
+import { ChoiceChips, Field, fieldTextareaClass } from './field-controls';
 import { PesticideFields } from './PesticideFields';
 
 type Applied = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number]['pesticides'][number];
@@ -91,7 +90,7 @@ function CorrectForm({ item, startWith = '', onDone }: { item: Applied; startWit
   // A duplicate, or an application that never happened, is taken out. It keeps its values.
   const removes = code !== '' && removesApplication(code);
   const timeOnly = code === 'Wrong date or time';
-  const [appliedAt, setAppliedAt] = useState(() => fromLocal(toLocal(item.appliedAt)));
+  const [appliedAt, setAppliedAt] = useState(item.appliedAt);
   const applied = removes ? null : pesticideRecords([answer])[0] ?? null;
   const save = useMutation({
     mutationFn: (reason: CorrectionReason) => correctPesticideApplication({ data: { id: item.id, seen, code: reason, note, ...(timeOnly ? { appliedAt } : { applied }) } }),
@@ -114,7 +113,7 @@ function CorrectForm({ item, startWith = '', onDone }: { item: Applied; startWit
       {removes && <p className="text-sm text-muted-foreground">This takes the application out of the count for the state. The record stays, crossed out.</p>}
       {timeOnly && (
         <Field label="Date and time applied" htmlFor={`applied-${item.id}`}>
-          <Input id={`applied-${item.id}`} type="datetime-local" className={fieldInputClass} max={toLocal(new Date().toISOString())} value={toLocal(appliedAt)} onChange={event => setAppliedAt(fromLocal(event.target.value))} />
+          <DateTimePicker id={`applied-${item.id}`} value={appliedAt && !Number.isNaN(Date.parse(appliedAt)) ? new Date(appliedAt) : undefined} onChange={date => setAppliedAt(date?.toISOString() ?? '')} />
         </Field>
       )}
       {code && !removes && !timeOnly && (

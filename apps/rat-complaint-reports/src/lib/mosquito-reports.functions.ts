@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { loadMosquitoReports, loadPurTodoCount } from './mosquito-reports.server';
-import { loadApplications } from './pesticide-applications.server';
-import { APPLIED_RANGES, monthDays, summaryRows } from './pur-log';
+import { loadMonthlyApplicationSummary } from './pesticide-applications.server';
+import { APPLIED_RANGES, monthDays } from './pur-log';
 
 export const getPurTodoCount = signedInFn({ method: 'GET', description: 'Counts mosquito reports still to enter in PUR' })
   .handler(() => loadPurTodoCount());
@@ -15,5 +15,5 @@ export const getMonthlyPesticideSummary = signedInFn({ method: 'GET', descriptio
   .validator(z.object({ month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/) }))
   .handler(async ({ data }) => {
     const { start, end } = monthDays(data.month);
-    return summaryRows(await loadApplications(start, end));
+    return loadMonthlyApplicationSummary(start, end);
   });

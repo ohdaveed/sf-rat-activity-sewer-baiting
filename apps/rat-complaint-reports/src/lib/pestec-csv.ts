@@ -64,7 +64,7 @@ export const PESTEC_IMPORT_FIELD_LABELS: Record<PestecImportFieldKey, string> = 
   longitude: 'Longitude',
 };
 
-export const PESTEC_VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Inspection only', 'Other'] as const;
+export const PESTEC_VISIT_TYPES = ['Initial baiting', 'Pulse baiting', 'Recurrent', 'Inspection only', 'Other'] as const;
 export type PestecVisitType = (typeof PESTEC_VISIT_TYPES)[number];
 
 export const PESTEC_STRUCTURE_TYPES = ['Burrow', 'Catch basin', 'Sewer manhole', 'Other'] as const;
@@ -75,6 +75,9 @@ export type PestecTreatedValue = (typeof PESTEC_TREATED_VALUES)[number];
 
 export const PESTEC_BAIT_UNITS = ['Blocks', 'oz', 'lb'] as const;
 export type PestecBaitUnit = (typeof PESTEC_BAIT_UNITS)[number];
+
+export const PESTEC_REASON_NOT_BAITED_VALUES = ['Inaccessible', 'Not found'] as const;
+export type PestecReasonNotBaited = (typeof PESTEC_REASON_NOT_BAITED_VALUES)[number];
 
 export const PESTEC_BAIT_EATEN_VALUES = [
   'None eaten',
@@ -157,6 +160,7 @@ export type NormalizedPestecLocationImport = {
   baitConsumed: number | null;
   baitUnit: PestecBaitUnit | null;
   baitEaten: PestecBaitEatenValue | null;
+  reasonNotBaited?: PestecReasonNotBaited | null;
   obstructed: boolean;
   obstructionTypes: PestecObstructionType[];
   obstructionNotes: string;
@@ -167,6 +171,9 @@ export type NormalizedPestecLocationImport = {
   /** Null when the file doesn't say anyone looked. */
   mosquitoesSeen: PestecMosquitoesSeenValue | null;
   mosquitoLevel: PestecMosquitoLevel | null;
+  /** Invoice-only evidence tracked separately from the treatment location row. */
+  observedPests?: Array<'Mosquitoes' | 'Cockroaches'>;
+  invoiceEvidence?: string;
   notes: string;
   latitude: number | null;
   longitude: number | null;
@@ -181,6 +188,7 @@ export type NormalizedPestecVisitImport = {
   overallNotes: string;
   locations: NormalizedPestecLocationImport[];
   rowNumbers: number[];
+  invoiceBaitTotal?: number | null;
 };
 
 export type PestecImportProblemRow = {
@@ -437,6 +445,7 @@ export function normalizeVisitType(raw: string): PestecVisitType | null {
   const cleaned = cleanCellText(raw);
   if (!cleaned) return 'Initial baiting';
   const low = cleaned.toLowerCase();
+  if (low.includes('recurrent')) return 'Recurrent';
   if (low.includes('initial')) return 'Initial baiting';
   if (low.includes('pulse') || low.includes('follow')) return 'Pulse baiting';
   if (low.includes('inspect')) return 'Inspection only';
@@ -642,6 +651,7 @@ export function rowCode(row: SavedAnswers): RowCode {
       number(row.latitude), number(row.longitude),
       // Only when there is one, so rows saved before this column keep their code.
       ...(text(row.pucId) ? [text(row.pucId)] : []),
+      ...(text(row.reasonNotBaited) ? [`reason:${text(row.reasonNotBaited)}`] : []),
     ].join('|')),
   };
 }
@@ -904,6 +914,7 @@ export function validatePestecImportRows(params: {
       baitConsumed: validTreated === 'Baited' ? baitConsumed : null,
       baitUnit: validTreated === 'Baited' ? baitUnit : null,
       baitEaten: validTreated === 'Baited' ? baitEaten : null,
+      reasonNotBaited: null,
       obstructed: validObstructed,
       obstructionTypes: validObstructed ? (obstructionTypes.length ? obstructionTypes : ['Other']) : [],
       obstructionNotes: validObstructed ? cellOf(rawRow, 'obstructionNotes').slice(0, 500) : '',

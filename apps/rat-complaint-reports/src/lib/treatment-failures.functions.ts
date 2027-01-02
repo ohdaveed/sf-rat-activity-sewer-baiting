@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { requireSupervisor } from './access.server';
 import { loadRepeatBasins, loadTreatmentFailures, sendFailureNotice, settleFailure } from './treatment-failures.server';
+import { refuseRetiredPestecAction } from './retired-workflows.server';
 
 export const listTreatmentFailures = signedInFn({ method: 'GET', description: 'Lists catch basins where Pestec’s treatment failed (supervisors only)' })
   .handler(async ({ context }) => {
@@ -18,6 +19,7 @@ export const listRepeatBasins = signedInFn({ method: 'GET', description: 'Lists 
 export const sendTreatmentFailureNotice = signedInFn({ method: 'POST', description: 'Emails Pestec a treatment failure notice (supervisors only)' })
   .validator(z.object({ activityId: z.string().uuid() }))
   .handler(async ({ data, context }) => {
+    refuseRetiredPestecAction();
     await requireSupervisor(context.user, 'send treatment failure notices');
     return { outcome: await sendFailureNotice(data.activityId, context.user) };
   });

@@ -10,10 +10,12 @@ import { ACTIVITY_LOCATION_SQL } from './sql-pages';
 const PAGE_SIZE = 50;
 /** Alerts weren't recorded before this, so an older report without one says nothing about its email. */
 const ALERTS_RECORDED_FROM = '2026-12-25T16:00:00Z';
-/** Logged a few minutes ago or more, and no alert went out. */
-const ALERT_MISSING_SQL = `(a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
+/** Mosquitoes logged a few minutes ago or more, and no alert went out. An entry that only records pesticide has no alert to send. */
+const ALERT_MISSING_SQL = `(a."mosquitoReportType" IS NOT NULL AND a."mosquitoAlertSentAt" IS NULL AND a.created_at >= '${ALERTS_RECORDED_FROM}'::timestamptz AND a.created_at < now() - interval '5 minutes')`;
 /** A linked pesticide record, or the one product the older form kept on the activity itself. */
 const HAS_PESTICIDE_SQL = `(COALESCE(a."pesticideProduct", '') <> '' OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))`;
+/** When it happened. An entry that only records pesticide has no time mosquitoes were seen, so it goes by when the pesticide was applied. */
+const HAPPENED_AT_SQL = `COALESCE(a."mosquitoObservedAt", (SELECT MAX(p."appliedAt") FROM "ActivityAreasPesticideApplications" ap JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" WHERE ap."activityAreasId" = a.id), a."loggedAt")`;
 const number = (value: unknown) => (value == null ? null : Number(value));
 
 /**
@@ -22,7 +24,7 @@ const number = (value: unknown) => (value == null ? null : Number(value));
  */
 export type MosquitoReportQuery = { page: number; query: string; report?: string; technician?: string; applied?: AppliedRange; missingEpa?: boolean; untreated?: boolean };
 
-const VISIBLE_MOSQUITO_SQL = `a."mosquitoReportType" IS NOT NULL
+const VISIBLE_MOSQUITO_SQL = `(a."mosquitoReportType" IS NOT NULL OR EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id))
   AND (EXISTS (SELECT 1 FROM "ActivityAreasPesticideApplications" ap WHERE ap."activityAreasId" = a.id)
     OR NOT EXISTS (SELECT 1 FROM "ActivityAreasComplaints" ac JOIN "Complaints" c ON c.id = ac."complaintsId" WHERE ac."activityAreasId" = a.id AND COALESCE(c."archived", false)))`;
 
@@ -94,7 +96,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
         FROM "ActivityAreas" a
         LEFT JOIN "ziteUsers" u ON u.id = a."addedBy"->>0
         WHERE ${visible} AND ${shown} AND ${filters}
-        ORDER BY a."mosquitoObservedAt" DESC NULLS LAST, a.id DESC
+        ORDER BY ${HAPPENED_AT_SQL} DESC NULLS LAST, a.id DESC
         LIMIT ${PAGE_SIZE} OFFSET ${data.page * PAGE_SIZE}`,
       params,
     }),
@@ -143,7 +145,7 @@ export async function loadMosquitoReports(data: MosquitoReportQuery, user: { id:
       observedAt: text(row.mosquitoObservedAt),
       level: text(row.mosquitoLevel),
       // The page shows the level and report type as badges, and lists pesticide records below. Phones with the older form only say larvae in a catch basin.
-      summary: staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
+      summary: !row.mosquitoReportType ? 'Pesticide application' : staffPestDetails({ ...row, mosquitoLevel: '', mosquitoReportType: '', mosquitoLifeStage: stringList(row.mosquitoLifeStage), pesticide: pesticides.some(item => item.activityId === text(row.id)) ? undefined : row.pesticide }, stringList(row.pestsObserved), '').find(line => line.startsWith('Mosquitoes: '))?.slice('Mosquitoes: '.length) ?? 'Larvae in a catch basin',
       pesticides: pesticides.filter(item => item.activityId === text(row.id)),
       /** The product and amount from the older form, which has no pesticide record to mark. */
       olderPesticide: pesticides.some(item => item.activityId === text(row.id)) ? '' : text(row.pesticide),

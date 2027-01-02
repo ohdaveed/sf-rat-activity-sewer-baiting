@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as InvoiceUploadRouteImport } from './routes/invoice-upload'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as ApiEmailMapDotpngRouteImport } from './routes/api/email-map[.]png'
 import { Route as RespondRequestIdRouteImport } from './routes/respond/$requestId'
@@ -17,6 +18,11 @@ import { Route as RespondRequestIdRouteImport } from './routes/respond/$requestI
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvoiceUploadRoute = InvoiceUploadRouteImport.update({
+  id: '/invoice-upload',
+  path: '/invoice-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MapRoute = MapRouteImport.update({
@@ -37,12 +43,14 @@ const RespondRequestIdRoute = RespondRequestIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/invoice-upload': typeof InvoiceUploadRoute
   '/map': typeof MapRoute
   '/api/email-map.png': typeof ApiEmailMapDotpngRoute
   '/respond/$requestId': typeof RespondRequestIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/invoice-upload': typeof InvoiceUploadRoute
   '/map': typeof MapRoute
   '/api/email-map.png': typeof ApiEmailMapDotpngRoute
   '/respond/$requestId': typeof RespondRequestIdRoute
@@ -50,20 +58,38 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/invoice-upload': typeof InvoiceUploadRoute
   '/map': typeof MapRoute
   '/api/email-map.png': typeof ApiEmailMapDotpngRoute
   '/respond/$requestId': typeof RespondRequestIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/map' | '/api/email-map.png' | '/respond/$requestId'
+  fullPaths:
+    | '/'
+    | '/invoice-upload'
+    | '/map'
+    | '/api/email-map.png'
+    | '/respond/$requestId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/map' | '/api/email-map.png' | '/respond/$requestId'
-  id: '__root__' | '/' | '/map' | '/api/email-map.png' | '/respond/$requestId'
+  to:
+    | '/'
+    | '/invoice-upload'
+    | '/map'
+    | '/api/email-map.png'
+    | '/respond/$requestId'
+  id:
+    | '__root__'
+    | '/'
+    | '/invoice-upload'
+    | '/map'
+    | '/api/email-map.png'
+    | '/respond/$requestId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  InvoiceUploadRoute: typeof InvoiceUploadRoute
   MapRoute: typeof MapRoute
   ApiEmailMapDotpngRoute: typeof ApiEmailMapDotpngRoute
   RespondRequestIdRoute: typeof RespondRequestIdRoute
@@ -76,6 +102,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invoice-upload': {
+      id: '/invoice-upload'
+      path: '/invoice-upload'
+      fullPath: '/invoice-upload'
+      preLoaderRoute: typeof InvoiceUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/map': {
@@ -104,6 +137,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  InvoiceUploadRoute: InvoiceUploadRoute,
   MapRoute: MapRoute,
   ApiEmailMapDotpngRoute: ApiEmailMapDotpngRoute,
   RespondRequestIdRoute: RespondRequestIdRoute,

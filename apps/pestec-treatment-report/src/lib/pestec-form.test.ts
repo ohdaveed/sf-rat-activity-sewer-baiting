@@ -62,10 +62,11 @@ describe('bait eaten since the last visit', () => {
     assert.equal(sends('Initial baiting').success, true);
   });
   it('is asked on every later visit, and before the visit type is picked', () => {
-    for (const visitType of ['Pulse baiting', 'Inspection only', 'Other', null]) assert.deepEqual(fields(visitType), ['baitEaten', 'baitConsumed']);
+    for (const visitType of ['Pulse baiting', 'Recurrent', 'Inspection only', 'Other', null]) assert.deepEqual(fields(visitType), ['baitEaten', 'baitConsumed']);
     const checked = sends('Pulse baiting');
     assert.deepEqual(checked.success ? [] : checked.error.issues.map(issue => issue.path.join('.')), ['locations.0.baitEaten', 'locations.0.baitConsumed']);
     assert.equal(sends('Pulse baiting', basin({ baitEaten: '1-25%', baitConsumed: 2 })).success, true);
+    assert.equal(sends('Recurrent', basin({ baitEaten: '1-25%', baitConsumed: 2 })).success, true);
     assert.deepEqual(fields('Pulse baiting', basin({ baitEaten: 'Could not check', baitPlaced: null, baitUnit: null })), []);
   });
   it('can be more than what is placed today', () => {

@@ -9,6 +9,7 @@ import { zite, type ComplaintsRecordType } from './db.server';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { pesticideLines } from './pesticide.server';
 import { openTestReportForm, sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { refuseRetiredPestecAction } from './retired-workflows.server';
 import { signLevelFields, signLevelsInput } from './sign-levels.server';
 import { loadStaffPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
@@ -409,6 +410,7 @@ const activityAreaInput = z.object({
   latitude: z.number().finite().optional(),
   longitude: z.number().finite().optional(),
   dateObserved: dayString.optional(),
+  activityObservedAt: z.string().datetime().optional(),
   signsObserved: z.array(areaSignsEnum), signLevels: signLevelsInput,
   activityLevel: z.enum(['Low', 'Moderate', 'High']).nullable().optional(),
   // Phones with the older form still send Mice.
@@ -437,6 +439,11 @@ const activityAreaInput = z.object({
   catchBasinsWithActivity: z.number().int().min(0).max(999).nullable().optional(),
   details: z.string().trim().max(5000).optional(),
   photos: attachmentSchema,
+  photoExif: z.array(z.object({
+    photoUrl: z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD),
+    filename: z.string().trim().min(1).max(255),
+    metadata: z.record(z.string(), z.unknown()),
+  })).max(10).optional(),
   treatmentPoint: z.enum(TREATMENT_POINTS).optional(),
   // The side of the street, then up to 200 characters.
   /** Every corner and side, plus a 200 character description. */
@@ -491,6 +498,7 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
 export const sendInspectionToPestec = signedInFn({ method: 'POST', description: 'Emails a saved baiting request to the Pestec recipients (supervisors only)' })
   .validator(z.object({ requestId: z.string() }))
   .handler(async ({ data, context }) => {
+    refuseRetiredPestecAction();
     await requireSupervisor(context.user, 'send baiting requests to Pestec');
     return sendRequestToPestec(data.requestId, context.user.id);
   });
@@ -498,6 +506,7 @@ export const sendInspectionToPestec = signedInFn({ method: 'POST', description: 
 export const openPestecReportForm = signedInFn({ method: 'POST', description: 'Gives the Pestec report form link for one baiting request while Pestec emails are tests (supervisors only)' })
   .validator(z.object({ requestId: z.string().min(1) }))
   .handler(async ({ data, context }) => {
+    refuseRetiredPestecAction();
     await requireSupervisor(context.user, 'open the Pestec report form');
     return openTestReportForm(data.requestId);
   });

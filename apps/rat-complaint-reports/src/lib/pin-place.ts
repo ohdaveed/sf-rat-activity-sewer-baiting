@@ -144,7 +144,7 @@ export function placePayload(choice: PlaceChoice, pins: readonly DraftPin[], pla
 export function placeHint(pin: Pick<DraftPin, 'place' | 'pests' | 'treatmentPoint'>, { choice, nearby, shared }: PinPlace, listLoaded: boolean): string {
   if (!listLoaded || pin.place) return '';
   if (choice.startsWith('id:')) return 'Matched to a saved location close by. Choose another if that is wrong.';
-  if (choice === 'later') return `This pin has no address yet. Add one to make a new location, or ${reachesReview(pin) ? 'a supervisor files the pin in Review' : 'the pin is saved without a location'}.`;
+  if (choice === 'later') return 'This pin has no address yet. Add one to make a location; if the app can’t match it when saved, it will be saved without a location. Tell a supervisor if it needs to be linked.';
   if (!nearby.length) return shared.length ? '' : `No saved location within ${NEARBY_FEET} feet, so this pin makes a new one.`;
   if (choice) return '';
   return nearby.length === 1

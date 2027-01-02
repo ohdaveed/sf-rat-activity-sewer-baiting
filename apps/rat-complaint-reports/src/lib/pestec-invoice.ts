@@ -7,8 +7,6 @@ import {
   type NormalizedPestecLocationImport,
   type NormalizedPestecVisitImport,
   type PestecEvidenceValue,
-  type PestecMosquitoLevel,
-  type PestecMosquitoesSeenValue,
   type PestecVisitType,
 } from './pestec-csv';
 import { isNodeId } from './structure-ids';
@@ -25,11 +23,12 @@ export type InvoiceRow = Record<InvoiceField, string> & {
   number: number | null;
   /** What the reader wasn't sure of. */
   unsure: InvoiceField[];
-  mosquitoesSeen: PestecMosquitoesSeenValue | '';
-  mosquitoLevel: PestecMosquitoLevel | '';
+  /** Kept empty for the shared upload payload; invoice review no longer asks these questions. */
+  mosquitoesSeen: string;
+  mosquitoLevel: string;
 };
 export type LogSheet = { orderNumber: string; day: string; units: number | null; rows: InvoiceRow[] };
-export type ReportPage = { orderNumber: string; day: string; units: number | null; place: string };
+export type ReportPage = { orderNumber: string; day: string; units: number | null; place: string; suggestedVisitType: PestecVisitType | null };
 export type InvoiceOrder = {
   orderNumber: string;
   day: string;
@@ -39,6 +38,7 @@ export type InvoiceOrder = {
   units: number | null;
   /** Where the job was, such as "3501 California Street". */
   place: string;
+  suggestedVisitType?: PestecVisitType | null;
   rows: InvoiceRow[];
 };
 
@@ -82,6 +82,7 @@ export function readReportPage(words: readonly Word[]): ReportPage | null {
     day: dayIn(text.match(/WORK DATE:\s*(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4})/i)?.[1]),
     units: wholeNumber(text.match(/([\d,]+(?:\.\d+)?) Each\b/i)?.[1]),
     place: place.trim(),
+    suggestedVisitType: /\bGOV\s+RECURRENT\b/i.test(text) ? 'Recurrent' : null,
   };
 }
 
@@ -165,7 +166,7 @@ export function readLogSheet(words: readonly Word[]): LogSheet | null {
 /** Puts each log sheet with its report page. An order missing one of the two is still listed, so nothing is lost quietly. */
 export function buildOrders(pages: readonly ReportPage[], sheets: readonly LogSheet[]): InvoiceOrder[] {
   const orders = new Map<string, InvoiceOrder>();
-  for (const page of pages) orders.set(page.orderNumber, { orderNumber: page.orderNumber, day: page.day, otherDay: '', units: page.units, place: page.place, rows: [] });
+  for (const page of pages) orders.set(page.orderNumber, { orderNumber: page.orderNumber, day: page.day, otherDay: '', units: page.units, place: page.place, suggestedVisitType: page.suggestedVisitType, rows: [] });
   for (const sheet of sheets) {
     const order = orders.get(sheet.orderNumber) ?? { orderNumber: sheet.orderNumber, day: '', otherDay: '', units: null, place: '', rows: [] };
     order.otherDay = order.day && sheet.day && order.day !== sheet.day ? sheet.day : order.otherDay;
@@ -180,7 +181,7 @@ export function buildOrders(pages: readonly ReportPage[], sheets: readonly LogSh
   return [...orders.values()];
 }
 
-type Signs = { evidence: PestecEvidenceValue[]; missingWire: boolean; moldy: boolean; mosquitoes: boolean; notReached: boolean; notFound: boolean; notes: string[]; unknown: string[] };
+type Signs = { evidence: PestecEvidenceValue[]; missingWire: boolean; moldy: boolean; mosquitoes: boolean; cockroaches: boolean; notReached: boolean; notFound: boolean; notes: string[]; unknown: string[] };
 /** Pestec's words, each one whole. */
 const SIGNS: Array<[RegExp, (signs: Signs) => void]> = [
   [/^none$/, signs => { signs.evidence.push('None seen'); }],
@@ -191,7 +192,7 @@ const SIGNS: Array<[RegExp, (signs: Signs) => void]> = [
   [/^mosquito/, signs => { signs.mosquitoes = true; }],
   [/^inaccessible$/, signs => { signs.notReached = true; }],
   [/^not found$/, signs => { signs.notFound = true; }],
-  [/cockroach/, signs => { signs.evidence.push('Other'); signs.notes.push('American cockroaches.'); }],
+  [/cockroach/, signs => { signs.cockroaches = true; signs.evidence.push('Other'); signs.notes.push('American cockroaches.'); }],
   // Pestec doesn't say what was sighted, so its own word is kept.
   [/^sighting/, signs => { signs.evidence.push('Other'); signs.notes.push('Pestec wrote “Sightings”.'); }],
 ];
@@ -199,7 +200,7 @@ const SIGN_WORDS = /\b(?:none|gnaw(?:ing)?s?|droppings?|no wire|mou?ldy bait|mos
 
 /** Pestec's "Evidence of activity" mixes signs, missing parts, and why a manhole was skipped. This sorts them. */
 export function readEvidence(text: string): Signs {
-  const signs: Signs = { evidence: [], missingWire: false, moldy: false, mosquitoes: false, notReached: false, notFound: false, notes: [], unknown: [] };
+  const signs: Signs = { evidence: [], missingWire: false, moldy: false, mosquitoes: false, cockroaches: false, notReached: false, notFound: false, notes: [], unknown: [] };
   for (const part of text.replace(/\s+/g, ' ').split(/[,;]/)) {
     // A list that runs on to a second line can lose its comma, so a part can hold more than one sign.
     for (const [found] of part.matchAll(SIGN_WORDS)) SIGNS.find(([word]) => word.test(found.toLowerCase()))![1](signs);
@@ -212,7 +213,7 @@ export function readEvidence(text: string): Signs {
 
 const NUMBER = /^\d{1,4}$/;
 /** `field` is where to fix it. */
-export type RowProblem = { field: InvoiceField | 'mosquitoesSeen' | 'mosquitoLevel'; message: string };
+export type RowProblem = { field: InvoiceField; message: string };
 
 /** What a supervisor has to settle before this row can be saved. */
 export function rowProblems(row: InvoiceRow): RowProblem[] {
@@ -222,7 +223,7 @@ export function rowProblems(row: InvoiceRow): RowProblem[] {
   const skipped = signs.notReached || signs.notFound;
   if (row.nodeId.trim() && !isNodeId(row.nodeId)) problem('nodeId', 'A node ID has only numbers.');
   if (row.pucId.trim() && !/^(?:N-)?\d{3,8}$/i.test(row.pucId.trim())) problem('pucId', 'A PUC ID looks like N-12345.');
-  if (!row.address.trim()) problem('address', 'The sheet has no address. Type one, or type “Unknown”.');
+  if (!row.address.trim() && !signs.notReached) problem('address', 'The sheet has no address. Type one, or type “Unknown”.');
   const [applied, consumed] = [row.applied.trim(), row.consumed.trim()];
   if (applied && !NUMBER.test(applied)) problem('applied', 'Enter a whole number.');
   else if (!applied && !skipped) problem('applied', 'Enter the bait applied. Use 0 for none.');
@@ -230,12 +231,15 @@ export function rowProblems(row: InvoiceRow): RowProblem[] {
   if (consumed && !NUMBER.test(consumed)) problem('consumed', 'Enter a whole number.');
   if (signs.unknown.length) problem('evidence', `This page doesn’t know “${signs.unknown.join('”, “')}”. Fix the spelling or take it out.`);
   else if (signs.evidence.includes('None seen') && signs.evidence.length > 1) problem('evidence', '“None” can’t go with other signs.');
-  if (signs.mosquitoes && !row.mosquitoesSeen) problem('mosquitoesSeen', 'The sheet says mosquitoes, but not which kind.');
-  if (signs.mosquitoes && !row.mosquitoLevel) problem('mosquitoLevel', 'Pick how many mosquitoes.');
   return problems;
 }
 
 export const isBaited = (row: InvoiceRow) => Number(row.applied.trim()) > 0;
+export const reasonNotBaited = (row: InvoiceRow): 'Inaccessible' | 'Not found' | null => {
+  if (isBaited(row)) return null;
+  const signs = readEvidence(row.evidence);
+  return signs.notReached ? 'Inaccessible' : signs.notFound ? 'Not found' : null;
+};
 export const unitsIn = (rows: readonly InvoiceRow[]) => rows.reduce((sum, row) => sum + (NUMBER.test(row.applied.trim()) ? Number(row.applied) : 0), 0);
 
 /** Problems with the list as a whole: rows that were missed or read twice, or a total that doesn't add up. */
@@ -274,6 +278,7 @@ export function toLocation(row: InvoiceRow, index: number): NormalizedPestecLoca
     baitUnit: baited ? 'Blocks' : null,
     // The sheet gives a count, not how much of the old bait was eaten, so that answer stays blank.
     baitEaten: baited && signs.moldy ? 'Not eaten - bait spoiled' : null,
+    reasonNotBaited: reasonNotBaited(row),
     obstructed: signs.notReached,
     obstructionTypes: signs.notReached ? ['Other'] : [],
     obstructionNotes: signs.notReached ? 'Pestec wrote “Inaccessible”.' : '',
@@ -281,9 +286,14 @@ export function toLocation(row: InvoiceRow, index: number): NormalizedPestecLoca
     missingHardware: signs.missingWire ? ['Wire'] : [],
     hardwareReplaced: false,
     standingWater: 'Not checked',
-    mosquitoesSeen: signs.mosquitoes && row.mosquitoesSeen ? row.mosquitoesSeen : null,
-    mosquitoLevel: signs.mosquitoes && row.mosquitoLevel ? row.mosquitoLevel : null,
-    notes: [why, signs.moldy && 'Moldy bait.', !baited && consumed ? `${consumed} blocks consumed.` : '', ...signs.notes].filter(Boolean).join(' '),
+    mosquitoesSeen: null,
+    mosquitoLevel: null,
+    observedPests: [
+      ...(signs.mosquitoes ? ['Mosquitoes' as const] : []),
+      ...(signs.cockroaches ? ['Cockroaches' as const] : []),
+    ],
+    invoiceEvidence: row.evidence.trim(),
+    notes: [why, signs.moldy && 'Moldy bait.', !baited && consumed ? `${consumed} blocks consumed.` : '', signs.mosquitoes && 'Mosquitoes observed.', ...signs.notes].filter(Boolean).join(' '),
     latitude: null,
     longitude: null,
   };
@@ -297,6 +307,7 @@ export const toVisit = (order: InvoiceOrder, { requestNumber, visitType }: { req
   visitType,
   pestecTechnician: NO_TECHNICIAN,
   overallNotes: `From Pestec’s invoice, order ${order.orderNumber}.${order.place ? ` ${order.place}.` : ''}`.slice(0, 2000),
+  invoiceBaitTotal: order.units,
   locations: order.rows.map(toLocation),
   rowNumbers: order.rows.map((row, index) => row.number ?? index + 1),
 });
@@ -328,6 +339,7 @@ export const requestsAt = (requests: readonly RequestChoice[], place: string) =>
 /** What the supervisor says about a whole order. `requestNumber` is null until they pick, and blank for routine service. */
 export type OrderAnswers = { requestNumber: string | null; visitType: PestecVisitType | ''; /** They checked the sheet, and its own total or numbering is off. */ listChecked: boolean; /** How many rows they say the sheet has. A row missed at the end leaves no gap to find. */ rowCount: number | null };
 export const NO_ANSWERS: OrderAnswers = { requestNumber: null, visitType: '', listChecked: false, rowCount: null };
+export const suggestedAnswers = (order: Pick<InvoiceOrder, 'suggestedVisitType'>): OrderAnswers => ({ ...NO_ANSWERS, visitType: order.suggestedVisitType ?? '' });
 
 /** What an order still needs before it can be saved, in words that end "Still needed: ". Empty when it is ready. */
 export function stillNeeded(order: InvoiceOrder, answers: OrderAnswers, today: string): string[] {

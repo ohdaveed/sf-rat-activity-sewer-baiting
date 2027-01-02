@@ -38,6 +38,10 @@ const page = (over: Partial<ComplaintSummary> = {}) => renderToStaticMarkup(crea
   QueryClientProvider, { client: new QueryClient() },
   createElement(LogActivityForm, { complaint: { ...complaint, ...over }, backLabel: 'Back to complaint', onCancel: () => {}, onDone: () => {} }),
 ));
+const generalPage = () => renderToStaticMarkup(createElement(
+  QueryClientProvider, { client: new QueryClient() },
+  createElement(LogActivityForm, { backLabel: 'Back', onCancel: () => {}, onDone: () => {} }),
+));
 const times = (html: string, words: string) => html.split(words).length - 1;
 
 describe('Log activity from a complaint', () => {
@@ -46,6 +50,14 @@ describe('Log activity from a complaint', () => {
     expect(times(html, '100 Example St')).toBe(1);
     expect(times(html, 'C-1')).toBe(1);
     expect(html.indexOf('100 Example St')).toBeGreaterThan(html.indexOf('id="complaint-place"'));
+  });
+
+  test('offers location-first and photo-first starts for general activity', () => {
+    const html = generalPage();
+    expect(html).toContain('Use my location');
+    expect(html).toContain('Upload photo first');
+    expect(html).toContain('Take photo first');
+    expect(html).toContain('A photo with San Francisco GPS details can place the pin');
   });
 
   test('keeps them under the title when the complaint has no pin, because there is no Location card', () => {

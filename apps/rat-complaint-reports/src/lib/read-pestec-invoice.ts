@@ -3,11 +3,26 @@ import { checkFileSize } from './xlsx-reader';
 import type { Worker } from 'tesseract.js';
 
 // Reads Pestec's invoice on the device. Its log sheets are pictures, so their words are read with Tesseract, whose code and
-// English data come with the app. Neither the file nor its pictures leave the device: only the rows a supervisor saves do.
+// English data come with the app. OCR runs locally; the portal separately saves the original PDF and extracted draft to Zite for supervisor review.
 
 export type InvoiceStep = { doing: string; done: number; total: number };
 export type SheetPicture = { orderNumber: string; url: string; width: number; height: number };
 export type ReadInvoice = { orders: InvoiceOrder[]; pictures: SheetPicture[] };
+
+/** In-memory progress kept while a supervisor retries a failed read of the same selected PDF. */
+export type InvoiceReadProgress = {
+  pages: ReportPage[];
+  sheets: LogSheet[];
+  pictures: SheetPicture[];
+  seen: Set<string>;
+  nextPage: number;
+  totalPages: number;
+  finished: boolean;
+};
+
+export const createInvoiceReadProgress = (): InvoiceReadProgress => ({
+  pages: [], sheets: [], pictures: [], seen: new Set(), nextPage: 1, totalPages: 0, finished: false,
+});
 
 /** A page with a log sheet picture has no text of its own. */
 const FEW_WORDS = 5;
@@ -79,9 +94,13 @@ async function startReader() {
   };
 }
 
-export async function readPestecInvoice(file: File, onStep: (step: InvoiceStep) => void): Promise<ReadInvoice> {
+export async function readPestecInvoice(
+  file: File,
+  onStep: (step: InvoiceStep) => void,
+  progress: InvoiceReadProgress = createInvoiceReadProgress(),
+): Promise<ReadInvoice> {
   checkFileSize(file.size);
-  onStep({ doing: 'Opening the PDF', done: 0, total: 1 });
+  onStep({ doing: progress.nextPage === 1 ? 'Opening the PDF' : 'Reopening the PDF to resume', done: progress.nextPage - 1, total: progress.totalPages || 1 });
   const [{ getDocument, GlobalWorkerOptions, OPS }, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -91,16 +110,15 @@ export async function readPestecInvoice(file: File, onStep: (step: InvoiceStep) 
   const loading = getDocument({ data: new Uint8Array(await file.arrayBuffer()), isOffscreenCanvasSupported: false });
   let source: Awaited<typeof loading.promise>;
   try { source = await loading.promise; } catch { throw new Error('This PDF could not be opened. Download it again from Pestec’s email and try once more.'); }
+  progress.totalPages = source.numPages;
 
-  const pages: ReportPage[] = [];
-  const sheets: LogSheet[] = [];
-  const pictures: SheetPicture[] = [];
-  const seen = new Set<string>();
   let reader: Awaited<ReturnType<typeof startReader>> | null = null;
   try {
-    for (let number = 1; number <= source.numPages; number += 1) {
+    for (let number = progress.nextPage; number <= source.numPages; number += 1) {
       onStep({ doing: `Reading page ${number} of ${source.numPages}`, done: number - 1, total: source.numPages });
       const page = await source.getPage(number);
+      const pageReports: ReportPage[] = [];
+      const pageSheets: LogSheet[] = [];
       const { height } = page.getViewport({ scale: 1 });
       const words = (await page.getTextContent()).items.flatMap((item): Word[] => {
         if (!('str' in item) || !item.str.trim()) return [];
@@ -108,10 +126,10 @@ export async function readPestecInvoice(file: File, onStep: (step: InvoiceStep) 
         return [{ text: item.str, x0: x, x1: x + item.width, y0: y - item.height, y1: y, sure: 100 }];
       });
       const report = readReportPage(words);
-      if (report) pages.push(report);
+      if (report) pageReports.push(report);
       // A sheet that is real text needs no picture reading.
       const typed = report ? null : readLogSheet(words);
-      if (typed) sheets.push(typed);
+      if (typed) pageSheets.push(typed);
 
       if (words.length < FEW_WORDS) {
         const { fnArray, argsArray } = await page.getOperatorList();
@@ -121,33 +139,39 @@ export async function readPestecInvoice(file: File, onStep: (step: InvoiceStep) 
           if (width < SHEET_WIDTH) continue;
           const store = name.startsWith('g_') ? page.commonObjs : page.objs;
           const image = await new Promise<PdfImage | null>(resolve => { store.get(name, resolve); });
-          if (!image || seen.has(pictureKey(image))) continue;
-          seen.add(pictureKey(image));
+          if (!image) continue;
+          const key = pictureKey(image);
+          if (progress.seen.has(key)) continue;
           const canvas = drawPicture(image);
           if (!canvas) continue;
           reader ??= await startReader();
-          const sheet = readLogSheet(await reader.read(canvas));
-          if (sheet) {
-            sheets.push(sheet);
-            const blob = await toBlob(canvas);
-            if (blob) pictures.push({ orderNumber: sheet.orderNumber, url: URL.createObjectURL(blob), width: canvas.width, height: canvas.height });
+          try {
+            const sheet = readLogSheet(await reader.read(canvas));
+            progress.seen.add(key);
+            if (sheet) {
+              progress.sheets.push(sheet);
+              const blob = await toBlob(canvas);
+              if (blob) progress.pictures.push({ orderNumber: sheet.orderNumber, url: URL.createObjectURL(blob), width: canvas.width, height: canvas.height });
+            }
+          } finally {
+            // Phones allow little canvas memory, including when OCR throws and the user retries.
+            canvas.width = 0;
+            canvas.height = 0;
           }
-          // Phones allow little canvas memory.
-          canvas.width = 0;
-          canvas.height = 0;
         }
       }
       page.cleanup();
+      progress.pages.push(...pageReports);
+      progress.sheets.push(...pageSheets);
+      progress.nextPage = number + 1;
     }
-  } catch (error) {
-    dropPictures(pictures);
-    throw error;
+    progress.finished = true;
   } finally {
     await reader?.stop();
     await loading.destroy();
   }
-  if (!sheets.length) throw new Error(NOT_READ);
-  return { orders: buildOrders(pages, sheets), pictures };
+  if (!progress.sheets.length) throw new Error(NOT_READ);
+  return { orders: buildOrders(progress.pages, progress.sheets), pictures: progress.pictures };
 }
 
 export const dropPictures = (pictures: readonly SheetPicture[]) => { for (const picture of pictures) URL.revokeObjectURL(picture.url); };

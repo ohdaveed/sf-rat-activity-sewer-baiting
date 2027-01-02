@@ -11,6 +11,7 @@ import { requestAgain } from './request-again.server';
 import { setCovered } from './request-support.server';
 import { AREA_FEET, MAX_SUPPORTING, SOURCE_TYPES } from './source-request';
 import { requestsHere, sendSourceRequest } from './source-request.server';
+import { refuseRetiredPestecAction } from './retired-workflows.server';
 
 /** The parts of a logged source the map doesn't carry. */
 export const getSourceActivity = signedInFn({ method: 'GET', description: 'Photos, details, linked complaints and earlier requests for one activity a supervisor wants treated (supervisors only)' })
@@ -76,6 +77,7 @@ export const sendSourceBaitingRequest = signedInFn({ method: 'POST', description
     photoUrls: z.array(z.string().url().refine(isOurUpload, NOT_OUR_UPLOAD)).max(3, 'Choose up to 3 photos.'),
   }))
   .handler(async ({ data, context }) => {
+    refuseRetiredPestecAction();
     await requireSupervisor(context.user, 'send baiting requests');
     return sendSourceRequest(data, context.user);
   });
@@ -83,6 +85,7 @@ export const sendSourceBaitingRequest = signedInFn({ method: 'POST', description
 export const sendRequestAgain = signedInFn({ method: 'POST', description: 'Makes a second baiting request for locations Pestec did not bait and emails it to Pestec (supervisors only)' })
   .validator(requestAgainSchema)
   .handler(async ({ data, context }) => {
+    refuseRetiredPestecAction();
     await requireSupervisor(context.user, 'ask Pestec again');
     return requestAgain(data, context.user);
   });

@@ -8,6 +8,7 @@ import { MAX_BATCH_LOCATIONS } from './locations';
 import { submissionKeySchema } from './offline-sync.server';
 import { SIGN_LEVELS } from './sign-levels';
 import { MAX_SUPPORTING } from './source-request';
+import { refuseRetiredPestecAction } from './retired-workflows.server';
 
 export const listActivityToReview = signedInFn({ method: 'GET', description: 'Lists locations with rodent activity that has not been sent to Pestec (supervisors only)' })
   .handler(async ({ context }) => {
@@ -41,6 +42,7 @@ export const sendRequestBatch = signedInFn({ method: 'POST', description: 'Creat
     })).min(1, 'Choose at least one location.').max(MAX_BATCH_LOCATIONS, `Send up to ${MAX_BATCH_LOCATIONS} locations at a time.`),
   }))
   .handler(async ({ data, context }) => {
+    refuseRetiredPestecAction();
     await requireSupervisor(context.user, 'send baiting requests');
     return sendBatch(data, context.user);
   });
