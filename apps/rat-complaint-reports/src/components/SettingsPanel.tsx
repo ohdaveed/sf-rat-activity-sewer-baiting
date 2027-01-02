@@ -9,9 +9,8 @@ import { getMyWorkPhone, saveMyWorkPhone } from '../lib/baiting.functions';
 import { FlaskConical, Lock, Phone } from 'lucide-react';
 import { getEmailTestMode } from '../lib/pestec-staff.functions';
 import { toast } from 'sonner';
-import { settingsSections } from '../lib/settings-sections';
+import { SETTINGS_SECTIONS } from '../lib/settings-sections';
 import { EmailLists } from './EmailLists';
-import { PestecSettings } from './PestecSettings';
 import { SettingsSection } from './SettingsSection';
 import { SupervisorSettings } from './SupervisorSettings';
 
@@ -36,17 +35,17 @@ export function SettingsPanel() {
   const canEdit = Boolean(access.data?.isSupervisor);
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
-      <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Settings</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Your work phone, who gets Pestec emails, where Pestec’s replies and reports go, and the bait products on Pestec’s form.</p></div>
-      {emailMode.data?.testMode && <Banner icon={FlaskConical} title="Email test mode is on"><p>Every email goes to the Pestec replies address below until test mode is turned off. Nothing reaches Pestec, and requests stay “Not sent”.</p></Banner>}
+      <div><h1 className="font-headline text-headline-md tracking-tight sm:text-headline-lg">Settings</h1><p className="mt-2 max-w-2xl font-body text-body-sm text-muted-foreground">Your work phone, who gets mosquito alerts, and who the supervisors are.</p></div>
+      {emailMode.data?.testMode && <Banner icon={FlaskConical} title="Email test mode is on"><p>Every email goes to the test address below until test mode is turned off.</p></Banner>}
       {/* From 840px the section links stay at the left while the sections scroll. */}
       <div className="space-y-6 min-[840px]:grid min-[840px]:grid-cols-[11rem_minmax(0,1fr)] min-[840px]:items-start min-[840px]:gap-xl min-[840px]:space-y-0">
       <nav aria-label="Settings sections" className="min-[840px]:sticky min-[840px]:top-24">
         <ul className="flex flex-wrap gap-x-5 border-y border-border font-label text-label-md min-[840px]:flex-col min-[840px]:border-y-0">
-          {settingsSections(canEdit).map(section => <li key={section.id}><a href={`#${section.id}`} className="inline-flex min-h-tap items-center rounded text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{section.label}</a></li>)}
+          {SETTINGS_SECTIONS.map(section => <li key={section.id}><a href={`#${section.id}`} className="inline-flex min-h-tap items-center rounded text-link underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{section.label}</a></li>)}
         </ul>
       </nav>
       <div className="min-w-0 space-y-6">
-      <SettingsSection id="my-profile" icon={<Phone />} title="My profile" description="Every technician can set their work phone here. It is included on baiting requests you file.">
+      <SettingsSection id="my-profile" icon={<Phone />} title="My profile" description="Every technician can set their work phone here.">
         <form
           onSubmit={event => {
             event.preventDefault();
@@ -72,7 +71,6 @@ export function SettingsPanel() {
       </SettingsSection>
       {access.isSuccess && !canEdit && <Banner tone="info" icon={Lock}>You can see these settings. Only supervisors can change them.</Banner>}
       <EmailLists canEdit={canEdit} />
-      <PestecSettings canEdit={canEdit} />
       <SupervisorSettings canEdit={canEdit} />
       </div>
       </div>

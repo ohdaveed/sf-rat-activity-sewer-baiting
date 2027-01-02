@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AlertDialogFooter, AlertDialogHeader } from './alert-dialog';
 import { Calendar } from './calendar';
 import { DialogFooter, DialogHeader } from './dialog';
-import { ExtendedFab } from './extended-fab';
 import { Progress } from './progress';
 
 const DAY = new Date(2026, 11, 21);
@@ -54,12 +53,4 @@ describe('Progress', () => {
     expect(full).toContain('width:100%');
     expect(full).not.toContain(dot);
   });
-});
-
-test('the extended FAB is 56px tall with 16px corners', () => {
-  const classes = /class="([^"]*)"/.exec(renderToStaticMarkup(<ExtendedFab>Check and send</ExtendedFab>))![1]!.split(' ');
-  expect(classes).toContain('min-h-14');
-  expect(classes).toContain('rounded-[16px]');
-  expect(classes).not.toContain('min-h-tap');
-  expect(classes).not.toContain('rounded-full');
 });

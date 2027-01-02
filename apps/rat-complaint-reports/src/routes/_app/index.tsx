@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
@@ -50,7 +50,6 @@ import {
   type QueueWho,
 } from '../../components/ComplaintsQueueView';
 import { QueueMap, queueMapQuery, type QueueMapFilters } from '../../components/QueueMap';
-import { useDemoMode } from '../../components/queue-pestec';
 
 type ListInput = {
   who: QueueWho;
@@ -92,6 +91,7 @@ const needsPinSearchSchema = z
 
 // Filters live in the address (e.g. /?who=all&status=Open&dateRange=30&needsPin=true), so Back and shared links keep them.
 const searchSchema = z.object({
+  home: z.literal('complaints').optional().catch(undefined),
   q: z.string().max(100).optional().catch(undefined),
   status: z.enum(STATUS_OPTIONS).optional().catch(undefined),
   sort: z.enum(QUEUE_LEGACY_SORTS).optional().catch(undefined),
@@ -122,6 +122,9 @@ const toInput = (search: QueueSearch): ListInput => ({
 
 export const Route = createFileRoute('/_app/')({
   validateSearch: search => searchSchema.parse(search),
+  beforeLoad: ({ search }) => {
+    if (Object.values(search).every(value => value === undefined)) throw redirect({ to: '/log', replace: true });
+  },
   head: () => ({ meta: [{ title: 'Complaints · SF Vector Activity and Treatment Tracker' }, { name: 'description', content: 'Staff complaint intake and technician activity reports' }] }),
   loaderDeps: ({ search }) => ({ input: toInput(search), view: search.view }),
   loader: async ({ context, deps }) => {
@@ -172,9 +175,7 @@ function ComplaintsPage() {
   const access = useQuery(myAccessQuery);
   const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
   const technicians = techniciansQuery.data ?? [];
-  const { recipients, demoMode } = useDemoMode();
   const inspectorNames = useMemo(() => new Map(technicians.map(member => [member.id, member.name || member.email])), [technicians]);
-  const deliveryOff = recipients.isSuccess && recipients.data.length === 0;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const statusOptions = STATUS_OPTIONS.filter(option => option !== 'Archived' || isSupervisor || input.status === 'Archived');
 
@@ -386,12 +387,10 @@ function ComplaintsPage() {
         skippedCloseUnauthorizedCount={skippedCloseUnauthorizedCount}
         reassigning={bulkReassign.isPending}
         closing={bulkClose.isPending}
-        deliveryOff={deliveryOff}
         withoutComplaint={input.status === 'Needs attention' && !countFailed ? withoutComplaint.data?.count ?? 0 : 0}
         countFailed={countFailed}
         checkingCount={withoutComplaint.isFetching}
         onCheckAgain={() => void checkAgain()}
-        demoMode={demoMode}
         exportingCsv={exportingCsv}
         exportingSelectedCsv={exportingSelectedCsv}
         onSettings={() => navigate({ to: '/settings' })}

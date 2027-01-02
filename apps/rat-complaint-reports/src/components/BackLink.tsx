@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { backLabel, cameFromHere } from '../lib/page-trail';
 
-type Fallback = { to: '/' | '/map' | '/locations' | '/baiting-requests'; label: string };
+type Fallback = { to: '/' | '/map' | '/locations'; label: string };
 
 /** `record` is the page's own path without filters, such as /complaints/123. Its sub-pages are never where Back goes. */
 export function useGoBack(record: string, fallback: Fallback) {
@@ -38,6 +38,5 @@ export function BackLink({ record, fallback, variant = 'ghost', className = '' }
 }
 
 export const COMPLAINTS: Fallback = { to: '/', label: 'All complaints' };
-export const REQUESTS: Fallback = { to: '/baiting-requests', label: 'All requests' };
 export const LOCATIONS: Fallback = { to: '/locations', label: 'All locations' };
 export const MAP: Fallback = { to: '/map', label: 'Activity map' };

@@ -8,8 +8,3 @@ export async function isTestSending(): Promise<boolean> {
   const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 });
   return records.some(record => isTestRecipient(record.email ?? ''));
 }
-
-/** Whether a request counts as sent. A test send does only while Pestec emails are tests, so none of them count after go-live. */
-export async function countsAsSent(request: { sentToPestecAt?: unknown; demoSentAt?: unknown }): Promise<boolean> {
-  return Boolean(request.sentToPestecAt) || (Boolean(request.demoSentAt) && await isTestSending());
-}

@@ -54,7 +54,7 @@ export function SiteFollowUps({initialSite=''}:{initialSite?:string}){
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {([['Active',data.rows.filter(r=>activeFollowUp(r.status)).length],['Overdue',data.rows.filter(r=>r.overdue).length],['Ready for review',data.rows.filter(r=>r.ready).length]] as const).map(([label,count])=><div key={label} className="rounded-lg border bg-card p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{count}</dd></div>)}
     </dl>
-    <p className="text-sm text-muted-foreground">As of {formatFullDay(data.today)}. These are staff assignments, not baiting requests. No messages are sent to Pestec here.</p>
+    <p className="text-sm text-muted-foreground">As of {formatFullDay(data.today)}. These are staff assignments.</p>
     {message&&<p role="status" className="rounded border bg-success-soft p-3 text-sm text-success">{message}</p>}
     {data.supervisor&&<div className="flex flex-wrap items-center gap-3"><Button className="min-h-11" variant={creating?'outline':'default'} onClick={()=>setCreating(v=>!v)}>{creating?'Hide assignment form':'Assign a follow-up'}</Button><Link to="/treatment-sites" className="inline-flex min-h-11 items-center text-link underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring">Review treatment sites</Link></div>}
     {data.supervisor&&creating&&<CreateAssignment data={data} initialSite={initialSite} onDone={msg=>{setMessage(msg);setCreating(false);setFilter('Active');setSearch('');setLimit(25);}}/>}

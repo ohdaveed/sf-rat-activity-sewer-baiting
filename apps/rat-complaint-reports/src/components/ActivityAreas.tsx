@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { History, MapPin, Target } from 'lucide-react';
+import { History, MapPin } from 'lucide-react';
 import { SegmentedButtons } from '@project/components/ui/segmented-buttons';
 import { Button } from '@project/components/ui/button';
 import { FilterSelect } from './FilterSelect';
@@ -343,11 +343,6 @@ export function AreaPanel({
         {view === 'grid' && (
           <Button asChild variant="outline" className="min-h-tap font-label text-label-md">
             <Link to="/map/history" search={{ lat: area.center.lat, lng: area.center.lng }}><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
-          </Button>
-        )}
-        {view === 'grid' && isSupervisor && (
-          <Button asChild className="min-h-tap font-label text-label-md">
-            <Link to="/map/request" search={{ lat: area.center.lat, lng: area.center.lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
           </Button>
         )}
       </div>

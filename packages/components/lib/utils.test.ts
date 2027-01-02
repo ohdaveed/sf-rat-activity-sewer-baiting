@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import pestecConfig from '../../../apps/pestec-treatment-report/tailwind.config';
 import staffConfig from '../../../apps/rat-complaint-reports/tailwind.config';
 import { buttonVariants } from '../ui/button';
 import { cn, TEXT_SIZES } from './utils';
@@ -26,8 +25,8 @@ describe('cn', () => {
     expect(cn('min-h-9', 'min-h-tap')).toBe('min-h-tap');
   });
 
-  test.each([['staff', staffConfig], ['Pestec', pestecConfig]])('knows every named text size in the %s app', (_app, config) => {
-    const sizes = config.theme?.extend?.fontSize ?? config.theme?.fontSize ?? {};
+  test('knows every named text size in the staff app', () => {
+    const sizes = staffConfig.theme?.extend?.fontSize ?? {};
     expect(Object.keys(sizes).filter(name => name.includes('-')).sort()).toEqual([...TEXT_SIZES].sort());
   });
 });

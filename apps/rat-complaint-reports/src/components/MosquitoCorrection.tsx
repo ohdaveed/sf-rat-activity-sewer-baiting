@@ -6,6 +6,7 @@ import { cn } from '@project/components/lib/utils';
 import { Button } from '@project/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Input } from '@project/components/ui/input';
+import { DateTimePicker } from '@project/components/ui/date-picker';
 import { mosquitoFormProblem, toMosquitoForm, type MosquitoForm } from '../lib/mosquito-correction';
 import { saveMosquitoCorrection, sendMissedMosquitoAlert } from '../lib/mosquito-correction.functions';
 import type { listMosquitoReports } from '../lib/mosquito-reports.functions';
@@ -15,13 +16,6 @@ import { SIGN_LEVELS } from '../lib/sign-levels';
 import { ChoiceChips, Field, fieldInputClass, MultiChips } from './field-controls';
 
 type Report = Awaited<ReturnType<typeof listMosquitoReports>>['records'][number];
-
-/** An ISO time as the date and time box shows it, in the phone's own time zone. */
-export const toLocal = (iso: string) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
-export const fromLocal = (value: string) => (Number.isNaN(Date.parse(value)) ? '' : new Date(value).toISOString());
 
 export function CorrectMosquitoReport({ report }: { report: Report }) {
   const [open, setOpen] = useState(false);
@@ -74,7 +68,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
       if (!standingWater || !level) throw new Error('Answer every question first.');
       return saveMosquitoCorrection({ data: { id: report.id, seen, answers: { ...form, standingWater, level } } });
     },
-    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Report updated. This is now a treatment failure, waiting in Review for a supervisor.' : 'Report updated.'); onDone(); },
+    onSuccess: ({ newFailure }) => { toast.success(newFailure ? 'Report updated. This is now a treatment failure. Tell a supervisor it needs follow-up.' : 'Report updated.'); onDone(); },
     onError: error => toast.error(error instanceof Error ? error.message : 'The changes didn’t save.'),
     onSettled: () => Promise.all(['mosquitoReports', 'pur', 'activityMap', 'review', 'locations', 'complaints'].map(name => queryClient.invalidateQueries({ queryKey: [name] }))),
   });
@@ -86,7 +80,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
         <DialogDescription>The old answers stay in the record, with your name and the time. No email is sent. Only a supervisor can change a pesticide, and only until it is in PUR.</DialogDescription>
       </DialogHeader>
       <Field label="When were they seen?" htmlFor={id('seen')}>
-        <Input id={id('seen')} type="datetime-local" className={fieldInputClass} value={toLocal(form.observedAt)} onChange={event => change({ observedAt: fromLocal(event.target.value) })} />
+        <DateTimePicker id={id('seen')} value={form.observedAt ? new Date(form.observedAt) : undefined} onChange={date => change({ observedAt: date?.toISOString() ?? '' })} />
       </Field>
       <Field label="Is there standing water?">
         <ChoiceChips name="Is there standing water?" columns={3} options={STANDING_WATER} value={form.standingWater || null} onChange={standingWater => change({ standingWater })} />
@@ -103,7 +97,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
       <Field label="How many?">
         <ChoiceChips name="How many?" columns={3} options={SIGN_LEVELS} value={form.level || null} onChange={level => change({ level })} />
       </Field>
-      <Field label="Where exactly?" hint="Pestec sees this if it is a treatment failure.">
+      <Field label="Where exactly?">
         <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={form.sides} onChange={sides => change({ sides })} />
         <Input aria-label="Describe the spot" className={fieldInputClass} value={form.spotNote} maxLength={250} placeholder="Example: in front of the bus stop" onChange={event => change({ spotNote: event.target.value })} />
       </Field>

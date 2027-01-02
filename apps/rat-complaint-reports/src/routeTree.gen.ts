@@ -11,25 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppEmailSamplesRouteImport } from './routes/_app/email-samples'
 import { Route as AppFollowUpsRouteImport } from './routes/_app/follow-ups'
 import { Route as AppLogRouteImport } from './routes/_app/log'
 import { Route as AppMapRouteImport } from './routes/_app/map'
 import { Route as AppMosquitoReportsRouteImport } from './routes/_app/mosquito-reports'
-import { Route as AppPestecRouteImport } from './routes/_app/pestec'
-import { Route as AppReviewRouteImport } from './routes/_app/review'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSurveillanceRouteImport } from './routes/_app/surveillance'
 import { Route as AppTreatmentSitesRouteImport } from './routes/_app/treatment-sites'
-import { Route as AppBaitingRequestsIndexRouteImport } from './routes/_app/baiting-requests/index'
-import { Route as AppBaitingRequestsIdRouteImport } from './routes/_app/baiting-requests/$id'
-import { Route as AppBaitingRequestsNewRouteImport } from './routes/_app/baiting-requests/new'
 import { Route as AppComplaintsImportRouteImport } from './routes/_app/complaints/import'
 import { Route as AppComplaintsNewRouteImport } from './routes/_app/complaints/new'
 import { Route as AppLocationsIndexRouteImport } from './routes/_app/locations/index'
 import { Route as AppLocationsIdRouteImport } from './routes/_app/locations/$id'
 import { Route as AppMapHistoryRouteImport } from './routes/_app/map_.history'
-import { Route as AppMapRequestRouteImport } from './routes/_app/map_.request'
 import { Route as AppComplaintsIdIndexRouteImport } from './routes/_app/complaints/$id/index'
 import { Route as AppComplaintsIdEditRouteImport } from './routes/_app/complaints/$id/edit'
 import { Route as AppComplaintsIdInspectRouteImport } from './routes/_app/complaints/$id/inspect'
@@ -41,11 +34,6 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEmailSamplesRoute = AppEmailSamplesRouteImport.update({
-  id: '/email-samples',
-  path: '/email-samples',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFollowUpsRoute = AppFollowUpsRouteImport.update({
@@ -68,16 +56,6 @@ const AppMosquitoReportsRoute = AppMosquitoReportsRouteImport.update({
   path: '/mosquito-reports',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPestecRoute = AppPestecRouteImport.update({
-  id: '/pestec',
-  path: '/pestec',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppReviewRoute = AppReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -91,21 +69,6 @@ const AppSurveillanceRoute = AppSurveillanceRouteImport.update({
 const AppTreatmentSitesRoute = AppTreatmentSitesRouteImport.update({
   id: '/treatment-sites',
   path: '/treatment-sites',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppBaitingRequestsIndexRoute = AppBaitingRequestsIndexRouteImport.update({
-  id: '/baiting-requests/',
-  path: '/baiting-requests/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppBaitingRequestsIdRoute = AppBaitingRequestsIdRouteImport.update({
-  id: '/baiting-requests/$id',
-  path: '/baiting-requests/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppBaitingRequestsNewRoute = AppBaitingRequestsNewRouteImport.update({
-  id: '/baiting-requests/new',
-  path: '/baiting-requests/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppComplaintsImportRoute = AppComplaintsImportRouteImport.update({
@@ -133,11 +96,6 @@ const AppMapHistoryRoute = AppMapHistoryRouteImport.update({
   path: '/map/history',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMapRequestRoute = AppMapRequestRouteImport.update({
-  id: '/map_/request',
-  path: '/map/request',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppComplaintsIdIndexRoute = AppComplaintsIdIndexRouteImport.update({
   id: '/complaints/$id/',
   path: '/complaints/$id/',
@@ -156,49 +114,35 @@ const AppComplaintsIdInspectRoute = AppComplaintsIdInspectRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/email-samples': typeof AppEmailSamplesRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
   '/mosquito-reports': typeof AppMosquitoReportsRoute
-  '/pestec': typeof AppPestecRoute
-  '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/surveillance': typeof AppSurveillanceRoute
   '/treatment-sites': typeof AppTreatmentSitesRoute
-  '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
-  '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/locations/$id': typeof AppLocationsIdRoute
   '/map/history': typeof AppMapHistoryRoute
-  '/map/request': typeof AppMapRequestRoute
-  '/baiting-requests/': typeof AppBaitingRequestsIndexRoute
   '/locations/': typeof AppLocationsIndexRoute
   '/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
   '/complaints/$id/': typeof AppComplaintsIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/email-samples': typeof AppEmailSamplesRoute
   '/follow-ups': typeof AppFollowUpsRoute
   '/log': typeof AppLogRoute
   '/map': typeof AppMapRoute
   '/mosquito-reports': typeof AppMosquitoReportsRoute
-  '/pestec': typeof AppPestecRoute
-  '/review': typeof AppReviewRoute
   '/settings': typeof AppSettingsRoute
   '/surveillance': typeof AppSurveillanceRoute
   '/treatment-sites': typeof AppTreatmentSitesRoute
   '/': typeof AppIndexRoute
-  '/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
-  '/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/complaints/import': typeof AppComplaintsImportRoute
   '/complaints/new': typeof AppComplaintsNewRoute
   '/locations/$id': typeof AppLocationsIdRoute
   '/map/history': typeof AppMapHistoryRoute
-  '/map/request': typeof AppMapRequestRoute
-  '/baiting-requests': typeof AppBaitingRequestsIndexRoute
   '/locations': typeof AppLocationsIndexRoute
   '/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -207,25 +151,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
-  '/_app/email-samples': typeof AppEmailSamplesRoute
   '/_app/follow-ups': typeof AppFollowUpsRoute
   '/_app/log': typeof AppLogRoute
   '/_app/map': typeof AppMapRoute
   '/_app/mosquito-reports': typeof AppMosquitoReportsRoute
-  '/_app/pestec': typeof AppPestecRoute
-  '/_app/review': typeof AppReviewRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/surveillance': typeof AppSurveillanceRoute
   '/_app/treatment-sites': typeof AppTreatmentSitesRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/baiting-requests/$id': typeof AppBaitingRequestsIdRoute
-  '/_app/baiting-requests/new': typeof AppBaitingRequestsNewRoute
   '/_app/complaints/import': typeof AppComplaintsImportRoute
   '/_app/complaints/new': typeof AppComplaintsNewRoute
   '/_app/locations/$id': typeof AppLocationsIdRoute
   '/_app/map_/history': typeof AppMapHistoryRoute
-  '/_app/map_/request': typeof AppMapRequestRoute
-  '/_app/baiting-requests/': typeof AppBaitingRequestsIndexRoute
   '/_app/locations/': typeof AppLocationsIndexRoute
   '/_app/complaints/$id/edit': typeof AppComplaintsIdEditRoute
   '/_app/complaints/$id/inspect': typeof AppComplaintsIdInspectRoute
@@ -235,49 +172,35 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/email-samples'
     | '/follow-ups'
     | '/log'
     | '/map'
     | '/mosquito-reports'
-    | '/pestec'
-    | '/review'
     | '/settings'
     | '/surveillance'
     | '/treatment-sites'
-    | '/baiting-requests/$id'
-    | '/baiting-requests/new'
     | '/complaints/import'
     | '/complaints/new'
     | '/locations/$id'
     | '/map/history'
-    | '/map/request'
-    | '/baiting-requests/'
     | '/locations/'
     | '/complaints/$id/edit'
     | '/complaints/$id/inspect'
     | '/complaints/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/email-samples'
     | '/follow-ups'
     | '/log'
     | '/map'
     | '/mosquito-reports'
-    | '/pestec'
-    | '/review'
     | '/settings'
     | '/surveillance'
     | '/treatment-sites'
     | '/'
-    | '/baiting-requests/$id'
-    | '/baiting-requests/new'
     | '/complaints/import'
     | '/complaints/new'
     | '/locations/$id'
     | '/map/history'
-    | '/map/request'
-    | '/baiting-requests'
     | '/locations'
     | '/complaints/$id/edit'
     | '/complaints/$id/inspect'
@@ -285,25 +208,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
-    | '/_app/email-samples'
     | '/_app/follow-ups'
     | '/_app/log'
     | '/_app/map'
     | '/_app/mosquito-reports'
-    | '/_app/pestec'
-    | '/_app/review'
     | '/_app/settings'
     | '/_app/surveillance'
     | '/_app/treatment-sites'
     | '/_app/'
-    | '/_app/baiting-requests/$id'
-    | '/_app/baiting-requests/new'
     | '/_app/complaints/import'
     | '/_app/complaints/new'
     | '/_app/locations/$id'
     | '/_app/map_/history'
-    | '/_app/map_/request'
-    | '/_app/baiting-requests/'
     | '/_app/locations/'
     | '/_app/complaints/$id/edit'
     | '/_app/complaints/$id/inspect'
@@ -328,13 +244,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/email-samples': {
-      id: '/_app/email-samples'
-      path: '/email-samples'
-      fullPath: '/email-samples'
-      preLoaderRoute: typeof AppEmailSamplesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/follow-ups': {
@@ -365,20 +274,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMosquitoReportsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/pestec': {
-      id: '/_app/pestec'
-      path: '/pestec'
-      fullPath: '/pestec'
-      preLoaderRoute: typeof AppPestecRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/review': {
-      id: '/_app/review'
-      path: '/review'
-      fullPath: '/review'
-      preLoaderRoute: typeof AppReviewRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -398,27 +293,6 @@ declare module '@tanstack/react-router' {
       path: '/treatment-sites'
       fullPath: '/treatment-sites'
       preLoaderRoute: typeof AppTreatmentSitesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/baiting-requests/': {
-      id: '/_app/baiting-requests/'
-      path: '/baiting-requests'
-      fullPath: '/baiting-requests/'
-      preLoaderRoute: typeof AppBaitingRequestsIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/baiting-requests/$id': {
-      id: '/_app/baiting-requests/$id'
-      path: '/baiting-requests/$id'
-      fullPath: '/baiting-requests/$id'
-      preLoaderRoute: typeof AppBaitingRequestsIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/baiting-requests/new': {
-      id: '/_app/baiting-requests/new'
-      path: '/baiting-requests/new'
-      fullPath: '/baiting-requests/new'
-      preLoaderRoute: typeof AppBaitingRequestsNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/complaints/import': {
@@ -456,13 +330,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMapHistoryRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/map_/request': {
-      id: '/_app/map_/request'
-      path: '/map/request'
-      fullPath: '/map/request'
-      preLoaderRoute: typeof AppMapRequestRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/complaints/$id/': {
       id: '/_app/complaints/$id/'
       path: '/complaints/$id'
@@ -488,25 +355,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppEmailSamplesRoute: typeof AppEmailSamplesRoute
   AppFollowUpsRoute: typeof AppFollowUpsRoute
   AppLogRoute: typeof AppLogRoute
   AppMapRoute: typeof AppMapRoute
   AppMosquitoReportsRoute: typeof AppMosquitoReportsRoute
-  AppPestecRoute: typeof AppPestecRoute
-  AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSurveillanceRoute: typeof AppSurveillanceRoute
   AppTreatmentSitesRoute: typeof AppTreatmentSitesRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppBaitingRequestsIdRoute: typeof AppBaitingRequestsIdRoute
-  AppBaitingRequestsNewRoute: typeof AppBaitingRequestsNewRoute
   AppComplaintsImportRoute: typeof AppComplaintsImportRoute
   AppComplaintsNewRoute: typeof AppComplaintsNewRoute
   AppLocationsIdRoute: typeof AppLocationsIdRoute
   AppMapHistoryRoute: typeof AppMapHistoryRoute
-  AppMapRequestRoute: typeof AppMapRequestRoute
-  AppBaitingRequestsIndexRoute: typeof AppBaitingRequestsIndexRoute
   AppLocationsIndexRoute: typeof AppLocationsIndexRoute
   AppComplaintsIdEditRoute: typeof AppComplaintsIdEditRoute
   AppComplaintsIdInspectRoute: typeof AppComplaintsIdInspectRoute
@@ -514,25 +374,18 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppEmailSamplesRoute: AppEmailSamplesRoute,
   AppFollowUpsRoute: AppFollowUpsRoute,
   AppLogRoute: AppLogRoute,
   AppMapRoute: AppMapRoute,
   AppMosquitoReportsRoute: AppMosquitoReportsRoute,
-  AppPestecRoute: AppPestecRoute,
-  AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSurveillanceRoute: AppSurveillanceRoute,
   AppTreatmentSitesRoute: AppTreatmentSitesRoute,
   AppIndexRoute: AppIndexRoute,
-  AppBaitingRequestsIdRoute: AppBaitingRequestsIdRoute,
-  AppBaitingRequestsNewRoute: AppBaitingRequestsNewRoute,
   AppComplaintsImportRoute: AppComplaintsImportRoute,
   AppComplaintsNewRoute: AppComplaintsNewRoute,
   AppLocationsIdRoute: AppLocationsIdRoute,
   AppMapHistoryRoute: AppMapHistoryRoute,
-  AppMapRequestRoute: AppMapRequestRoute,
-  AppBaitingRequestsIndexRoute: AppBaitingRequestsIndexRoute,
   AppLocationsIndexRoute: AppLocationsIndexRoute,
   AppComplaintsIdEditRoute: AppComplaintsIdEditRoute,
   AppComplaintsIdInspectRoute: AppComplaintsIdInspectRoute,

@@ -1,21 +1,13 @@
 import { zite } from './db.server';
-import { ZiteError } from 'zitejs/start';
 import { stringList } from './row-values';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 import { sfToday } from './complaint-status.server';
-import { sendOutgoingEmail } from './outgoing-email.server';
 import { isTreatmentFailure, readCorrections } from './pesticide';
 import { PESTICIDE_LINE_SQL } from './pesticide.server';
 import { sfDayOf } from './pestec-timing';
-import { findRepeatBasins, REPEAT_DAYS, repeatLines, type RepeatBasin } from './repeat-basins';
-import { emailMapImage } from './email-map-image.server';
-import { failureNoticeEmail, type NoticeDetails } from './failure-notice-email';
-import { amountText } from './pest-details';
-import { pestecAddresses } from './reports.server';
+import { findRepeatBasins, REPEAT_DAYS, type RepeatBasin } from './repeat-basins';
 import { ACTIVITY_LOCATION_SQL, PAGE_SIZE, readAllPages } from './sql-pages';
 import { addDays, calendarDay, FAILURE_STATUSES, noticeNumberFor, type TreatmentFailure } from './treatment-failures';
-
-type Supervisor = { id: string; email: string };
 
 /** A year of failures, for finding repeats. */
 const YEAR_LIMIT = 5000;
@@ -101,85 +93,4 @@ export async function loadRepeatBasins(): Promise<RepeatBasin[]> {
   const failures = await loadTreatmentFailures({ since: addDays(today, -REPEAT_DAYS - 1) });
   // Photos, names and staff notes aren't needed, so they aren't passed on.
   return findRepeatBasins(failures.map(({ photos: _photos, photoSkipped: _skipped, technicianName: _name, resolutionNote: _note, ...sighting }) => sighting), today);
-}
-
-async function findFailure(activityId: string) {
-  const [failure] = await loadTreatmentFailures({ activityId });
-  if (!failure) throw new ZiteError('NOT_FOUND', 'This treatment failure no longer exists.');
-  return failure;
-}
-
-/** What SFDPH applied, one entry for each product, and whether the report was entered later. Records entered by mistake are left out. */
-async function loadNoticeDetails(failure: TreatmentFailure): Promise<NoticeDetails> {
-  const { rows } = await zite.sql({
-    query: `
-      SELECT a."mosquitoReportType" AS "reportType", p.product AS product, p.amount AS amount, p.unit AS unit, p."registrationNumber" AS registration, p."appliedAt" AS "appliedAt"
-      FROM "ActivityAreas" a
-      LEFT JOIN "ActivityAreasPesticideApplications" ap ON ap."activityAreasId" = a.id
-      LEFT JOIN "PesticideApplications" p ON p.id = ap."pesticideApplicationsId" AND NOT COALESCE(p."enteredByMistake", false)
-      WHERE a.id = $1::uuid
-      ORDER BY p."applicationKey"`,
-    params: [failure.activityId],
-  });
-  const pesticides = rows.filter(row => row.product).map(row => ({
-    text: [text(row.product), amountText(number(row.amount), text(row.unit))].filter(Boolean).join(', '),
-    registration: text(row.registration),
-    appliedAt: row.appliedAt ? new Date(row.appliedAt as string | Date).toISOString() : '',
-  }));
-  return {
-    backdated: rows[0]?.reportType === 'Backdated report',
-    // The older form saved one product on the activity itself, with no registration number or time.
-    pesticides: pesticides.length || !failure.pesticide ? pesticides : [{ text: failure.pesticide, registration: '', appliedAt: '' }],
-  };
-}
-
-export type NoticeOutcome = 'sent' | 'already_sent' | 'no_recipient' | 'send_failed' | 'test_inbox' | 'sent_not_saved';
-
-export async function sendFailureNotice(activityId: string, user: Supervisor): Promise<NoticeOutcome> {
-  const failure = await findFailure(activityId);
-  if (failure.status !== 'Waiting') return 'already_sent';
-  const { emails, replyTo, testMode, isTestSend, copy } = await pestecAddresses();
-  if (!emails.length) return 'no_recipient';
-  const [basins, details, mapImage] = await Promise.all([loadRepeatBasins(), loadNoticeDetails(failure), emailMapImage(failure.latitude, failure.longitude)]);
-  const { subject, html } = failureNoticeEmail(failure, { ...details, mapImage }, repeatLines(basins, activityId));
-  try {
-    const result = await sendOutgoingEmail({
-      to: emails,
-      cc: copy(user.email),
-      replyTo,
-      subject: `${isTestSend && !testMode ? '[Test] ' : ''}${subject}`,
-      html,
-      attachments: failure.photos,
-      idempotencyKey: isTestSend ? `treatment-failure-test-${activityId}-${Date.now()}` : `treatment-failure-${activityId}`,
-    });
-    if (!result.success) {
-      console.error('The treatment failure notice was not accepted by the sender.', result.warnings ?? []);
-      return 'send_failed';
-    }
-  } catch (error) {
-    console.error('The treatment failure notice could not be sent.', error);
-    return 'send_failed';
-  }
-  if (isTestSend) return 'test_inbox';
-  try {
-    const record = { status: 'Sent', sentAt: new Date().toISOString(), sentBy: [user.id] };
-    await saveFailure(failure, record).catch(() => saveFailure(failure, record));
-    return 'sent';
-  } catch (error) {
-    // Pestec has it, and the save was tried twice.
-    console.error(`Notice ${failure.noticeNumber} was emailed, but its status was not saved.`, error);
-    return 'sent_not_saved';
-  }
-}
-
-export async function settleFailure(activityId: string, status: 'Resolved' | 'Not a failure', note: string, user: Supervisor) {
-  const failure = await findFailure(activityId);
-  if (failure.status === 'Resolved' || failure.status === 'Not a failure') throw new ZiteError('CONFLICT', 'Someone else already settled this.');
-  await saveFailure(failure, { status, resolvedAt: new Date().toISOString(), resolvedBy: [user.id], resolutionNote: note });
-}
-
-/** One record for each activity: its notice number is the key. */
-async function saveFailure(failure: TreatmentFailure, record: Omit<Parameters<typeof zite.treatmentFailures.create>[0]['record'], 'noticeNumber' | 'activity'>) {
-  if (failure.recordId) await zite.treatmentFailures.update({ id: failure.recordId, record });
-  else await zite.treatmentFailures.bulkCreate({ records: [{ ...record, noticeNumber: failure.noticeNumber, activity: [failure.activityId] }], matchOn: ['noticeNumber'] });
 }

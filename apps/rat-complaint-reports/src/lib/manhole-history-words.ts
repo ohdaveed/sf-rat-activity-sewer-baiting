@@ -1,7 +1,6 @@
 // How a manhole's past baiting reads on the page.
 import { formatFullDay } from './dates';
 import type { ManholeVisit } from './manhole-history.server';
-import { isNodeId, looksLikePucId } from './structure-ids';
 
 const blocks = (count: number) => `${count.toLocaleString()} block${count === 1 ? '' : 's'}`;
 
@@ -16,9 +15,3 @@ export function lastBaitedLine(visits: ManholeVisit[]): string {
   if (!last) return 'Visited, but no bait placed on record.';
   return `Last baited ${formatFullDay(last.day)}: ${blocks(last.placed)}${last.bait ? ` of ${last.bait}` : ''}.`;
 }
-
-export const nodeIdProblem = (value: string) => {
-  if (!value.trim()) return 'Enter a node ID.';
-  if (looksLikePucId(value)) return 'This looks like a PUC ID. The city’s baiting list only has node IDs.';
-  return isNodeId(value) ? '' : 'A node ID has only numbers, for example 13160.';
-};

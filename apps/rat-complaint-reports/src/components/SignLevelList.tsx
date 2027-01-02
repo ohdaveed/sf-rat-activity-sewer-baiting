@@ -6,11 +6,13 @@ import { SIGN_LEVELS, highestSignLevel, pickSignLevels, type SignLevel, type Sig
 import { ChoiceChips, FieldError } from './field-controls';
 
 /** Tap a sign to add it to the list, then give it a level. The highest level becomes the overall one. */
-export function SignLevelList<T extends string>({ options, signs, levels, onChange, showMissing = false, counts }: {
+export function SignLevelList<T extends string>({ options, signs, levels, onChange, labels, showMissing = false, counts }: {
   options: readonly T[];
   signs: readonly T[];
   levels: SignLevelMap;
   onChange: (signs: T[], levels: SignLevelMap) => void;
+  /** Labels shown to technicians while stored values stay unchanged. */
+  labels?: Partial<Record<T, string>>;
   /** Marks every sign that has no level yet, after a failed save. */
   showMissing?: boolean;
   /** Signs to count instead of rate, and what each level is called for them. */
@@ -52,7 +54,7 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
               onClick={() => add(sign)}
               className="flex min-h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 py-2 text-left text-sm font-medium transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />{sign}
+              <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />{labels?.[sign] ?? sign}
             </button>
           ))}
         </div>
@@ -69,7 +71,7 @@ export function SignLevelList<T extends string>({ options, signs, levels, onChan
                 <li key={sign} data-sign={sign} data-answer-here={missing || undefined} className={cn('scroll-mb-32 scroll-mt-20 rounded-lg border bg-background p-3 pt-1.5', missing && 'border-destructive')}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="min-w-0 break-words text-sm font-semibold">
-                      {sign}{!level && <span className="font-normal text-muted-foreground"> · {counted ? 'How many?' : 'How much activity?'}</span>}
+                      {labels?.[sign] ?? sign}{!level && <span className="font-normal text-muted-foreground"> · {counted ? 'How many?' : 'How much activity?'}</span>}
                     </p>
                     <button
                       type="button"

@@ -375,10 +375,10 @@ describe('filterMapData', () => {
 
   it('says how many of the counted requests still have to be sent', () => {
     assert.equal(baitingRequestsNote(0, 0), 'None in this period');
-    assert.equal(baitingRequestsNote(3, 0), 'None waiting to send to Pestec'); // some may be test sends, which never went
-    assert.equal(baitingRequestsNote(45, 45), 'All waiting to send to Pestec');
-    assert.equal(baitingRequestsNote(1, 1), 'Waiting to send to Pestec');
-    assert.equal(baitingRequestsNote(45, 12), '12 waiting to send to Pestec');
+    assert.equal(baitingRequestsNote(3, 0), 'All were sent'); // some may be test sends, which never went
+    assert.equal(baitingRequestsNote(45, 45), 'None were sent');
+    assert.equal(baitingRequestsNote(1, 1), 'Not sent');
+    assert.equal(baitingRequestsNote(45, 12), '12 not sent');
   });
 
   it('filters activity by pest and matches each pest to its own activity level', () => {

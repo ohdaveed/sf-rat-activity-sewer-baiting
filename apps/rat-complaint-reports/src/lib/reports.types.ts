@@ -91,6 +91,8 @@ export type RequestView = {
 export type PestecLocationView = {
   id: string; location: string; structureType: string; structureId: string; pucId: string; latitude: number | null; longitude: number | null;
   treated: string; baitProduct: string; baitPlaced: number | null; baitConsumed: number | null; baitUnit: string; baitEaten: string;
+  /** Staff-only invoice detail; omitted from the view sent to Pestec. */
+  reasonNotBaited?: string;
   evidence: string[]; obstructed: boolean; obstructionTypes: string[]; obstructionNotes: string; missingHardware: string[];
   hardwareReplaced: boolean; standingWater: string; mosquitoesSeen: string; mosquitoLevel: string; photos: AttachmentRef[];
   notes: string; sortOrder: number;
@@ -100,16 +102,16 @@ export type PestecVisitView = {
   overallNotes: string; photos: AttachmentRef[]; source: string; reviewStatus: string; reviewedAt: string; submittedAt: string;
   /** DPH-internal: what still needs doing, or what did. Never sent to Pestec. */
   reviewNote: string;
+  /** DPH-internal invoice total; omitted from the view sent to Pestec. */
+  invoiceBaitTotal?: number | null;
   mosquitoAlertSentAt: string; locations: PestecLocationView[];
   /** Staff emails about this report with no record of being sent. Never sent to Pestec. */
   emailsMissing?: Array<'report' | 'mosquitoes'>;
 };
 export type DphContact = { id: string; email: string; name: string; type: string };
-export type BaitProduct = { id: string; label: string; active: boolean };
 export type ComplaintDetails = {
   /** Lists that leave out older entries. */
   capped: { notes: boolean; activity: boolean; requests: boolean };
   complaint: ComplaintSummary; location: LocationSummary | null; notes: NoteView[]; activityAreas: ActivityView[]; requests: RequestView[];
 };
 export type TeamMember = { id: string; name: string; email: string };
-export type PestecRecipient = { id: string; email: string; name: string };

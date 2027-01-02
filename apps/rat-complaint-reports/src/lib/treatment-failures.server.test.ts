@@ -21,7 +21,7 @@ mock.module('zitejs/db', () => ({ zite: {
 } }));
 const { sfToday } = await import('./complaint-status.server');
 const { addDays } = await import('./treatment-failures');
-const { loadTreatmentFailures, loadRepeatBasins, sendFailureNotice } = await import('./treatment-failures.server');
+const { loadTreatmentFailures, loadRepeatBasins } = await import('./treatment-failures.server');
 
 const corrections = (at: string) => JSON.stringify([{ was: 'Life stage: Larvae', now: 'Life stage: Adults', reason: 'Wrong', by: 'Test', at }]);
 const row = (extra: Row): Row => ({ id: 'a1', location: '1 Test St', dateObserved: '2026-12-01', standingWaterSource: 'Catch basin', mosquitoLifeStage: ['Larvae'], olderForm: false, exactSpot: 'NW corner', ...extra });
@@ -67,24 +67,5 @@ describe('the whole list', () => {
     table[2100] = row({ id: id(2101) });
     table[2400] = row({ id: id(2401) });
     expect((await loadTreatmentFailures()).map(item => item.activityId)).toEqual([id(11), id(2101), id(2401)]);
-  });
-});
-
-describe('the notice Pestec is sent', () => {
-  const staffOnly = { technicianName: 'Test Technician', resolutionNote: 'Staff only note' };
-  const send = async (extra: Row = {}) => { rows = [row({ ...staffOnly, ...extra })]; expect(await sendFailureNotice('a1', { id: 'u1', email: 'supervisor@sfdph.org' })).toBe('sent'); return outbox[0]!; };
-  it('has each product with its registration number, and no staff names or notes', async () => {
-    details = [{ reportType: 'Backdated report', product: 'FourStar Briquet', amount: 1, unit: 'Briquets', registration: '83362-3-AA', appliedAt: '2026-12-01T18:15:00.000Z' }];
-    const { to, subject, html } = await send();
-    expect(to).toEqual(['crew@pestecipm.com']);
-    expect(subject).toMatch(/^Mosquito activity notice: 1 Test St/);
-    for (const part of ['FourStar Briquet, 1 briquet', 'EPA Reg. No. 83362-3-AA', 'Applied Dec 1, 2026, 10:15 AM', 'Logged after the visit']) expect(html).toContain(part);
-    for (const secret of ['Technician', 'Staff only', 'supervisor@']) expect(html).not.toContain(secret);
-  });
-  it('still names the product from the older form, and says None when there was none', async () => {
-    details = [{ reportType: 'Field visit', product: null }];
-    expect((await send({ pesticide: 'BTI Dunk, 2 briquets' })).html).toContain('BTI Dunk, 2 briquets');
-    outbox = [];
-    expect((await send()).html).toContain('>None<');
   });
 });

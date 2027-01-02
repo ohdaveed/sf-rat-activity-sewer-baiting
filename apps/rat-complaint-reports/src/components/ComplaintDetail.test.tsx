@@ -70,20 +70,12 @@ describe('activity and baiting requests on a complaint', () => {
     expect(empty.requests).toBeNull();
   });
 
-  test('says logged activity waits for a supervisor, and does not ask for it again', () => {
-    const logged = page({ areas: [area()] });
-    expect(logged.activity).toContain('Activity spot');
-    expect(logged.requests).toContain('Waiting for a supervisor to send this to Pestec');
-    expect(logged.activity + logged.requests).not.toContain('Log activity');
-    expect(logged.activity + logged.requests).not.toContain('Log the activity you find');
-  });
-
   test('shows the activity before its requests', () => {
     const both = page({ areas: [area({ state: 'sent' })], requests: [request] });
     expect(both.activity).toContain('Activity spot');
     expect(both.activity).not.toContain('BR-0001');
     expect(both.requests).toContain('BR-0001');
-    expect(both.requests).not.toContain('Waiting for a supervisor');
+    expect(both.activity + both.requests).not.toMatch(/Check and send|Send to Pestec/);
   });
 
   test('does not ask for activity when a request already has it', () => {
@@ -98,11 +90,6 @@ describe('activity and baiting requests on a complaint', () => {
     expect(waiting.activity).toContain('1 offline report waiting to sync');
     expect(waiting.activity).not.toContain('Log activity');
     expect(waiting.activity).not.toContain('No activity logged yet');
-  });
-
-  test('offers Check and send only for activity that goes to Pestec', () => {
-    expect(page({ supervisor: true, areas: [area()] }).activity).toContain('Check and send');
-    expect(page({ supervisor: true, areas: [area({ pests: ['Cockroaches'], otherPestsOnly: true, treatmentPoint: '' })] }).activity).not.toContain('Check and send');
   });
 });
 

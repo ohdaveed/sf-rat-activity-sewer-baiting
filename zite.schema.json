@@ -1388,6 +1388,29 @@
               "disableColors": false
             }
           }
+        },
+        {
+          "id": "f8RNkn9fJFR",
+          "sdkName": "photoExifMetadata",
+          "definition": {
+            "name": "Photo EXIF Metadata",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvCpuiMBGpK",
+          "sdkName": "activityObservedAt",
+          "definition": {
+            "name": "Activity Observed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "America/Los_Angeles",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": true
+            }
+          }
         }
       ]
     },
@@ -2470,6 +2493,11 @@
                   "value": "g8CY",
                   "label": "Other",
                   "color": "gray"
+                },
+                {
+                  "value": "1NUa",
+                  "label": "Recurrent",
+                  "color": "red"
                 }
               ],
               "disableColors": false
@@ -2738,6 +2766,46 @@
               "displayTimeZone": false
             }
           }
+        },
+        {
+          "id": "f34Z2d7H3Nz",
+          "sdkName": "invoiceBaitTotal",
+          "definition": {
+            "name": "Invoice Bait Total",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fn5ZZxVCWuE",
+          "sdkName": "pestecMosquitoObservations",
+          "definition": {
+            "name": "Pestec Mosquito Observations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tt5c3HMYz8d",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f3pYkT1oKX9"
+            }
+          }
+        },
+        {
+          "id": "fukPUebZYMP",
+          "sdkName": "pestecCockroachObservations",
+          "definition": {
+            "name": "Pestec Cockroach Observations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "ts7kPpaVgif",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "fxx1tzfSTBh"
+            }
+          }
         }
       ]
     },
@@ -2928,6 +2996,11 @@
                   "value": "resr",
                   "label": "lb",
                   "color": "blue"
+                },
+                {
+                  "value": "shQV",
+                  "label": "Each",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -3044,6 +3117,41 @@
                   "value": "r8hS",
                   "label": "Other",
                   "color": "lime"
+                },
+                {
+                  "value": "jt4B",
+                  "label": "American cockroaches",
+                  "color": "purple"
+                },
+                {
+                  "value": "hivD",
+                  "label": "No wire",
+                  "color": "orange"
+                },
+                {
+                  "value": "or5W",
+                  "label": "Inaccessible",
+                  "color": "blue"
+                },
+                {
+                  "value": "k968",
+                  "label": "Sightings",
+                  "color": "gray"
+                },
+                {
+                  "value": "bovn",
+                  "label": "Moldy bait",
+                  "color": "red"
+                },
+                {
+                  "value": "iQe7",
+                  "label": "Not found",
+                  "color": "yellow"
+                },
+                {
+                  "value": "ta2G",
+                  "label": "Mosquitoes",
+                  "color": "green"
                 }
               ],
               "disableColors": false
@@ -3365,6 +3473,69 @@
             "name": "PUC ID",
             "type": "single_line_text",
             "template": {}
+          }
+        },
+        {
+          "id": "fwBqpa4SbDK",
+          "sdkName": "undilutedQtyOz",
+          "definition": {
+            "name": "Undiluted Qty (oz)",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 4
+            }
+          }
+        },
+        {
+          "id": "fmLVnCyeD2B",
+          "sdkName": "reasonNotBaited",
+          "definition": {
+            "name": "Reason Not Baited",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "8zMV",
+                  "label": "Inaccessible",
+                  "color": "purple"
+                },
+                {
+                  "value": "7duF",
+                  "label": "Not found",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fvVgFJNVhLh",
+          "sdkName": "pestecMosquitoObservations",
+          "definition": {
+            "name": "Pestec Mosquito Observations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tt5c3HMYz8d",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f5aZjGd77s5"
+            }
+          }
+        },
+        {
+          "id": "ft3cSTsLGxb",
+          "sdkName": "pestecCockroachObservations",
+          "definition": {
+            "name": "Pestec Cockroach Observations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "ts7kPpaVgif",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f7binXxgEWv"
+            }
           }
         }
       ]
@@ -10739,7 +10910,7 @@
     {
       "id": "tbV41ueeHEZ",
       "sdkName": "myForm123Submissions",
-      "name": "My form 123 submissions",
+      "name": "Pestec Invoice Uploads",
       "primaryFieldId": "fjWuBcmN8MM",
       "fields": [
         {
@@ -10766,6 +10937,250 @@
           "definition": {
             "name": "Source",
             "type": "source",
+            "template": {}
+          }
+        },
+        {
+          "id": "frSroASs4Tj",
+          "sdkName": "submittedBy",
+          "definition": {
+            "name": "Submitted By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fkXN9ySY7HW",
+          "sdkName": "reviewStatus",
+          "definition": {
+            "name": "Review Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "qJxN",
+                  "label": "Needs review",
+                  "color": "yellow"
+                },
+                {
+                  "value": "rNAU",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "nEBA",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "defaultValue": "qJxN",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f15zHX9hRVW",
+          "sdkName": "extractedVisits",
+          "definition": {
+            "name": "Extracted Visits",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsf7XUU3tWU",
+          "sdkName": "reviewNotes",
+          "definition": {
+            "name": "Review Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgFCEpKT6vP",
+          "sdkName": "reviewedBy",
+          "definition": {
+            "name": "Reviewed By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fvT85bahbUG",
+          "sdkName": "reviewedAt",
+          "definition": {
+            "name": "Reviewed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "America/Los_Angeles",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": true
+            }
+          }
+        },
+        {
+          "id": "fbdRSZHWZ4H",
+          "sdkName": "importResult",
+          "definition": {
+            "name": "Import Result",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tt5c3HMYz8d",
+      "sdkName": "pestecMosquitoObservations",
+      "name": "Pestec Mosquito Observations",
+      "primaryFieldId": "f2VRvHrL2hX",
+      "fields": [
+        {
+          "id": "f2VRvHrL2hX",
+          "sdkName": "observation",
+          "definition": {
+            "name": "Observation",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9xwjTZXgma",
+          "sdkName": "observedOn",
+          "definition": {
+            "name": "Observed On",
+            "type": "date",
+            "template": {
+              "dateFormat": "iso"
+            }
+          }
+        },
+        {
+          "id": "f3pYkT1oKX9",
+          "sdkName": "pestecTreatmentVisit",
+          "definition": {
+            "name": "Pestec Treatment Visit",
+            "type": "linked_record",
+            "template": {
+              "tableId": "thfVHd3WLig",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "fn5ZZxVCWuE"
+            }
+          }
+        },
+        {
+          "id": "f5aZjGd77s5",
+          "sdkName": "pestecTreatmentLocation",
+          "definition": {
+            "name": "Pestec Treatment Location",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "fvVgFJNVhLh"
+            }
+          }
+        },
+        {
+          "id": "famy2eCHicc",
+          "sdkName": "invoiceEvidence",
+          "definition": {
+            "name": "Invoice Evidence",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhWSQxjFGJ4",
+          "sdkName": "sourceKey",
+          "definition": {
+            "name": "Source Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "ts7kPpaVgif",
+      "sdkName": "pestecCockroachObservations",
+      "name": "Pestec Cockroach Observations",
+      "primaryFieldId": "f32EDQtPL5U",
+      "fields": [
+        {
+          "id": "f32EDQtPL5U",
+          "sdkName": "observation",
+          "definition": {
+            "name": "Observation",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhaapW6LDJR",
+          "sdkName": "observedOn",
+          "definition": {
+            "name": "Observed On",
+            "type": "date",
+            "template": {
+              "dateFormat": "iso"
+            }
+          }
+        },
+        {
+          "id": "fxx1tzfSTBh",
+          "sdkName": "pestecTreatmentVisit",
+          "definition": {
+            "name": "Pestec Treatment Visit",
+            "type": "linked_record",
+            "template": {
+              "tableId": "thfVHd3WLig",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "fukPUebZYMP"
+            }
+          }
+        },
+        {
+          "id": "f7binXxgEWv",
+          "sdkName": "pestecTreatmentLocation",
+          "definition": {
+            "name": "Pestec Treatment Location",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tprzcAVrb1S",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "ft3cSTsLGxb"
+            }
+          }
+        },
+        {
+          "id": "ffW7mpFrLEv",
+          "sdkName": "invoiceEvidence",
+          "definition": {
+            "name": "Invoice Evidence",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fo9RBDp5SKZ",
+          "sdkName": "sourceKey",
+          "definition": {
+            "name": "Source Key",
+            "type": "single_line_text",
             "template": {}
           }
         }

@@ -1,5 +1,7 @@
 # User stories and gaps
 
+> **Out of date since 2027-01-01.** Pestec no longer uses these apps, and staff can open only Log activity and Pesticide and PUR. Kept as a record of what was planned.
+
 Written 2026-12-24 from the code at `be1093a`, the app specification and the go-live plan. Updated the same day for what was built afterwards: G1 and G4 (PR #134) and G5 (PR #149).
 
 **How sure this is.** What the app does today was checked in the code. Nothing was tested in the live apps. What people need is inferred: no technician, supervisor or Pestec crew member was interviewed. Use the go-live rehearsal to check it (see [Check with real people](#check-with-real-people)).

@@ -102,7 +102,7 @@ export function LocationDetail({ id }: { id: string }) {
                     <a className="inline-flex min-h-tap items-center text-link underline underline-offset-2" href={directionsUrl(location.latitude!, location.longitude!)} onClick={directionsFromHere} target="_blank" rel="noopener noreferrer">Get directions</a>
                   </p>
                 )
-                : <EmptyState align="start" className="mt-md">No pin yet, so there is no map to show. Add one before sending a baiting request.</EmptyState>}
+                : <EmptyState align="start" className="mt-md">No pin yet, so there is no map to show. Edit the location to add one.</EmptyState>}
               {!data.canEdit && <p className="mt-sm font-body text-body-sm text-muted-foreground">{!data.archived ? 'To correct this location, ask a supervisor.' : data.isSupervisor ? 'To correct this location, restore it first.' : 'This location is archived. Ask a supervisor to restore it before correcting it.'}</p>}
               <div className="mt-lg flex flex-wrap gap-sm">
                 {data.canEdit && <Button variant="outline" className="min-h-tap font-label text-label-md" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-4 w-4" aria-hidden="true" />{editing ? 'Close editing' : 'Edit location'}</Button>}
@@ -174,12 +174,11 @@ export function LocationDetail({ id }: { id: string }) {
                 return (
                   <li key={request.id} className="px-lg py-md font-body text-body-sm">
                     <div className="flex flex-wrap items-center justify-between gap-sm">
-                      <Link to="/baiting-requests/$id" params={{ id: request.id }} className="inline-flex min-h-tap items-center font-mono text-mono-sm font-semibold tabular-nums text-link underline underline-offset-2">{request.requestNumber || 'Baiting request'}</Link>
+                      <span className="inline-flex min-h-tap items-center font-mono text-mono-sm font-semibold tabular-nums">{request.requestNumber || 'Baiting request'}</span>
                       {state ? (
                         <RichTooltip
                           title={state}
                           description={PESTEC_STATE_TITLE[state]}
-                          action={{ label: 'Open request', to: `/baiting-requests/${request.id}` }}
                         >
                           <button
                             type="button"
@@ -346,7 +345,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
         <>
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">Nearby addresses</legend>
-            <p className="mb-1.5 text-xs text-muted-foreground">Pestec sees these addresses. Complaints there show on this page as related.</p>
+            <p className="mb-1.5 text-xs text-muted-foreground">Complaints at these addresses show on this page as related.</p>
             {candidates.length ? (
               <ul className="divide-y rounded-lg border">
                 {candidates.map(item => (
@@ -360,7 +359,7 @@ function EditLocation({ data, onSaved }: { data: Details; onSaved: () => Promise
               </ul>
             ) : <p className="text-sm text-muted-foreground">No properties within 500 feet are in the app yet.</p>}
           </fieldset>
-          <Field label="Other nearby addresses" htmlFor="edit-other" hint="One per line. Pestec sees these. Leave out names and contact details."><Textarea id="edit-other" rows={3} className={fieldTextareaClass} maxLength={2000} value={form.otherNearbyAddresses} onChange={event => change({ otherNearbyAddresses: event.target.value })} /></Field>
+          <Field label="Other nearby addresses" htmlFor="edit-other" hint="One per line. Leave out names and contact details."><Textarea id="edit-other" rows={3} className={fieldTextareaClass} maxLength={2000} value={form.otherNearbyAddresses} onChange={event => change({ otherNearbyAddresses: event.target.value })} /></Field>
         </>
       )}
       <Button type="submit" className="min-h-tap font-label text-label-md" disabled={saving}>{saving ? 'Saving…' : 'Save location'}</Button>

@@ -1,4 +1,3 @@
-import { waitsForReview } from './activity-groups';
 import { pestecTiming } from './pestec-timing';
 
 // What is waiting for a supervisor, counted by the same rules as the Review and Requests pages. Client code imports this.
@@ -28,13 +27,6 @@ export function countRequests(rows: readonly CountedRequest[], now: Date): Reque
     if (!row.hasComplaint && (unfinished || row.unreviewed > 0)) counts.withoutComplaint += 1;
   }
   return counts;
-}
-
-/** A location with several pins is one thing to review. A pin with no location counts on its own. */
-export function countToReview(spots: ReadonlyArray<Parameters<typeof waitsForReview>[0] & { locationRecordId: string }>): number {
-  const waiting = spots.filter(waitsForReview);
-  const locations = new Set(waiting.map(spot => spot.locationRecordId).filter(Boolean));
-  return locations.size + waiting.filter(spot => !spot.locationRecordId).length;
 }
 
 /** The number beside Review. Nothing waiting shows nothing. */

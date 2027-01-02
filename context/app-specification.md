@@ -5,6 +5,12 @@ Updated 2026-12-24 to match the code on GitHub main (commit 2d736e6) and the sta
 - Merged is not the same as live: an app changes for users only when it is published in Zite.
 - The words used here are defined in context/glossary.md.
 
+CHANGED SINCE THEN. Where the text below disagrees with this list, this list is right.
+- 2026-12-31: staff can open only Log activity (/log) and Pesticide and PUR (/mosquito-reports). Every other staff address opens Log activity.
+- 2027-01-01: Pestec no longer uses this workspace's apps. The Pestec Treatment Report app and the staff screens, emails, links, imports and settings for Pestec were removed from the code. This covers Review, Requests, Pestec results, Request baiting here, treatment failure notices and Email samples.
+- Past baiting requests, Pestec reports and their database tables are kept.
+- The mosquito alert email has a Google Maps link and coordinates, and no map picture.
+
 ====================================================================
 1. OVERVIEW & BRANDING
 ====================================================================

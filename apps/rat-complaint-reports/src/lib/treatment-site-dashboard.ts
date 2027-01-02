@@ -9,7 +9,7 @@ export type LinkIds = string | string[] | null | undefined;
 export const linkIds = (x: LinkIds): string[] => [x ?? []].flat().filter(Boolean);
 export type RegistrySite = SiteRow & { verifiedAt?: string | null; gpsAccuracyM?: number | null };
 export type ActivityEvidence = Parameters<typeof activitySiteCandidate>[0] & { id: string; treatmentSite?: LinkIds; sewerBaitingRequests?: LinkIds; dateObserved?: string | null; loggedAt?: string | null; pestsObserved?: string[]; signsObserved?: string[]; mosquitoLifeStage?: string[]; otherActivity?: string | null; activityLevel?: string | null; treatmentActions?: string[] };
-export type ContractorEvidence = Parameters<typeof contractorSiteCandidate>[0] & { id: string; treatmentSite?: LinkIds; baitingRequest?: LinkIds; visit?: LinkIds; treatedAt?: string | null; treated?: string | null; obstructed?: boolean | null; evidenceOfActivity?: string[]; baitProduct?: string | null; baitPlaced?: number | null; baitUnit?: string | null; baitEaten?: string | null; mosquitoesSeen?: string | null };
+export type ContractorEvidence = Parameters<typeof contractorSiteCandidate>[0] & { id: string; treatmentSite?: LinkIds; baitingRequest?: LinkIds; visit?: LinkIds; treatedAt?: string | null; treated?: string | null; obstructed?: boolean | null; evidenceOfActivity?: string[]; baitProduct?: string | null; baitPlaced?: number | null; baitConsumed?: number | null; mosquitoLevel?: string | null; standingWater?: string | null; baitUnit?: string | null; baitEaten?: string | null; mosquitoesSeen?: string | null };
 export type RequestEvidence = { id: string; targetSites?: LinkIds; relatedOnly?: boolean; sourceType?: string | null; exactSpot?: string | null; locationOfSewer?: string | null; latitude?: number | null; longitude?: number | null; dateActivityObserved?: string | null; sentToPestecAt?: string | null; createdAt?: string | null; requestNumber?: string | null; pestecStatus?: string | null; status?: string | null };
 export type VisitEvidence = { id: string; dateResponded?: string | null; submittedAt?: string | null; visitType?: string | null; reviewStatus?: string | null };
 export type FailureEvidence = { id: string; activity?: LinkIds; status?: string | null; noticeNumber?: string | null; resolvedAt?: string | null; sentAt?: string | null };
@@ -112,8 +112,17 @@ export function siteTimeline(data: Omit<RegistryData,'sites'>, applications: App
   }
   for(const r of data.contractor) {
     const visit=visits.get(linkIds(r.visit)[0]!);
-    const amount=typeof r.baitPlaced==='number'?parts(String(r.baitPlaced),r.baitUnit):'';
-    events.push({id:r.id,kind:'Pestec visit',day:visitDay(r,visit),title:visit?.visitType==='Inspection only'?'Checked only':visit?.visitType||'Pestec visit',description:parts(r.treated,r.obstructed&&'Obstructed',r.baitProduct,amount,r.baitEaten,listText(r.evidenceOfActivity),r.mosquitoesSeen&&r.mosquitoesSeen!=='None'?'Mosquitoes: '+r.mosquitoesSeen:''),status:visit?.reviewStatus??''});
+    const quantity = (label: string, value?: number | null) =>
+      typeof value === 'number' ? [label, value, r.baitUnit].filter(part => part != null && part !== '').join(' ') : '';
+    const mosquitoes = r.mosquitoesSeen === 'None' ? 'No mosquitoes seen'
+      : r.mosquitoesSeen ? parts('Mosquitoes: ' + r.mosquitoesSeen, r.mosquitoLevel) : '';
+    const evidence = r.evidenceOfActivity?.filter(item => item !== 'Mosquitoes' || !r.mosquitoesSeen || r.mosquitoesSeen === 'None');
+    const description = parts(
+      r.treated, r.obstructed && 'Obstructed', r.baitProduct,
+      quantity('Placed', r.baitPlaced), quantity('Consumed', r.baitConsumed), r.baitEaten,
+      listText(evidence), r.standingWater && 'Standing water: ' + r.standingWater, mosquitoes,
+    );
+    events.push({id:r.id,kind:'Pestec visit',day:visitDay(r,visit),title:visit?.visitType==='Inspection only'?'Checked only':visit?.visitType||'Pestec visit',description,status:visit?.reviewStatus??''});
   }
   for(const r of data.requests) events.push({id:r.id,kind:'Baiting request',day:requestDay(r),title:r.requestNumber||'Baiting request',description:parts(r.status,r.relatedOnly?'Related through a linked report; not a confirmed target site.':''),status:r.pestecStatus==='Responded'?'Not finished':r.pestecStatus??''});
   for(const r of applications) events.push({id:r.id,kind:'Pesticide application',day:dayAt(r.appliedAt),title:r.product||'Product not recorded',description:parts(typeof r.amount==='number'?String(r.amount):'',r.unit),status:r.enteredByMistake?'Entered by mistake':''});

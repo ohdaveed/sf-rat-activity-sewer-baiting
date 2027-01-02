@@ -91,7 +91,7 @@ describe('reports with nothing applied', () => {
   });
   it('stay on when nobody was emailed about them, because only this page says so', async () => {
     await loadMosquitoReports(base, user);
-    expect(pageCall()).toMatch(/ap\."activityAreasId" = a\.id\)\) OR \(a\."mosquitoAlertSentAt" IS NULL/);
+    expect(pageCall()).toMatch(/ap\."activityAreasId" = a\.id\)\) OR \(a\."mosquitoReportType" IS NOT NULL AND a\."mosquitoAlertSentAt" IS NULL/);
   });
   it('are on the list once asked for, and a link to one always opens it', async () => {
     for (const more of [{ untreated: true }, { report: '00000000-0000-4000-8000-000000000001' }]) {
@@ -121,5 +121,18 @@ describe('pesticide on archived complaints in the PUR Log', () => {
       expect(params[0]).toBe('9-112569');
       expect(params).not.toContain('u1');
     }
+  });
+});
+
+describe('entries that only record pesticide', () => {
+  const pageQuery = async () => {
+    await loadMosquitoReports({ page: 0, query: '' }, { id: 'u1', email: 'tech@example.com' });
+    return asked.find(({ query }) => query.includes('ORDER BY'))!.query;
+  };
+  it('are never said to be missing a mosquito alert, because there is none to send', async () => {
+    expect(await pageQuery()).toMatch(/\(a\."mosquitoReportType" IS NOT NULL AND a\."mosquitoAlertSentAt" IS NULL[^\n]*AS "alertMissing"/);
+  });
+  it('are listed by when the pesticide was applied, not after everything else', async () => {
+    expect(await pageQuery()).toMatch(/ORDER BY COALESCE\(a\."mosquitoObservedAt", \(SELECT MAX\(p\."appliedAt"\).*a\."loggedAt"\) DESC/);
   });
 });

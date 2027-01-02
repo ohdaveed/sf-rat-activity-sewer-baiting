@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
+import { appliedAtOn, changeRecording, changeSeenTime, complaintPin, dayBefore, isBackdated, isUnanswered, localDay, newPin, phoneAtPin, pickSides, pickWaterSources, pinPayload, pinProblem, pinProblemAt, type DraftPin, pinTitle, putPinBack, readActivityDraft, saveActivityDraft, sendProblemMessage } from './activity-draft';
 
 const now = new Date('2026-12-22T18:00:00.000Z');
 const pin = () => newPin('pin-00001', { latitude: 37.76, longitude: -122.42 }, now);
@@ -50,27 +50,26 @@ describe('logging a pin', () => {
     assert.equal(isBackdated(basin()), false);
     assert.equal(isBackdated({ ...basin(), dateObserved: '2026-12-20' }), true);
     assert.equal(isBackdated({ ...water(), seenTime: '06:15' }), true);
-    // The time is asked only for mosquitoes, so one left over from them doesn't count.
-    assert.equal(isBackdated({ ...basin(), seenTime: '06:15' }), false);
+    // A photo can add a capture time to a rat activity too.
+    assert.equal(isBackdated({ ...basin(), seenTime: '06:15' }), true);
+    assert.equal(pinPayload({ ...basin(), dateObserved: '2026-12-20', seenTime: '06:15' }, 'group-0001').activityObservedAt, new Date(2026, 11, 20, 6, 15).toISOString());
   });
-  it('answers Yes to standing water when a source is tapped first, and never changes an answer', () => {
+  it('assumes standing water and still requires a mosquito water source', () => {
     const unanswered = { ...water(), standingWater: '' as const, waterSources: [] };
-    assert.equal(pinProblem(unanswered), 'Say whether there is standing water.');
+    assert.equal(pinProblem(unanswered), 'Choose the water source where mosquitoes were found.');
     assert.deepEqual(pickWaterSources(unanswered, ['Drain', 'Catch basin']), { standingWater: 'Yes', waterSources: ['Catch basin', 'Drain'] });
     assert.equal(pinProblem({ ...unanswered, ...pickWaterSources(unanswered, ['Bucket']) }), '');
-    // Nothing tapped leaves the question open.
+    assert.equal(pinProblem({ ...unanswered, ...pickWaterSources(unanswered, ['Bucket']) }), '');
     assert.deepEqual(pickWaterSources(unanswered, []), { standingWater: '', waterSources: [] });
-    // Untapping the last source keeps Yes, and the pin still can't be sent without a source.
     const cleared = { ...water(), ...pickWaterSources(water(), []) };
     assert.equal(cleared.standingWater, 'Yes');
-    assert.equal(pinProblem(cleared), 'Say where the standing water is.');
+    assert.equal(pinProblem(cleared), 'Choose the water source where mosquitoes were found.');
   });
-  it('asks where the water is only when there is some', () => {
-    assert.equal(pinProblem({ ...water(), standingWater: '' }), 'Say whether there is standing water.');
-    const dry = { ...water(), standingWater: 'No' as const, waterSources: ['Catch basin' as const] };
-    assert.equal(pinProblem(dry), '');
-    const sent = pinPayload(dry, 'group-0001');
-    assert.deepEqual([sent.mosquitoStandingWater, sent.standingWaterSource, sent.mosquitoLarvaeInCatchBasin], ['No', undefined, false]);
+  it('always records standing water and the selected source for a mosquito log', () => {
+    const pin = { ...water(), standingWater: 'No' as const, waterSources: ['Catch basin' as const], sides: ['NW corner' as const], photoSkipped: true };
+    assert.equal(pinProblem(pin), '');
+    const sent = pinPayload(pin, 'group-0001');
+    assert.deepEqual([sent.mosquitoStandingWater, sent.standingWaterSource, sent.mosquitoLarvaeInCatchBasin], ['Yes', 'Catch basin', true]);
   });
   it('saves the name of a product under Other', () => {
     const treated = { ...water(), pesticideApplied: 'Yes' as const };
@@ -87,33 +86,60 @@ describe('logging a pin', () => {
     const question = (value: DraftPin) => pinProblemAt(value)?.question ?? null;
     assert.equal(question(pin()), 'pests');
     assert.equal(question({ ...basin(), dateObserved: '' }), 'when');
-    assert.equal(question({ ...basin(), signLevels: {} }), 'signs');
-    assert.equal(question({ ...basin(), treatmentPoint: '' }), 'treat');
+    assert.equal(question({ ...basin(), signs: [] }), 'signs');
     assert.equal(question({ ...basin(), sides: [] }), 'spot');
-    assert.equal(question({ ...basin(), photoSkipped: false }), 'photos');
-    assert.equal(question({ ...water(), standingWater: '' }), 'water');
+    assert.equal(question({ ...basin(), photos: [], photoSkipped: false }), null);
+    assert.equal(question({ ...water(), waterSources: [] }), 'waterSources');
     assert.equal(question(basin()), null);
   });
 
-  it('starts with what the technician saw', () => {
-    assert.equal(pinProblem(pin()), 'Choose what you saw.');
+  it('starts with a rat observation or pesticide application choice', () => {
+    assert.equal(pinProblem(pin()), 'Choose what you are recording.');
   });
-  it('asks for what Pestec needs only when there is something to treat', () => {
+  it('records pesticide applications without adding a mosquito report', () => {
+    const application = { ...pin(), pesticideOnly: true, pests: [], pesticides: [fourStar] };
+    assert.equal(pinProblem(application), '');
+    const payload = pinPayload(application, 'group-0001');
+    assert.deepEqual([payload.pestsObserved, payload.pesticides, payload.mosquitoReportType], [[], [{ product: 'FourStar Briquet', registration: '83362-3-AA', amount: 1, unit: 'Briquets' }], undefined]);
+    assert.equal(pinProblem({ ...application, pesticides: [] }), 'Choose the pesticide you applied.');
+    const backdated = { ...application, dateObserved: '2026-12-20' };
+    assert.equal(pinProblem(backdated), 'Enter the time it was applied.');
+    // A time on another day would put the application in the wrong month's PUR totals.
+    assert.equal(pinProblem({ ...backdated, appliedAt: '2026-12-21T10:00' }), 'Enter the time it was applied.');
+    assert.equal(pinProblem({ ...backdated, appliedAt: '2026-12-20T10:00' }), '');
+    assert.equal(pinPayload({ ...backdated, appliedAt: '2026-12-20T10:00' }, 'group-0001').pesticideAppliedAt, new Date(2026, 11, 20, 10, 0).toISOString());
+    const sameDayPhotoTime = { ...application, appliedAt: '2026-12-22T10:00' };
+    assert.equal(pinProblem(sameDayPhotoTime), '');
+    assert.equal(pinPayload(sameDayPhotoTime, 'group-0001').activityObservedAt, new Date(2026, 11, 22, 10, 0).toISOString());
+    // Clearing the photo's time to type another must not fall back to when the pin was dropped.
+    assert.equal(pinProblem({ ...application, appliedAt: appliedAtOn('2026-12-22', '') }), 'Enter the time it was applied.');
+  });
+  it('keeps a photo time when the kind of activity is chosen after the photo', () => {
+    const fromPhoto = { ...pin(), dateObserved: '2026-12-20', seenTime: '10:00' };
+    const application = { ...fromPhoto, ...changeRecording(fromPhoto, true), pesticides: [fourStar] };
+    assert.deepEqual([application.appliedAt, application.seenTime, pinProblem(application)], ['2026-12-20T10:00', '', '']);
+    const rodent = { ...application, ...changeRecording(application, false) };
+    assert.deepEqual([rodent.appliedAt, rodent.seenTime, rodent.pests], ['', '10:00', ['Rats']]);
+    // Tapping the chosen answer again keeps a corrected time, and a date being changed doesn't lose the time.
+    assert.deepEqual(changeRecording({ ...application, seenTime: '10:00', appliedAt: '2026-12-20T11:00' }, true), {});
+    assert.equal(changeRecording({ ...application, dateObserved: '' }, false).seenTime, '10:00');
+  });
+  it('lets technicians log rodent observations without deciding what Pestec should treat', () => {
     assert.equal(pinProblem(basin()), '');
-    assert.equal(pinProblem({ ...basin(), signs: [], signLevels: {} }), 'Add at least one sign of rats.');
-    assert.equal(pinProblem({ ...basin(), signLevels: {} }), 'Choose an amount for Droppings.');
-    assert.equal(pinProblem({ ...basin(), treatmentPoint: '' }), 'Choose what Pestec should treat here, or "Not sure".');
+    assert.equal(pinProblem({ ...basin(), signs: [], signLevels: {} }), 'Choose at least one rodent sign.');
+    assert.equal(pinProblem({ ...basin(), signLevels: {} }), 'Choose a level for Droppings.');
+    assert.equal(pinProblem({ ...basin(), treatmentPoint: '', sides: [], photoSkipped: false }), '');
     assert.equal(pinProblem({ ...basin(), sides: [] }), 'Choose a corner or side of the street, or describe the spot.');
     assert.equal(pinProblem({ ...basin(), sides: [], exactSpot: 'Mid-street' }), '');
-    assert.equal(pinProblem({ ...basin(), photoSkipped: false }), 'Add a photo, or tick "Couldn’t take a photo".');
+    assert.equal(pinProblem({ ...basin(), photoSkipped: false }), '');
     assert.equal(pinProblem({ ...basin(), photoSkipped: false, photos: [{ url: 'https://x.test/a.jpg', filename: 'a.jpg' }] }), '');
     assert.equal(pinProblem({ ...basin(), photoSkipped: false }, 1), '');
     for (const treatmentPoint of ['None', 'Not sure'] as const) assert.equal(pinProblem({ ...basin(), treatmentPoint, sides: [], photoSkipped: false }), '');
   });
-  it('asks about water, life stage, level and pesticide for mosquitoes', () => {
+  it('collects mosquito water source, life stage, level and any pesticide use', () => {
     assert.equal(pinProblem(water()), '');
-    assert.equal(pinProblem({ ...water(), waterSources: [] }), 'Say where the standing water is.');
-    assert.equal(pinProblem({ ...water(), waterSources: ['Other'] }), 'Describe where the water is.');
+    assert.equal(pinProblem({ ...water(), waterSources: [] }), 'Choose the water source where mosquitoes were found.');
+    assert.equal(pinProblem({ ...water(), waterSources: ['Other'] }), 'Describe the water source.');
     assert.equal(pinProblem({ ...water(), lifeStages: [] }), 'Choose the mosquito life stage.');
     assert.equal(pinProblem({ ...water(), mosquitoLevel: '' }), 'Choose how many mosquitoes there are.');
     assert.equal(pinProblem({ ...water(), pesticideApplied: '' }), 'Say whether you applied pesticide.');
@@ -137,14 +163,17 @@ describe('logging a pin', () => {
     assert.deepEqual([sent.cockroachLocation, sent.otherPest], [undefined, undefined]);
     const rats = pinPayload({ ...basin(), lifeStages: ['Larvae'], mosquitoLevel: 'High', pesticides: [fourStar] }, 'group-0001');
     assert.deepEqual([rats.exactSpot, rats.treatmentPoint, rats.mosquitoLifeStage, rats.mosquitoLevel, rats.pesticides], ['NW corner', 'Catch basin', undefined, undefined, undefined]);
+    const observation = pinPayload({ ...basin(), treatmentPoint: '' }, 'group-0001');
+    assert.equal(observation.treatmentPoint, undefined);
   });
-  it('asks for a corner and a photo when Pestec’s catch basin treatment failed', () => {
+  it('asks for a corner and a photo when a catch basin treatment failure is logged', () => {
     const failed = { ...water(), waterSources: ['Catch basin' as const] };
     assert.equal(pinProblem(failed), 'Choose a corner or side of the street, or describe the spot.');
     assert.equal(pinProblem({ ...failed, sides: ['NW corner' as const] }), 'Add a photo, or tick "Couldn’t take a photo".');
     assert.equal(pinProblem({ ...failed, sides: ['NW corner' as const], photoSkipped: true }), '');
     assert.equal(pinPayload({ ...failed, sides: ['NW corner' as const] }, 'group-0001').exactSpot, 'NW corner');
     assert.equal(pinProblem({ ...failed, lifeStages: ['Egg raft', 'Adults'] }), '');
+    assert.deepEqual(pinPayload({ ...failed, lifeStages: ['Larvae', 'Adults'] }, 'group-0001').mosquitoLifeStage, ['Larvae']);
   });
   it('takes several corners, and starts at one briquet for each', () => {
     const pin = { ...water(), waterSources: ['Catch basin' as const], pesticides: [fourStar, cocoBear], sides: ['NW corner' as const] };
@@ -311,7 +340,7 @@ describe('a pin filled in from a complaint', () => {
   it('starts with the complaint’s address and spot, and no answers', () => {
     const filled = complaintPin('pin-00001', complaint, now)!;
     assert.deepEqual(filled, { ...pin(), location: '101 Sample Street', crossStreet: 'Example Ave', zipCode: '94110', locationType: 'Residential' });
-    assert.equal(pinProblem(filled, 0, now.getTime()), 'Choose what you saw.');
+    assert.equal(pinProblem(filled, 0, now.getTime()), 'Choose what you are recording.');
   });
   it('needs a map pin on the complaint', () => {
     assert.equal(complaintPin('pin-00001', { ...complaint, latitude: null, longitude: null }, now), null);

@@ -149,7 +149,7 @@ const saveActivityAreaSchema = z.object({
 
 export const saveActivityArea = signedInFn({
   method: 'POST',
-  description: 'Updates logged activity that has not been sent to Pestec',
+  description: 'Updates logged activity that is not on a past baiting request',
 })
   .validator(saveActivityAreaSchema)
   .handler(async ({ data, context }) => {

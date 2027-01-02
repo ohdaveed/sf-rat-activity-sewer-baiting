@@ -219,9 +219,9 @@ export function filterMapData(payload: ActivityMapPayload, filters: MapFilterSta
 /** What the Baiting requests number tile says under its count. */
 export function baitingRequestsNote(total: number, notSent: number): string {
   if (!total) return 'None in this period';
-  if (!notSent) return 'None waiting to send to Pestec';
-  if (notSent < total) return `${notSent.toLocaleString()} waiting to send to Pestec`;
-  return total === 1 ? 'Waiting to send to Pestec' : 'All waiting to send to Pestec';
+  if (!notSent) return 'All were sent';
+  if (notSent < total) return `${notSent.toLocaleString()} not sent`;
+  return total === 1 ? 'Not sent' : 'None were sent';
 }
 
 /** The filters for "Show pins here". The pins are what the area counted, and an area counts more than repeat catch basins and what needs action. */

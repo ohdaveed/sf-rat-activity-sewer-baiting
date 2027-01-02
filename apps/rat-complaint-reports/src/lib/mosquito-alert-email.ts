@@ -21,8 +21,6 @@ export type MosquitoAlert = {
   zipCode: string;
   latitude: number | null;
   longitude: number | null;
-  /** The signed map picture for the pin, from emailMapImage. */
-  mapImage?: string | null;
   dateObserved: string;
   observedAt?: string;
   appliedAt?: string;
@@ -51,15 +49,15 @@ export function mosquitoAlertEmail(args: MosquitoAlert, toStaffLists: boolean): 
   const subjectLocation = args.location.replace(/[\r\n]+/g, ' ').trim().slice(0, 48);
   // Amber only when someone has to act, or the catch basin is a repeat.
   const warnings = [
-    waits && !pesticide ? 'Action needed: No pesticide was applied. A supervisor needs to review this report.' : '',
+    waits && !pesticide ? 'Action needed: A supervisor needs to follow up on this report.' : '',
     ...repeats.map(line => `Repeat catch basin — ${spotInWords(line)}`),
   ].filter(Boolean);
   return {
     subject: `${inBasin ? 'Catch basin mosquito report' : 'Mosquito activity report'}${level ? ` (${level})` : ''} - ${subjectLocation}${pesticide ? ' - pesticide applied' : waits ? ' - action needed' : ''}`,
     html: emailPage({
-      preview: `${headline}${seen ? ` on ${seen}` : ''}.${waits ? ' Waiting in Review for a supervisor.' : ''}`,
+      preview: `${headline}${seen ? ` on ${seen}` : ''}.${waits ? ' A supervisor needs to follow up.' : ''}`,
       title: `${repeats.length ? 'Repeat mosquito' : 'Mosquito'} activity${inBasin ? ' in a catch basin' : ''}${where ? ` at ${where}` : ''}`,
-      subtitle: `${headline}. ${waits ? 'This report is waiting in Review for a supervisor.' : 'This report is for your information.'}`,
+      subtitle: `${headline}. ${waits ? 'A supervisor needs to follow up on this report.' : 'This report is for your information.'}`,
       banner: banner(html(warnings.map(line => `<strong>&#9888; ${escapeEmail(line)}</strong>`).join('<br>')), 'amber'),
       body: infoGrid([
         ...placeCells(args),
@@ -72,11 +70,9 @@ export function mosquitoAlertEmail(args: MosquitoAlert, toStaffLists: boolean): 
         ['Photos', args.photos.length ? `${args.photos.length} attached` : 'None'],
         ['Request Number', args.requestNumber],
       ])
-        // Only supervisors can open Review, and technicians get this email too, so the report has its own button.
+        // The report link opens in the screen staff can use in this app, including older reports.
         + emailButtons([
-          ...(waits ? [{ href: `${APP_URL}/review#treatment-failures`, label: 'Open Review' }] : []),
-          // The PUR Log page doesn't list records from the older form.
-          { href: `${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, label: reportType ? 'View this report' : 'Open PUR Log', look: waits ? 'quiet' : 'main' },
+          { href: `${APP_URL}/mosquito-reports${reportType ? `?report=${encodeURIComponent(args.requestId)}` : ''}`, label: reportType ? 'View this report' : 'Open PUR Log', look: 'main' },
         ]),
       footer: ['For staff only.', toStaffLists ? 'You get this email because you are a supervisor, or on the Mosquito alerts or Technician emails list in Settings.' : ''],
     }),

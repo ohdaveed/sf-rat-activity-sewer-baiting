@@ -14,12 +14,12 @@ import { NativeSelect } from '@project/components/ui/native-select';
 import { Spinner } from '@project/components/ui/spinner';
 import { directionsFromHere } from '../lib/directions-from-here';
 import { complaintDirectionsUrl } from '../lib/map-pins';
-import { archiveComplaint, listTechnicians, restoreComplaint, sendInspectionToPestec, updateComplaint } from '../lib/reports.functions';
+import { archiveComplaint, listTechnicians, restoreComplaint, updateComplaint } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, deliveryBadge, levelTone } from '../lib/status';
 import { complaintDetailQuery } from '../lib/queries';
 import { formatDay } from '../lib/dates';
 import { generateSubmissionKey, OFFLINE_SAVED_TOAST, waitingLabel } from '../lib/offline-queue';
-import { AddressLink } from './AddressLink';
+import { AddressLink, addressTextClass } from './AddressLink';
 import { BackLink, COMPLAINTS } from './BackLink';
 import { RecordProblem } from './RecordProblem';
 import { PestecResponses } from './PestecResponses';
@@ -32,15 +32,14 @@ import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
 import type { ComplaintSummary, RequestView, TeamMember } from '../lib/reports.types';
 import { Link } from '@tanstack/react-router';
-import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Printer, Send, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, ClipboardList, Clock, ExternalLink, FileText, Lock, MapPin, MessageSquare, MoreHorizontal, Navigation, Pencil, Printer, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { signLabels } from '../lib/sign-levels';
-import { complaintNeedsPin, noRequestReason, RELATED_LIMIT, waitsToBeSent } from '../lib/case-file-logic';
+import { complaintNeedsPin, RELATED_LIMIT } from '../lib/case-file-logic';
 import { generateComplaintFormPdf } from '../lib/complaint-print-pdf';
 import { ComplaintMiniMap } from './ComplaintMiniMap';
 import { ComplaintLocationCard } from './ComplaintLocationCard';
 import { ActivityAreaDialog } from './ActivityAreaDialog';
-import { SENT_NOT_SAVED } from '../lib/baiting-logic';
 import type { ActivityView } from '../lib/reports.types';
 
 const toDate = (value: string) => value ? new Date(`${value}T12:00:00`) : undefined;
@@ -123,17 +122,6 @@ export function ComplaintDetail({
       setSavingNote(false);
     }
   };
-  const resend = async (requestId: string) => {
-    try {
-      const result = await sendInspectionToPestec({ data: { requestId } });
-      if (result.sent) toast.success('Baiting request emailed to Pestec.');
-      else if (result.reason === 'test_inbox') toast.info('Sent to the test address only. Nothing went to Pestec, and the request is still Not sent.');
-      else if (result.reason === 'no_recipient') toast.warning('Add a Pestec email in Settings before sending.');
-      else if (result.reason === 'sent_not_saved') toast.warning(SENT_NOT_SAVED);
-      else toast.info('This request is already sent or could not be sent.');
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['complaints'] }), queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', id] }), queryClient.invalidateQueries({ queryKey: ['review'] })]);
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not send the baiting request.'); }
-  };
   const archive = async () => {
     if (!complaint) return;
     try { await archiveComplaint({ data: { id: complaint.id } }); toast.success('Complaint archived.'); await invalidateWithReview(); onArchived(); }
@@ -214,7 +202,6 @@ export function ComplaintDetail({
   ].filter(Boolean).join(' · ');
   const pendingActivity = pendingItems.filter(item => item.kind !== 'complaint_note');
 
-  const noRequest = requests.length === 0 && activityAreas.length > 0 ? noRequestReason(activityAreas, { archived, isSupervisor: access.isSupervisor }) : null;
 
   const activitySection = (
     <>
@@ -226,7 +213,6 @@ export function ComplaintDetail({
               {foundAreas.length} {foundAreas.length === 1 ? 'activity' : 'activities'} · {requests.length} {requests.length === 1 ? 'baiting request' : 'baiting requests'}
             </p>
           </div>
-          <span className="font-label text-label-sm text-muted-foreground">A supervisor reviews activity and sends it to Pestec</span>
         </div>
         {pendingActivity.length > 0 && (
           <Banner
@@ -258,7 +244,7 @@ export function ComplaintDetail({
               </PlainTooltip>
             }
           >
-            Log the activity you find. A supervisor reviews it and sends the baiting request.
+            Log the activity you find.
           </EmptyState>
         )}
         {activityAreas.length > 0 && (
@@ -321,14 +307,6 @@ export function ComplaintDetail({
                 <div className="mt-3 flex flex-wrap gap-2">
                   {!archived && (
                     <>
-                      {access.isSupervisor && waitsToBeSent(area) && (
-                        <Button asChild size="sm" className={touch}>
-                          <Link to="/review" search={{ area: area.id }}>
-                            <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                            Check and send
-                          </Link>
-                        </Button>
-                      )}
                       {access.canEdit && area.state === 'unsent' && !area.noActivityObserved && (
                       <Button
                         type="button"
@@ -365,14 +343,11 @@ export function ComplaintDetail({
         )}
       </section>
 
-      {(requests.length > 0 || noRequest) && (
+      {requests.length > 0 && (
         <section className="space-y-3 sm:space-y-4" aria-labelledby="baiting-requests">
           <h2 id="baiting-requests" className="font-headline text-headline-sm">Baiting requests</h2>
           {capped.requests && <OnlyNewest what="requests" />}
-          {requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} onSend={() => void resend(request.id)} />)}
-          {noRequest && (
-            <EmptyState align="start" title={noRequest.title}>{noRequest.detail}</EmptyState>
-          )}
+          {requests.map(request => <RequestCard key={request.id} request={request} fallbackAddress={complaint.address} complaintId={id} isSupervisor={access.isSupervisor} />)}
         </section>
       )}
     </>
@@ -572,16 +547,15 @@ function ReportedDetails({ text }: { text: string }) {
   );
 }
 
-function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSend }: { request: RequestView; fallbackAddress: string; complaintId: string; isSupervisor: boolean; onSend: () => void }) {
+function RequestCard({ request, fallbackAddress, complaintId, isSupervisor }: { request: RequestView; fallbackAddress: string; complaintId: string; isSupervisor: boolean }) {
   const activity = hasActivity(request);
   // One pill for delivery. A request with no activity was never going to Pestec.
   const delivery = deliveryBadge(request);
-  const canSend = isSupervisor && activity && (request.status !== 'Sent to Pestec' || request.needsResend);
   return (
     <article id={requestAnchor(request.id)} className="scroll-mt-24 rounded-lg border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3><AddressLink to="/baiting-requests/$id" recordId={request.id} also={request.requestNumber}>{request.locationOfSewer || fallbackAddress || 'No address'}</AddressLink></h3>
+          <h3><span className={addressTextClass()}>{request.locationOfSewer || fallbackAddress || 'No address'}</span></h3>
           {request.requestNumber && <p className="font-mono text-mono-sm tabular-nums text-muted-foreground">{request.requestNumber}</p>}
           <p className="mt-1 font-body text-body-sm text-muted-foreground tabular-nums">Observed {formatDay(request.dateActivityObserved)} · {[...request.pestsObserved, ...signLabels(request.observedRodentActivity, request.signLevels)].join(', ') || (activity ? 'Sign not recorded' : 'No activity recorded')}</p>
         </div>
@@ -594,7 +568,6 @@ function RequestCard({ request, fallbackAddress, complaintId, isSupervisor, onSe
         <Detail label="Food or garbage sources" value={request.foodAndGarbageSources} className="col-span-2 sm:col-span-1" />
         <Detail label="Harborage" value={request.harborageSitesObserved} className="col-span-2 sm:col-span-1" />
       </div>
-      {canSend && <Button variant="outline" className={`mt-4 w-full sm:w-auto ${touch}`} onClick={onSend}><Send className="h-4 w-4" />{request.status === 'Sent to Pestec' ? 'Send to Pestec again' : 'Send to Pestec'}</Button>}
       {request.photosOrMaps.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{request.photosOrMaps.map((file, index) => <a key={`${file.url}-${index}`} href={file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-tap max-w-full items-center gap-2 rounded border px-3 py-2 font-label text-label-md text-primary hover:bg-muted sm:min-h-0"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{file.filename || `Photo ${index + 1}`}</span></a>)}</div>}
       <PestecResponses request={request} complaintId={complaintId} isSupervisor={isSupervisor} />
     </article>

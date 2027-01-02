@@ -1,12 +1,11 @@
 ---
 name: "SF.gov for Field Work"
-description: "High-contrast, sunlit-legible SF.gov design system tuned for mobile field technicians and Pestec staff."
+description: "High-contrast, sunlit-legible SF.gov design system tuned for mobile field technicians."
 ---
 
 # Design system: SF.gov for field work
 
-Applies to both apps: **SF Vector Activity and Treatment Tracker** (technicians, mostly on phones outdoors) and
-**Pestec Treatment Report** (Pestec staff on phones). The spec says "use the SF.gov brand kit", so
+Applies to the **SF Vector Activity and Treatment Tracker** (technicians, mostly on phones outdoors). The spec says "use the SF.gov brand kit", so
 the brand is SF.gov as it looks live today, tuned for field use: big tap targets, strong contrast,
 nothing decorative.
 
@@ -42,7 +41,7 @@ ever switched on.
 | `secondary` | `#E9F1FE` on `#001D4E` text | Secondary buttons, info panels, selected rows |
 | `link` | `#1B519E` | Text links, always underlined |
 | `ring` | `#2A60AF` | Focus ring |
-| `accent` = `warning` | `#F9E3A3` on `#5C4200` text | Needs attention: something staff must fix or finish, such as a missing pin, an unfinished Pestec job or test mode (7.4:1) |
+| `accent` = `warning` | `#F9E3A3` on `#5C4200` text | Needs attention: something staff must fix or finish, such as a missing pin, an unfinished job or test mode (7.4:1) |
 | `success` / `success-soft` | `#1B674D` / `#E9F7EC` | Done, treated, reviewed |
 | `destructive` / `destructive-soft` | `#9B3921` / `#F5E9E5` | Errors, delete, archive |
 | `brand` / `brand-soft` | `#043578` / `#AFCCF7` | Header navy and the highlight used on it |
@@ -294,8 +293,8 @@ typography:
 - From 640px: 24px page padding and 24px inside cards. Content fills the width beside the navigation rail. Card lists add
   columns on wide screens (`card-grid`, `row-grid`) instead of stretching each card.
 - **Two columns from 840px** (`min-[840px]:`) where a page has a main part and a supporting part: a complaint, a request, a
-  location, Log activity, the map beside the address on Edit and New complaint, and the section links on Settings. The
-  Pestec form gets its second column from 1024px. On a phone the same parts stack in reading order.
+  location, Log activity, the map beside the address on Edit and New complaint, and the section links on Settings.
+  On a phone the same parts stack in reading order.
 - Lines of text up to 768px and search boxes up to 720px, however wide the screen is.
 - **Tap targets at least 44px** (`h-11`, or `min-h-tap` / `min-w-tap`), with 8px between neighbours. Tick boxes, switches, info
   buttons and edit pencils have 48px, because the thing you see is small.

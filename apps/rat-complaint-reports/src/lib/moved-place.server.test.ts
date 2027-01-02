@@ -1,6 +1,5 @@
 /// <reference types="bun-types/test" />
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import type { BaitingSign } from './baiting.types';
 
 // Runs the real rules for activity and requests whose place changes, against pretend rows.
 type Row = Record<string, any>;
@@ -30,9 +29,7 @@ mock.module('zitejs/start', () => ({ ZiteError }));
 mock.module('zitejs/email', () => ({ Email: { send: async () => ({ success: true }) } }));
 mock.module('zitejs/db', () => ({ zite: new Proxy({} as Row, { get: (_, name: string) => (name === 'sql' ? sql : name === 'auth' ? { findAllUsers: async () => ({ records: [] }) } : table(name)) }) }));
 const { createLocationForComplaint, linkComplaintToLocation, saveAreaAtItsPlace, suggestForComplaint } = await import('./locations.server');
-const { deleteBaitingRequestRecord, updateBaitingRequestRecord } = await import('./baiting.server');
 const { loadSupportLinks } = await import('./support-links.server');
-const { setCovered } = await import('./request-support.server');
 const { canCover } = await import('./source-request');
 
 const user = { id: 'u1', email: 'tech@sfdph.org' };
@@ -154,75 +151,6 @@ describe('a complaint whose address is corrected', () => {
   });
 });
 
-describe('a request whose place is changed', () => {
-  const start = (extra: Row = {}) => {
-    tables.sewerBaitingRequests = [{ id: 'r1', requestedBy: ['u1'], status: 'Sent to Pestec', sentToPestecAt: '2026-12-20T18:00:00Z', locationRecord: ['l1'], locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, sourceType: 'Catch basin', exactSpot: 'NW corner', ...extra }];
-  };
-  const edit = (change: Row = {}) => updateBaitingRequestRecord({
-    id: 'r1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, dateActivityObserved: '2026-12-20', observedRodentActivity: [] as BaitingSign[], signLevels: {}, pestsObserved: ['Rats'], cockroachesInCatchBasin: false, ...change,
-  } as Parameters<typeof updateBaitingRequestRecord>[0], user as never);
-
-  it('keeps its location and exact spot when the place is the same', async () => {
-    start();
-    await edit({ additionalInformation: 'x' });
-    expect(request()).toMatchObject({ locationRecord: ['l1'], exactSpot: 'NW corner', needsResend: true });
-  });
-  it('gets the location of its new place', async () => {
-    start({ sourceType: null, exactSpot: null });
-    await edit({ locationOfSewer: '900 Pine St', latitude: 37.76, longitude: -122.42 });
-    expect(request().locationRecord).toEqual(['l2']);
-  });
-  it('gets a street spot of its own when it asks for a drain, even at a known address', async () => {
-    start();
-    await edit({ locationOfSewer: '900 Pine St', latitude: 37.76, longitude: -122.42, exactSpot: 'SE corner' });
-    expect(tables.locations).toHaveLength(3);
-    expect(tables.locations![2]).toMatchObject({ kind: 'Street/Sidewalk', address: '900 Pine St' });
-    expect(request()).toMatchObject({ locationRecord: [tables.locations![2]!.id], exactSpot: 'SE corner' });
-  });
-  it('moves with its cross street when it is named by a corner', async () => {
-    Object.assign(tables.locations![0]!, { kind: 'Street spot', address: 'Mission St', crossStreet: '16th St' });
-    start({ locationOfSewer: 'Mission St', crossStreet: '16th St' });
-    await edit({ locationOfSewer: 'Mission St', crossStreet: '24th St', latitude: 37.752, longitude: -122.418 });
-    expect(request().locationRecord).not.toEqual(['l1']);
-  });
-  it('drops the old exact spot when a page opened before this change moves it', async () => {
-    start();
-    await edit({ locationOfSewer: '900 Pine St', latitude: 37.76, longitude: -122.42 });
-    expect(request().exactSpot).toBeNull();
-  });
-  it('saves a new distance only for an area', async () => {
-    start({ sourceType: 'Area', exactSpot: null, areaFeet: 150 });
-    await edit({ areaFeet: 250 });
-    expect(request().areaFeet).toBe(250);
-    start();
-    await edit({ areaFeet: 250 });
-    expect(request().areaFeet).toBeUndefined();
-  });
-});
-
-describe('a request that covers several complaints', () => {
-  const start = () => {
-    tables.complaints = [{ id: 'c1', complaintId: 'C-1' }, { id: 'c2', complaintId: 'C-2' }, { id: 'c9', complaintId: 'C-9' }];
-    tables.sewerBaitingRequests = [{ id: 'r1', requestedBy: ['u1'], status: 'Not sent', complaint: ['c1', 'c2'], complaintIdEntered: 'C-1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, locationRecord: ['l1'] }];
-  };
-  const edit = (complaintIdEntered: string) => updateBaitingRequestRecord({
-    id: 'r1', locationOfSewer: '100 Main St', latitude: 37.79, longitude: -122.39, dateActivityObserved: '2026-12-20', observedRodentActivity: [] as BaitingSign[], signLevels: {}, pestsObserved: ['Rats'], cockroachesInCatchBasin: false, complaintIdEntered,
-  } as Parameters<typeof updateBaitingRequestRecord>[0], user as never);
-  it('keeps the others when the ID on the form is changed or cleared', async () => {
-    start();
-    await edit('C-9');
-    expect(request().complaint).toEqual(['c9', 'c2']);
-    start();
-    await edit('');
-    expect(request().complaint).toEqual(['c2']);
-  });
-  it('keeps them all when the ID stays the same', async () => {
-    start();
-    await edit('C-1');
-    expect(request().complaint).toEqual(['c1', 'c2']);
-  });
-});
-
 describe('a request that was only test sent', () => {
   const supportRow = { id: 's1', covered: true, activityId: 'a1', requestId: 'r1', requestNumber: 'SBR-1', pestecStatus: 'Awaiting Pestec', sentToPestecAt: null, demoSentAt: '2026-12-20T18:00:00Z', baited: false };
   const start = (extra: Row = {}) => {
@@ -240,30 +168,5 @@ describe('a request that was only test sent', () => {
     tables.supportRows = [{ ...supportRow, sentToPestecAt: '2026-12-21T18:00:00Z' }];
     testRecipient = false;
     expect((await loadSupportLinks()).map(canCover)).toEqual([true]);
-  });
-  it('cannot have activity marked as covered after emails go live', async () => {
-    start();
-    await expect(setCovered({ requestId: 'r1', activityIds: [], covered: true })).rejects.toThrow('Send this request');
-    testRecipient = true;
-    await setCovered({ requestId: 'r1', activityIds: [], covered: true });
-  });
-  it('takes its test reports with it when deleted, and nobody else’s', async () => {
-    start();
-    await deleteBaitingRequestRecord('r1', user as never);
-    expect(tables.sewerBaitingRequests).toHaveLength(0);
-    expect(tables.pestecTreatmentVisits!.map(row => row.id)).toEqual(['v2']);
-    expect(tables.pestecTreatmentLocations!.map(row => row.id)).toEqual(['p2']);
-  });
-  it('is not deleted when Pestec really has it, or a report came another way', async () => {
-    const kept = async () => {
-      await expect(deleteBaitingRequestRecord('r1', user as never)).rejects.toThrow('can’t be deleted');
-      expect([tables.sewerBaitingRequests!.length, tables.pestecTreatmentVisits!.length, tables.pestecTreatmentLocations!.length]).toEqual([1, 2, 2]);
-    };
-    // Emailed for real, but the app couldn't save that. Pestec's own tap shows it.
-    start({ demoSentAt: null, acknowledgedAt: '2026-12-21T18:00:00Z' });
-    await kept();
-    start();
-    tables.pestecTreatmentVisits![0]!.source = 'CSV import';
-    await kept();
   });
 });

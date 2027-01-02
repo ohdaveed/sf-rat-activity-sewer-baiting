@@ -60,7 +60,7 @@ export async function loadSiteTimeline(id:string,user:SiteSupervisor) {
   if(!site)throw new ZiteError('NOT_FOUND','Treatment site not found.');
   const [activity,contractor,requests]=await Promise.all([
     allPages(offset=>zite.activityAreas.findAll({...paging(offset),filters:{treatmentSite:id},fields:[...activityFields]})),
-    allPages(offset=>zite.pestecTreatmentLocations.findAll({...paging(offset),filters:{treatmentSite:id},fields:[...contractorFields]})),
+    allPages(offset=>zite.pestecTreatmentLocations.findAll({...paging(offset),filters:{treatmentSite:id},fields:[...contractorFields,'baitConsumed','mosquitoLevel','standingWater']})),
     allPages(offset=>zite.sewerBaitingRequests.findAll({...paging(offset),filters:{targetSites:id},fields:[...requestFields]})),
   ]);
   const activityIds=activity.map(r=>r.id), contractorIds=contractor.map(r=>r.id);
