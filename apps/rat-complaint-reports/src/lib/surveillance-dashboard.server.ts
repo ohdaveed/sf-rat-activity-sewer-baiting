@@ -3,6 +3,7 @@ import { isSupervisor } from './access.server';
 import { loadApplications } from './pesticide-applications.server';
 import { summaryRows } from './pur-log';
 import { MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
+import { legacyBreakdownFilter } from './surveillance-breakdown';
 import { count, LEVEL_LABELS, makeMonths, SOURCE_LABELS, STAGE_LABELS, surveillancePeriod, type SurveillanceDashboard, type SurveillanceRange } from './surveillance-dashboard';
 
 // Scope dates to San Francisco, preferring when the mosquito was seen, not the upload date.
@@ -20,8 +21,9 @@ const failure = `((jsonb_array_length(${stages}) > 0 AND ${water('Catch basin')}
   AND NOT EXISTS (SELECT 1 FROM "ActivityAreasTreatmentFailures" af JOIN "TreatmentFailures" f ON f.id = af."treatmentFailuresId" WHERE af."activityAreasId" = a.id AND f.status = 'Not a failure')`;
 const practice = (column: string) => `(COALESCE(${column}, '') ILIKE 'TEST%' OR COALESCE(${column}, '') ILIKE 'DEMO%')`;
 const reportFilter = `(a."mosquitoReportType" IS NOT NULL OR ${legacy}) AND ${day} >= $1::date AND ${day} < $2::date AND ($3::boolean OR NOT ${practice('a.location')})`;
-const stageFilter = (label: string) => label === 'Not recorded' ? `jsonb_array_length(${stages}) = 0` : stage(label);
-const sourceFilter = (label: string) => label === 'Not recorded' ? `COALESCE(TRIM(a."standingWaterSource"), '') = ''` : water(label);
+// Legacy reports imply larvae and catch basin only for the corresponding unanswered field.
+const stageFilter = (label: string) => legacyBreakdownFilter(label, 'Larvae', `jsonb_array_length(${stages}) = 0`, legacy, stage);
+const sourceFilter = (label: string) => legacyBreakdownFilter(label, 'Catch basin', `COALESCE(TRIM(a."standingWaterSource"), '') = ''`, legacy, water);
 const levelFilter = (label: string) => label === 'Not recorded' ? `COALESCE(a."mosquitoLevel", '') NOT IN ('Low', 'Moderate', 'High')` : `a."mosquitoLevel" = '${label}'`;
 const breakdown = (labels: readonly string[], prefix: string, filter: (label: string) => string) =>
   labels.map((label, index) => `COUNT(*) FILTER (WHERE ${filter(label)}) AS "${prefix}${index}"`).join(', ');
