@@ -237,7 +237,7 @@ export function ActivityAreaDialog({
         <DialogHeader>
           <DialogTitle>Edit activity</DialogTitle>
           <DialogDescription>
-            Record rodent activity linked to complaint {complaint.complaintId}. Activity stays internal unless copied into a Pestec baiting request.
+            Record rodent activity linked to complaint {complaint.complaintId}.
           </DialogDescription>
         </DialogHeader>
 
@@ -349,7 +349,7 @@ export function ActivityAreaDialog({
             {problemAt('signs') && !showMissing && <FieldError id="area-signs-error">{problemAt('signs')}</FieldError>}
           </div>
 
-          <Field label="Where exactly? (optional)" htmlFor="area-spot" hint="Pestec sees this. Example: NW corner, in front of the bus stop.">
+          <Field label="Where exactly? (optional)" htmlFor="area-spot" hint="Example: NW corner, in front of the bus stop.">
             <Input id="area-spot" className={fieldInputClass} value={exactSpot} maxLength={320} onChange={e => setExactSpot(e.target.value)} />
           </Field>
 

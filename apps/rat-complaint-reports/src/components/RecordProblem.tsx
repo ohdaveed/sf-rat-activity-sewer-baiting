@@ -5,7 +5,6 @@ import { isMissingRecord } from '../lib/missing-record';
 
 const LISTS = {
   complaint: { to: '/', label: 'All complaints' },
-  request: { to: '/baiting-requests', label: 'All requests' },
   location: { to: '/locations', label: 'All locations' },
 } as const;
 

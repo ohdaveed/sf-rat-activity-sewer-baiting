@@ -35,7 +35,6 @@ export function QueuePestecBadges({ pestec, empty = null, plain = false }: { pes
         <RichTooltip
           title={pestec.state}
           description={PESTEC_STATE_TITLE[pestec.state]}
-          action={{ label: 'See Pestec results', to: '/pestec' }}
         >
           <button
             type="button"
@@ -50,7 +49,6 @@ export function QueuePestecBadges({ pestec, empty = null, plain = false }: { pes
         <RichTooltip
           title="Reports to review"
           description="Pestec reports not marked Reviewed, including follow-ups."
-          action={{ label: 'See Pestec results', to: '/pestec' }}
         >
           <button
             type="button"

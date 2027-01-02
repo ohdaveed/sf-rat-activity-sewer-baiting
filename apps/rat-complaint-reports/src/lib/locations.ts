@@ -61,12 +61,9 @@ export const BAIT_POINTS = ['Sewer manhole', 'Burrow', 'None'] as const satisfie
 export const baitChoices = (saved: string): readonly TreatmentPoint[] => (isOldPoint(saved) ? ['Catch basin', ...BAIT_POINTS] : BAIT_POINTS);
 /** An older answer that Pestec doesn't bait. Someone has to change it before a request goes out. */
 export const isOldPoint = (point: string) => point === 'Catch basin';
-export const OLD_POINT_PROBLEM = 'Pestec baits sewer manholes and tree well burrows, not catch basins.';
 /** What people see. Pestec only treats burrows in tree wells. The stored value stays "Burrow", so use this only when showing one. */
 export const TREATMENT_LABELS = { Burrow: 'Tree well burrow', None: 'Nothing' };
 export const treatmentPointLabel = (point: string) => (point === 'Burrow' ? TREATMENT_LABELS[point] : point);
-/** The same, inside a sentence. */
-export const treatmentPointText = (point: string) => treatmentPointLabel(point).toLowerCase();
 
 export type LocationSummary = {
   id: string;
@@ -161,11 +158,6 @@ export function addressKey(address: string): string {
 }
 
 export const sameAddress = (a: string, b: string) => Boolean(addressKey(a)) && addressKey(a) === addressKey(b);
-/** Whether Pestec's words for where a structure is name the request's own address. Its form starts an area report with "street & cross street", and puts the exact spot after a long dash. */
-export function atRequestAddress(where: string, request: { locationOfSewer: string; crossStreet?: string }): boolean {
-  const place = where.split(' — ')[0]!;
-  return sameAddress(place, request.locationOfSewer) || Boolean(request.crossStreet) && sameAddress(place, `${request.locationOfSewer} & ${request.crossStreet}`);
-}
 const blockLotKey = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]+/g, '').replace(/^0+/, '');
 const sameBlockLot = (a: string, b: string) => Boolean(blockLotKey(a)) && blockLotKey(a) === blockLotKey(b);
 
@@ -182,11 +174,6 @@ const isCorner = (location: string) => !/^\s*\d+[A-Z]?\s+\S/i.test(location);
 const sameText = (a: string, b: string) => a.trim() === b.trim() || sameAddress(a, b);
 const sameName = (a: Named, b: Named) => sameText(a.location, b.location)
   && !(isCorner(b.location) && a.crossStreet?.trim() && b.crossStreet?.trim() && !sameText(a.crossStreet, b.crossStreet));
-
-/** Pins this close can be the same spot, allowing for phone GPS. */
-const NUDGE_FEET = 50;
-/** Whether an edit names another place, or moves the pin farther than a nudge. */
-export const placeChanged = (before: Named, after: Named) => !sameName(before, after) || (feetBetween(before, after) ?? 0) > NUDGE_FEET;
 
 /** Whether an edit took something away from the location it is filed under: to another address, or a pin too far away. */
 export function movedAway(before: Named, after: Named, location: LocationSummary): boolean {
@@ -249,7 +236,6 @@ export function typeForPin(pin: { location: string; locationType: string; treatm
   if (property) return propertyType(pin.locationType);
   return streetType(pin.treatmentPoint);
 }
-export const kindForPin = (pin: Parameters<typeof typeForPin>[0]): LocationKind => kindOfType(typeForPin(pin));
 
 /** The nearby location a pin most likely means, or null when staff should choose. */
 export function likelyLocation(pin: Point & { location: string }, nearby: readonly NearbyLocation[], preferredId = ''): string | null {
@@ -304,13 +290,6 @@ export function visitsByDay<T extends { date: string; at: string }>(visits: read
     .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
 }
 
-/** Rows by inspection date, newest date first. Rows keep their time order inside a date. */
-export function groupByDate<T extends { date: string; time?: string }>(rows: readonly T[]): Array<{ date: string; rows: T[] }> {
-  const dates = new Map<string, T[]>();
-  for (const row of rows) dates.set(row.date, [...(dates.get(row.date) ?? []), row]);
-  return [...dates.entries()].map(([date, items]) => ({ date, rows: items })).sort((a, b) => b.date.localeCompare(a.date));
-}
-
 /** Pestec has the request and hasn't treated the location, said they couldn't, or had it closed. */
 export const isRequestOpen = (request: { sentToPestecAt: string; pestecStatus: string }) =>
   Boolean(request.sentToPestecAt) && !['Treated', 'Closed'].includes(request.pestecStatus);
@@ -325,21 +304,6 @@ export function locationPestecState(
     pestecStatus: request.pestecStatus, pestecVisits: request.visits,
   }, now));
   return late ?? (request.status === 'Sent to Pestec' && request.pestecStatus ? request.pestecStatus : null);
-}
-
-/** Each location is its own request and its own email. */
-export const MAX_BATCH_LOCATIONS = 10;
-export const MAX_REQUEST_PHOTOS = 3;
-
-/** Why a location can't go in a batch yet, or ''. */
-export function batchProblem(location: Point & { address: string }, newSpots: readonly { treatmentPoint: string }[], hasUnsentRequest: boolean): string {
-  if (hasUnsentRequest) return 'A request for this location is saved but not sent. Send or delete that one first.';
-  if (!newSpots.length) return 'There is no new activity at this location.';
-  if (newSpots.some(spot => isOldPoint(spot.treatmentPoint))) return `${OLD_POINT_PROBLEM} Change what to treat for each catch basin.`;
-  if (!newSpots.some(spot => needsTreatment(spot.treatmentPoint))) return 'Mark at least one sewer manhole or tree well burrow for Pestec to treat.';
-  if (location.latitude === null || location.longitude === null) return 'This location has no pin. Add one on its page first.';
-  if (!location.address.trim()) return 'This location has no address. Add one on its page first.';
-  return '';
 }
 
 /** Locations that share a Location ID or a legacy ID with another. Zite can't enforce unique ids, so staff merge any that slip through. */

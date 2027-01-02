@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSighting, REPEAT_COLUMNS } from './repeat-basins';
+import { cornersOf, findRepeatBasins, repeatCounts, repeatLines, type BasinSighting } from './repeat-basins';
 
 const TODAY = '2026-12-23';
 const seen = (activityId: string, dateObserved: string, extra: Partial<BasinSighting> = {}): BasinSighting => ({
@@ -60,12 +60,6 @@ describe('repeat catch basins', () => {
     const [line] = repeatLines(findRepeatBasins([seen('a', '2026-11-01'), seen('b', '2026-12-20')], TODAY), 'b');
     assert.equal(line, `NW corner: found 2 times in 12 months (Nov 1, 2026; Dec 20, 2026)`);
     assert.deepEqual(cornersOf('nw corner, by the hydrant'), ['NW corner']);
-  });
-  it('gives each notice a date and status in the download, not its internal number', () => {
-    const [basin] = findRepeatBasins([seen('a', '2026-11-01', { status: 'Sent' }), seen('b', '2026-12-20')], TODAY);
-    const row = REPEAT_COLUMNS.map(column => String(column.csv(basin!)));
-    assert.ok(!row.join().includes('TF-'));
-    assert.deepEqual(row[REPEAT_COLUMNS.findIndex(column => column.header === 'Pestec notices')]!.split('; ').sort(), ['2026-11-01: Sent', '2026-12-20: Waiting']);
   });
   it('leaves out a report corrected so it is no longer a failure', () => {
     const pair = [seen('a', '2026-11-01'), seen('b', '2026-12-01', { status: 'Sent', stillFailure: false, correctedAfterSending: true })];

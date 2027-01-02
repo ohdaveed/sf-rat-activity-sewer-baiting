@@ -116,12 +116,10 @@ export function ReportsPage({
   skippedCloseUnauthorizedCount,
   reassigning,
   closing,
-  deliveryOff,
   withoutComplaint,
   countFailed,
   checkingCount,
   onCheckAgain,
-  demoMode,
   exportingCsv,
   exportingSelectedCsv,
   onSettings,
@@ -175,12 +173,10 @@ export function ReportsPage({
   skippedCloseUnauthorizedCount: number;
   reassigning: boolean;
   closing: boolean;
-  deliveryOff: boolean;
   withoutComplaint: number;
   countFailed: boolean;
   checkingCount: boolean;
   onCheckAgain: () => void;
-  demoMode: boolean;
   exportingCsv: boolean;
   exportingSelectedCsv: boolean;
   onSettings: () => void;
@@ -253,13 +249,6 @@ export function ReportsPage({
 
   return (
     <div className="space-y-3">
-      {/* Phones show only the Test mode pill in the header. */}
-      {demoMode && (
-        <Banner icon={FlaskConical} className="hidden sm:flex" action={<Button asChild variant="outline"><Link to="/settings">Open Settings</Link></Button>}>
-          Test mode: baiting request emails go to a test address, not to Pestec.
-        </Banner>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-2.5">
           <h1 className="shrink-0 font-headline text-headline-md tracking-tight sm:text-headline-lg">Complaints</h1>
@@ -383,7 +372,7 @@ export function ReportsPage({
 
       {/* Outside the list's card: the number ignores the filters. */}
       {withoutComplaint > 0 && (
-        <Banner title={<span className="tabular-nums">{withoutComplaintText(withoutComplaint)}</span>} action={<Button asChild variant="outline"><Link to="/pestec">See Pestec results</Link></Button>}>
+        <Banner title={<span className="tabular-nums">{withoutComplaintText(withoutComplaint)}</span>}>
           <p>Counted across all requests, whatever the filters. Look under Awaiting Pestec, Not finished and To review.</p>
         </Banner>
       )}
@@ -477,7 +466,6 @@ export function ReportsPage({
                     <RichTooltip
                       title="Pestec status & review"
                       description="Shows the latest state of baiting requests sent to Pestec and counts reports not yet marked Reviewed."
-                      action={{ label: 'Pestec results', to: '/pestec' }}
                     >
                       <button type="button" className="inline-flex items-center gap-1 font-label text-label-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Pestec</button>
                     </RichTooltip>
@@ -609,11 +597,6 @@ export function ReportsPage({
           </nav>
         )}
       </section>
-      {deliveryOff && (
-        <Banner icon={Mail} announce="off" action={<Button variant="outline" onClick={onSettings}>Open Settings</Button>}>
-          Baiting requests can't be emailed to Pestec yet. Add a Pestec address in Settings to turn delivery on.
-        </Banner>
-      )}
     </div>
   );
 }

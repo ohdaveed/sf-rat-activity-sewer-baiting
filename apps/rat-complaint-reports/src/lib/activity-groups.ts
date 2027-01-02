@@ -1,11 +1,8 @@
-import { encodeCatchBasinNotes, normalizePestsWithCatchBasin, parseCatchBasinNotes } from './baiting-logic';
-import { sfTimeOn } from './activity-row';
-import { BAITING_PESTS, type BaitingPest } from './baiting.types';
-import { needsTreatment, treatmentPointText } from './locations';
+import { parseCatchBasinNotes } from './baiting-logic';
 import { isOtherPestsOnly } from './pest-details';
 import type { PesticideCorrection } from './pesticide';
 import type { SupportRef } from './source-request';
-import { highestSignLevel, pickSignLevels, SIGN_LEVELS, signLabels, type SignLevel, type SignLevelMap } from './sign-levels';
+import { SIGN_LEVELS, type SignLevel, type SignLevelMap } from './sign-levels';
 
 /** sent: went to Pestec. in_request: on a request that hasn't been sent. unsent: on no request. */
 export type ActivityState = 'unsent' | 'in_request' | 'sent';
@@ -62,13 +59,6 @@ export type ReviewSpot = {
   /** Set when a supervisor marked it covered by a request that still stands. */
   coveredBy: SupportRef | null;
 };
-
-/** What Pestec would be missing at a place it should treat. Reports from before these were asked for can lack them. */
-export function reportGaps(spot: Pick<ReviewSpot, 'treatmentPoint' | 'photos' | 'photoSkipped' | 'exactSpot'>): string {
-  if (!needsTreatment(spot.treatmentPoint)) return '';
-  const missing = [!spot.photos.length && !spot.photoSkipped && 'photo', !spot.exactSpot.trim() && 'exact spot'].filter(Boolean).join(', ');
-  return [!spot.photos.length && spot.photoSkipped && 'No photo: couldn’t take one', missing && `Missing: ${missing}`].filter(Boolean).join('. ');
-}
 
 /** What Pestec treats can change until the activity is on a request: by whoever logged it, or a supervisor. Without rats there is nothing to treat. */
 export const canChangeTreatment = (spot: Pick<ReviewSpot, 'state' | 'technicianId' | 'pests' | 'signs' | 'otherActivity' | 'treatmentPoint'>, user: { id: string; isSupervisor: boolean }) =>
@@ -137,75 +127,7 @@ export function missingEditedSigns(
 export function highestLevel(levels: readonly string[]): SignLevel | null {
   return [...SIGN_LEVELS].reverse().find(level => levels.includes(level)) ?? null;
 }
-
-const joinText = (values: readonly string[]) => [...new Set(values.map(value => value.trim()).filter(Boolean))].join('\n');
 const sum = (values: ReadonlyArray<number | null>) => {
   const known = values.filter((value): value is number => value !== null);
   return known.length ? known.reduce((total, value) => total + value, 0) : null;
 };
-
-export type MergedActivity = {
-  signs: string[];
-  signLevels: SignLevelMap;
-  activityLevel: SignLevel | null;
-  pests: BaitingPest[];
-  otherActivity: string;
-  foodAndGarbageSources: string;
-  harborageSitesObserved: string;
-  treeWellsWithActivity: number | null;
-  catchBasinsWithActivity: number | null;
-  dateObserved: string;
-  complaintIds: string[];
-  complaintNumbers: string[];
-  photos: ReviewPhoto[];
-};
-
-/** What several pins add up to on one request. Technicians' free-text notes are left out: they stay internal. */
-export function mergeSpots(spots: readonly ReviewSpot[]): MergedActivity {
-  const signs = [...new Set(spots.flatMap(spot => spot.signs))];
-  const signLevels: SignLevelMap = {};
-  for (const sign of signs) {
-    const levels = spots.filter(spot => spot.signs.includes(sign)).flatMap(spot => Object.values(pickSignLevels([sign], spot.signLevels)));
-    const level = highestLevel(levels);
-    if (level) signLevels[sign] = level;
-  }
-  const flags = spots.map(spot => parseCatchBasinNotes(spot.otherActivity));
-  const catchBasin = {
-    cockroachesInCatchBasin: flags.some(item => item.cockroachesInCatchBasin),
-    // Larvae go to Pestec in a treatment failure notice, never in a baiting request.
-    mosquitoLarvaeInCatchBasin: false,
-  };
-  return {
-    signs,
-    signLevels,
-    activityLevel: highestLevel([...spots.map(spot => spot.activityLevel), highestSignLevel(signs, signLevels) ?? '']),
-    pests: normalizePestsWithCatchBasin(BAITING_PESTS.filter(pest => spots.some(spot => spot.pests.includes(pest))), catchBasin),
-    otherActivity: encodeCatchBasinNotes({ ...catchBasin, otherActivityNote: '' }),
-    foodAndGarbageSources: joinText(spots.map(spot => spot.foodAndGarbageSources)),
-    harborageSitesObserved: joinText(spots.map(spot => spot.harborageSitesObserved)),
-    treeWellsWithActivity: sum(spots.map(spot => spot.treeWellsWithActivity)),
-    catchBasinsWithActivity: sum(spots.map(spot => spot.catchBasinsWithActivity)),
-    dateObserved: spots.reduce((latest, spot) => (spot.dateObserved > latest ? spot.dateObserved : latest), ''),
-    complaintIds: [...new Set(spots.flatMap(spot => spot.complaintIds))],
-    complaintNumbers: [...new Set(spots.flatMap(spot => spot.complaintNumbers))],
-    photos: [...new Map(spots.flatMap(spot => spot.photos).map(photo => [photo.url, photo])).values()],
-  };
-}
-
-/**
- * The pests, signs, level and date on a request. With no activity at the source itself, they come from what
- * backs it. Nothing else about those places goes to Pestec.
- */
-export function requestFindings(newSpots: readonly ReviewSpot[], supporting: readonly ReviewSpot[]): Pick<MergedActivity, 'pests' | 'signs' | 'signLevels' | 'activityLevel' | 'dateObserved'> {
-  const { pests, signs, signLevels, activityLevel, dateObserved } = mergeSpots(newSpots.length ? newSpots : supporting);
-  return { pests, signs, signLevels, activityLevel, dateObserved };
-}
-
-/** One pin on a Review card: "6:59 PM · Rats, Live Rodent (Moderate) · treat sewer manhole · 1 photo". */
-export function pinParts(spot: ReviewSpot): { seen: string; treat: string; photos: string } {
-  return {
-    seen: [sfTimeOn(spot.dateObserved, spot.loggedAt), [...spot.pests, ...signLabels(spot.signs, spot.signLevels)].join(', ') || 'No sign recorded'].filter(Boolean).join(' · '),
-    treat: spot.treatmentPoint === 'None' ? 'Nothing to treat' : spot.treatmentPoint ? `Treat ${treatmentPointText(spot.treatmentPoint)}` : 'Choose what to treat',
-    photos: spot.photos.length ? `${spot.photos.length} photo${spot.photos.length === 1 ? '' : 's'}` : '',
-  };
-}

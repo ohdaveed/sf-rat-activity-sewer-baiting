@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastBaitedLine, nodeIdProblem, visitLine } from './manhole-history-words';
+import { lastBaitedLine, visitLine } from './manhole-history-words';
 
 const visit = (day: string, placed: number, eaten: number, bait = 'Take Down II') => ({ day, placed, eaten, bait });
 
@@ -13,14 +13,5 @@ describe('past baiting in words', () => {
   it('takes the last baited day from a visit that placed bait', () => {
     assert.equal(lastBaitedLine([visit('2026-01-23', 0, 0), visit('2025-11-18', 6, 0)]), 'Last baited Nov 18, 2025: 6 blocks of Take Down II.');
     assert.equal(lastBaitedLine([visit('2026-01-23', 0, 0)]), 'Visited, but no bait placed on record.');
-  });
-});
-
-describe('the node ID box', () => {
-  it('takes digits only, and names a PUC ID', () => {
-    assert.deepEqual(['13160', ' 13160 '].map(nodeIdProblem), ['', '']);
-    assert.match(nodeIdProblem('N-15396'), /PUC ID/);
-    assert.match(nodeIdProblem('MH 12'), /only numbers/);
-    assert.match(nodeIdProblem(' '), /Enter a node ID/);
   });
 });

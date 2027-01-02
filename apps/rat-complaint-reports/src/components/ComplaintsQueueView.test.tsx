@@ -79,12 +79,10 @@ function renderQueue(overrides: Partial<Parameters<typeof ReportsPage>[0]> = {})
       skippedCloseUnauthorizedCount={1}
       reassigning={false}
       closing={false}
-      deliveryOff={false}
       withoutComplaint={0}
       countFailed={false}
       checkingCount={false}
       onCheckAgain={() => {}}
-      demoMode={false}
       exportingCsv={false}
       exportingSelectedCsv={false}
       onSettings={() => {}}

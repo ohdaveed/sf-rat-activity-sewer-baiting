@@ -109,11 +109,9 @@ export type PestecVisitView = {
   emailsMissing?: Array<'report' | 'mosquitoes'>;
 };
 export type DphContact = { id: string; email: string; name: string; type: string };
-export type BaitProduct = { id: string; label: string; active: boolean };
 export type ComplaintDetails = {
   /** Lists that leave out older entries. */
   capped: { notes: boolean; activity: boolean; requests: boolean };
   complaint: ComplaintSummary; location: LocationSummary | null; notes: NoteView[]; activityAreas: ActivityView[]; requests: RequestView[];
 };
 export type TeamMember = { id: string; name: string; email: string };
-export type PestecRecipient = { id: string; email: string; name: string };

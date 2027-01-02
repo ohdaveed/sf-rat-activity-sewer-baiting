@@ -19,7 +19,7 @@ export function recordPage(trail: PageTrail, visit: PageVisit, lastKey: string):
 const pathOf = (href: string) => href.split(/[?#]/)[0] || '/';
 const isWithin = (href: string, record: string) => pathOf(href) === record || pathOf(href).startsWith(`${record}/`);
 /** Forms open empty, so going back to one is no use. */
-const FORMS = ['/log', '/complaints/new', '/baiting-requests/new', '/map/request'];
+const FORMS = ['/log', '/complaints/new'];
 
 /** The last page before this record that isn't part of it, and how many steps back it is. */
 export function cameFrom(trail: PageTrail, key: string, record: string): { href: string; steps: number } | null {
@@ -35,16 +35,11 @@ const PAGE_NAMES: Array<[RegExp, string]> = [
   [/^\/$/, 'complaints'],
   [/^\/complaints\/import$/, 'import'],
   [/^\/complaints\/./, 'complaint'],
-  [/^\/baiting-requests$/, 'requests'],
-  [/^\/baiting-requests\/./, 'request'],
   [/^\/locations$/, 'locations'],
   [/^\/locations\/./, 'location'],
   [/^\/map\/history$/, 'area history'],
   [/^\/map$/, 'map'],
-  [/^\/review$/, 'review'],
-  [/^\/pestec$/, 'Pestec results'],
   [/^\/mosquito-reports$/, 'PUR Log'],
-  [/^\/email-samples$/, 'email samples'],
   [/^\/settings$/, 'settings'],
 ];
 

@@ -111,18 +111,3 @@ export function repeatCounts(basins: readonly RepeatBasin[]): Map<string, number
 export const repeatLines = (basins: readonly RepeatBasin[], activityId: string) =>
   basins.filter(basin => basin.confirmed && basin.sightings.some(item => item.activityId === activityId))
     .map(basin => `${basin.place}: found ${basin.times} times in 12 months (${basin.days.map(formatFullDay).join('; ')})`);
-
-export const REPEAT_COLUMNS: Array<{ header: string; csv: (basin: RepeatBasin) => string | number }> = [
-  { header: 'Status', csv: basin => (basin.confirmed ? 'Repeat' : 'Possible repeat') },
-  { header: 'Location', csv: basin => basin.sightings[0].location },
-  { header: 'Near', csv: basin => basin.sightings[0].crossStreet },
-  { header: 'ZIP', csv: basin => basin.sightings[0].zipCode },
-  { header: 'Where exactly', csv: basin => basin.place },
-  { header: 'Times in 12 months', csv: basin => basin.times },
-  { header: 'Dates found', csv: basin => basin.days.join('; ') },
-  { header: 'Found', csv: basin => [...new Set(basin.sightings.flatMap(item => (item.lifeStages.length ? item.lifeStages : ['Larvae'])))].join('; ') },
-  { header: 'Pesticide we applied', csv: basin => basin.sightings.filter(item => item.pesticide).map(item => `${item.dateObserved}: ${item.pesticide}`).join('; ') },
-  { header: 'Pestec notices', csv: basin => basin.sightings.map(item => `${item.dateObserved}: ${item.status}`).join('; ') },
-  { header: 'Latitude', csv: basin => basin.sightings[0].latitude ?? '' },
-  { header: 'Longitude', csv: basin => basin.sightings[0].longitude ?? '' },
-];

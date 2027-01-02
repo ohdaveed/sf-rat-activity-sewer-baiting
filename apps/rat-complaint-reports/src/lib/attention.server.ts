@@ -1,11 +1,7 @@
 import { zite } from './db.server';
 import { text } from './row-values';
-import { waitsForReview } from './activity-groups';
-import { loadReviewSpots } from './activity-spots.server';
-import { countRequests, countToReview, type RequestCounts, type CountedRequest } from './attention';
+import { countRequests, type RequestCounts, type CountedRequest } from './attention';
 import { PAGE_SIZE, readAllPages } from './sql-pages';
-import { stillToSend } from './treatment-failures';
-import { loadTreatmentFailures } from './treatment-failures.server';
 
 /** Requests Pestec has and hasn't finished, and any with a report still to review. */
 export async function loadRequestCounts(now = new Date()): Promise<RequestCounts> {
@@ -34,15 +30,4 @@ export async function loadRequestCounts(now = new Date()): Promise<RequestCounts
     sentToPestecAt: text(raw.sentToPestecAt), emailFirstOpenedAt: text(raw.emailFirstOpenedAt), acknowledgedAt: text(raw.acknowledgedAt),
     pestecStatus: text(raw.pestecStatus), firstVisitDay: text(raw.firstVisitDay), unreviewed: Number(raw.unreviewed ?? 0), hasComplaint: Boolean(raw.hasComplaint),
   })), now);
-}
-
-export async function loadReviewCount(): Promise<{ toReview: number; failures: number }> {
-  const [spots, failures] = await Promise.all([loadReviewSpots(), loadTreatmentFailures()]);
-  return { toReview: countToReview(spots), failures: failures.filter(stillToSend).length };
-}
-
-/** The number beside Review. */
-export async function loadReviewNavCount(): Promise<{ count: number }> {
-  const { toReview, failures } = await loadReviewCount();
-  return { count: toReview + failures };
 }

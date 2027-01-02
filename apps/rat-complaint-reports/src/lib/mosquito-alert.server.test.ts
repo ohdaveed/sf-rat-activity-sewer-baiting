@@ -36,6 +36,9 @@ describe('the mosquito alert to staff', () => {
     expect(html).not.toContain('zite.so/review#treatment-failures');
     expect(html.indexOf('/mosquito-reports?report=')).toBeGreaterThan(0);
     expect(html).toContain('role="presentation"');
+    // The staff app needs a sign-in, so a mail app could not load a picture from it.
+    expect(html).not.toContain('<img');
+    expect(text).toContain('Open in Google Maps');
     expect(text).not.toContain('Action needed');
     expect(text).not.toContain('Notes');
     // Once in the title, once in Where.

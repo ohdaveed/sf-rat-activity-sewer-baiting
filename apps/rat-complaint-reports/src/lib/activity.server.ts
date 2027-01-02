@@ -115,7 +115,7 @@ async function hasNewerActivity(complaintId: string, activityId: string, day: st
 }
 
 /**
- * Saves one logged pin. Never emails Pestec: a supervisor sends baiting requests from the review screen.
+ * Saves one logged pin.
  * Repeating a submissionKey returns the saved record, so a retry after a dropped signal changes nothing.
  */
 export async function saveActivity(input: SaveActivityInput, user: AuthUser): Promise<{ id: string; deduplicated: boolean; alertFailed?: true }> {

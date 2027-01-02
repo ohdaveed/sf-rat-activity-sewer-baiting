@@ -85,7 +85,7 @@ function seenLabel(pin: DraftPin) {
 /**
  * Logs what a technician saw: tap "Use my location" or the map for each spot, then send the pins
  * as one group. From a complaint, it opens on the questions with the complaint's location filled in, and no map.
- * Each pest opens its own questions. Nothing here emails Pestec, but mosquitoes email the DPH alert list.
+ * Each pest opens its own questions. Mosquitoes email the DPH alert list.
  */
 export function LogActivityForm({ complaint, backLabel, onCancel, onDone }: { complaint?: ComplaintSummary; backLabel: string; onCancel: () => void; onDone: (waiting: boolean) => void }) {
   const queryClient = useQueryClient();
@@ -889,7 +889,7 @@ function PesticideApplicationSection({ pin, problem, id, onChange }: { pin: Draf
 
 function SpotField({ pin, problem, onChange }: { pin: DraftPin; problem: PinProblem | null; onChange: (next: Partial<DraftPin>) => void }) {
   return (
-    <Question ask="spot" problem={problem} label="Where exactly?" hint={`${LOG_ACTIVITY_COPY.pestecVisible} Choose every corner that applies at an intersection, or the side of the street mid-block.`}>
+    <Question ask="spot" problem={problem} label="Where exactly?" hint="Choose every corner that applies at an intersection, or the side of the street mid-block.">
       <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={pin.sides} onChange={sides => onChange(pickSides(pin, sides))} />
       <Input aria-label="Describe the spot" className={fieldInputClass} value={pin.exactSpot} maxLength={200} placeholder="Example: in front of the bus stop" onChange={event => onChange({ exactSpot: event.target.value })} />
     </Question>
@@ -1000,7 +1000,7 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
               </Question>
               {isFailedBasin(pin) && (
                 <>
-                  <Banner tone="info" className="p-md">Pestec treats catch basins every month, so larvae or pupae here mean the treatment failed.</Banner>
+                  <Banner tone="info" className="p-md">Larvae or pupae here mean the monthly catch basin treatment failed.</Banner>
                   {!toTreat && <SpotField pin={pin} problem={problem} onChange={onChange} />}
                 </>
               )}
@@ -1058,8 +1058,8 @@ function PinCard({ pin, title, number, open, locked, problem, ready, place, list
               <Field label="Address" htmlFor={id('location')} hint="The name of this pin, and of a new location made from it. Changing it doesn’t move the pin on the map."><Input id={id('location')} className={fieldInputClass} value={pin.location} placeholder={pinTitle(pin)} maxLength={300} onChange={event => onChange({ location: event.target.value })} /></Field>
               <Field label="Cross street" htmlFor={id('cross')}><Input id={id('cross')} className={fieldInputClass} value={pin.crossStreet} maxLength={200} onChange={event => onChange({ crossStreet: event.target.value })} /></Field>
               {!pin.pesticideOnly && <>
-                <Field label="Food or garbage sources" htmlFor={id('food')} hint={`${LOG_ACTIVITY_COPY.pestecVisible} Leave out names and contact details.`} count={{ current: pin.foodAndGarbageSources.length, max: 5000 }}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
-                <Field label="Harborage sites" htmlFor={id('harborage')} hint={`${LOG_ACTIVITY_COPY.pestecVisible} Leave out names and contact details.`} count={{ current: pin.harborageSitesObserved.length, max: 5000 }}><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
+                <Field label="Food or garbage sources" htmlFor={id('food')} hint="Leave out names and contact details." count={{ current: pin.foodAndGarbageSources.length, max: 5000 }}><Textarea id={id('food')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.foodAndGarbageSources} onChange={event => onChange({ foodAndGarbageSources: event.target.value })} /></Field>
+                <Field label="Harborage sites" htmlFor={id('harborage')} hint="Leave out names and contact details." count={{ current: pin.harborageSitesObserved.length, max: 5000 }}><Textarea id={id('harborage')} className={fieldTextareaClass} rows={2} maxLength={5000} value={pin.harborageSitesObserved} onChange={event => onChange({ harborageSitesObserved: event.target.value })} /></Field>
               </>}
               <div className="rounded-lg bg-muted p-3">
               <Field label="Notes" htmlFor={id('notes')} hint={LOG_ACTIVITY_COPY.staffOnly} count={{ current: pin.details.length, max: 5000 }}><Textarea id={id('notes')} className={`${fieldTextareaClass} bg-background`} rows={3} maxLength={5000} value={pin.details} onChange={event => onChange({ details: event.target.value })} /></Field>

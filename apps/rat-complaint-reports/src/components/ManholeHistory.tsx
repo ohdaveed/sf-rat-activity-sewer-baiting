@@ -1,19 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { History, MapPin, Search } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { Banner } from '@project/components/ui/banner';
 import { Button } from '@project/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@project/components/ui/dialog';
 import { Disclosure } from '@project/components/ui/disclosure';
-import { Input } from '@project/components/ui/input';
 import { Loading } from '@project/components/ui/loading';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { formatFullDay } from '../lib/dates';
 import { getManholeHistory } from '../lib/manhole-history.functions';
 import type { ManholeHistory } from '../lib/manhole-history.server';
-import { lastBaitedLine, nodeIdProblem, visitLine } from '../lib/manhole-history-words';
+import { lastBaitedLine, visitLine } from '../lib/manhole-history-words';
 import { isNodeId } from '../lib/structure-ids';
-import { Field, fieldInputClass } from './field-controls';
 
 const FIRST = 5;
 
@@ -75,45 +72,5 @@ export function PastBaitingSection({ nodeId }: { nodeId: string }) {
     <Disclosure look="plain" className="mt-1" rowClassName="text-primary" label={<>Past baiting<span className="sr-only"> for node ID {nodeId.trim()}</span></>} onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
       {opened && <PastBaiting nodeId={nodeId.trim()} />}
     </Disclosure>
-  );
-}
-
-export function ManholeLookupDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="min-h-11 gap-2"><History className="h-4 w-4" aria-hidden="true" />Look up a manhole</Button></DialogTrigger>
-      <DialogContent form>
-        <DialogHeader>
-          <DialogTitle>Look up a manhole</DialogTitle>
-          <DialogDescription>See past baiting by the city’s contractor.</DialogDescription>
-        </DialogHeader>
-        <Lookup />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** Mounted when the dialog opens, so it always starts empty. */
-function Lookup() {
-  const [value, setValue] = useState('');
-  const [problem, setProblem] = useState('');
-  const [nodeId, setNodeId] = useState('');
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const found = nodeIdProblem(value);
-    setProblem(found);
-    if (found) document.getElementById('manhole-node-id')?.focus();
-    setNodeId(found ? '' : value.trim());
-  };
-  return (
-    <div className="space-y-4">
-      <form noValidate onSubmit={submit} className="space-y-3">
-        <Field label="Node ID" htmlFor="manhole-node-id" hint="Numbers only, for example 13160." error={problem}>
-          <Input id="manhole-node-id" inputMode="numeric" autoComplete="off" className={fieldInputClass} maxLength={20} value={value} onChange={event => { setValue(event.target.value); setProblem(''); }} />
-        </Field>
-        <Button type="submit" className="h-11 gap-2"><Search className="h-4 w-4" aria-hidden="true" />Look up</Button>
-      </form>
-      {nodeId && <section aria-label={`Past baiting for node ID ${nodeId}`} className="border-t pt-4"><PastBaiting key={nodeId} nodeId={nodeId} /></section>}
-    </div>
   );
 }

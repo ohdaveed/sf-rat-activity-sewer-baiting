@@ -24,6 +24,3 @@ export const stringList = (value: unknown): string[] => {
   }
   return [];
 };
-
-/** A list of rows built by the database, which can arrive as text. */
-export const jsonList = (value: unknown): Array<Record<string, unknown>> => (typeof value === 'string' ? JSON.parse(value) : value) ?? [];
