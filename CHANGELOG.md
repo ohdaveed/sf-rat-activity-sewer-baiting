@@ -6,6 +6,7 @@
   - Removed from the code: the Pestec app, and the staff screens, emails, links, imports and settings for Pestec. Staff could not open those screens since 2026-12-31.
   - The mosquito alert email no longer has a map picture, because the Pestec app served it. The coordinates and the Google Maps link stay.
   - Past baiting requests and Pestec reports stay in the database. No database fields changed.
+  - `PLAN.md` is now a short go-live plan without Pestec. The finished plans it held are in git history.
   - The "Pestec replies" address is now labelled **Test address**. Email test mode still uses it, and its saved value did not change.
 
 ## 2026-12-31
