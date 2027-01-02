@@ -1,5 +1,7 @@
 # Live Database Setup Plan
 
+> **Changed 2027-01-01:** Pestec no longer uses these apps. `PLAN.md` lists which steps below to skip or change.
+
 **Status:** Task 1 is finished and live in staging. Nothing else has been done yet.
 
 **Goal:** A second Zite workspace, with its own database and its own copy of both apps, ready to go live on Tuesday 2027-01-12 (fallback 2027-01-19). The current workspace stays as staging.
