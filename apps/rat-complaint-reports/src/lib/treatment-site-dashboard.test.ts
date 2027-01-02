@@ -39,3 +39,34 @@ describe('treatment-site dashboard',()=>{
     expect(timeline[1]?.description).toContain('not a confirmed target site');
   });
 });
+
+describe('Pestec findings in site history', () => {
+  const row = { id: 'point', location: pin.location, visit: 'visit' };
+  it('keeps rodent and mosquito observations together and distinguishes zero from missing', () => {
+    const [event] = siteTimeline({ ...base, contractor: [{
+      ...row, baitPlaced: 6, baitConsumed: 0, baitUnit: 'Each',
+      evidenceOfActivity: ['Droppings', 'Mosquitoes'], standingWater: 'Yes',
+      mosquitoesSeen: 'Larvae', mosquitoLevel: 'High',
+    }] }, []);
+    for (const detail of ['Placed 6 Each', 'Consumed 0 Each', 'Droppings', 'Standing water: Yes', 'Larvae', 'High']) {
+      expect(event?.description).toContain(detail);
+    }
+    expect(event?.description.match(/Mosquitoes/g)).toHaveLength(1);
+  });
+
+  it('distinguishes a negative check from an unanswered question', () => {
+    const history = siteTimeline({ ...base, contractor: [
+      { ...row, mosquitoesSeen: 'None', mosquitoLevel: 'High' },
+      { ...row, id: 'unknown', standingWater: 'Not checked' },
+    ] }, []);
+    expect(history.find(event => event.id === 'point')?.description).toBe('No mosquitoes seen');
+    expect(history.find(event => event.id === 'unknown')?.description).toBe('Standing water: Not checked');
+  });
+
+  it('keeps mosquito evidence when the mosquito check says none', () => {
+    const [event] = siteTimeline({ ...base, contractor: [
+      { ...row, evidenceOfActivity: ['Mosquitoes', 'Droppings'], mosquitoesSeen: 'None' },
+    ] }, []);
+    expect(event?.description).toBe('Mosquitoes, Droppings · No mosquitoes seen');
+  });
+});
