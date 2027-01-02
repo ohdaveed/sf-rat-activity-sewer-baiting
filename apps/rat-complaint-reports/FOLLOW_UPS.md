@@ -1,5 +1,7 @@
 # Treatment site follow-ups — Phase 5
 
+> **Can't be opened since 2026-12-31.** Staff can open only Log activity and Pesticide and PUR. The code and saved follow-ups are kept.
+
 Open More → Follow-ups in the staff app. Supervisors can also choose a physical site from More → Treatment sites, inspect recurring activity and history, and choose Assign a follow-up for this site.
 
 ## Workflow

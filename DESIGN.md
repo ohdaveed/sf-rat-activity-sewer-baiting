@@ -441,11 +441,11 @@ and the choices written on this page, win where the two differ.
   `PlainTooltip` for the name of an icon-only button. Both are in the staff app's `src/components/`.
 - **Header**: SF.gov navy (`brand`) bar with the white City and County of San Francisco seal
   (`src/assets/sf-seal-white.webp`, 96px render of sf.gov's 2026 seal, shown at 36–40px), app name
-  and section in white, with Settings as an icon at the top right. It is 64px tall from 1024px.
-- **Main navigation**: one at a time, the bottom bar white and the rail light gray with no line beside it, active item in `primary` on a `primary/10` pill.
-  Below 1024px it is a bottom bar with four pages and More. From 1024px it is a 96px rail on the left with
-  up to seven pages and More, each an icon above its label. Labels wrap and are never cut off.
-  The Review count is on its icon in the rail, and a dot on More in the bottom bar.
+  and section in white, with the sync button at the right when the phone is offline or something is waiting to sync. It is 64px tall from 1024px.
+- **Main navigation**: one at a time, the bottom bar white and the rail light gray with no line beside it. The active item's icon is white on a `primary` pill.
+  Below 1024px it is a bottom bar, and from 1024px a 96px rail on the left. Both have the same two pages,
+  Log activity and Pesticide and PUR, each an icon above its label. Labels wrap and are never cut off.
+  The number still to enter in PUR is beside Pesticide and PUR.
 - **Map**: layers use `chart-*` colors and distinct pin shapes, with a map key. A searched address is an open navy ring with four ticks (`foundSpotUrl`), never a filled shape, so it can't be taken for a record.
 
 - **Emails and reports** have their own guide: [docs/emails-and-reports/DESIGN.md](docs/emails-and-reports/DESIGN.md).
