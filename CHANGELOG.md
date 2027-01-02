@@ -1,12 +1,15 @@
 # Changelog
 
 ## 2027-01-01
-- **Pestec no longer uses these apps; they are for HHVC technicians only** (David decided this). Not live until the staff app is copied to Zite and published.
+- **Checked in Zite at 6:36 PM:** everything merged up to #293 is copied to Zite. The published staff app has David's December 31 changes and #271, but not #289's fixes, #292 or #293.
+- **Pestec no longer uses these apps; they are for HHVC technicians only** (#293, David decided this). Not live until the staff app is published.
   - Log activity no longer says what Pestec will or won't see.
   - Removed from the code: the Pestec app, and the staff screens, emails, links, imports and settings for Pestec. Staff could not open those screens since 2026-12-31.
   - The mosquito alert email no longer has a map picture, because the Pestec app served it. The coordinates and the Google Maps link stay.
   - Past baiting requests and Pestec reports stay in the database. No database fields changed.
+  - Old links to the removed screens, such as Review and Pestec results, no longer open Log activity. They say the page wasn't found.
   - The "Pestec replies" address is now labelled **Test address**. Email test mode still uses it, and its saved value did not change.
+- **A treatment site's history shows more of each past Pestec visit** (#292): bait eaten, standing water and the mosquito level. If a report says no mosquitoes but lists them as evidence, both are shown. Treatment sites can't be opened in the app now, so nobody sees this yet.
 
 ## 2026-12-31
 - **Both apps were published with #283 and #285** at 11:25 PM on Dec 30. Lines below for those two that say "not live" were written before that. #271, dates with a time, was merged after it.
@@ -30,17 +33,18 @@
   - Bait is saved as Take Down II Soft Bait in blocks, the word on Pestec's invoice. The technician is saved as "Pestec (invoice)", and names on the sheet aren't read.
   - Routine service changes no request or complaint and sends no mosquito alert. An order for a request still sends one when mosquitoes were seen in the last 30 days.
   - The sheet has no map pins, so these rows don't make treatment sites yet.
-- **The staff app is now only Log activity and Pesticide and PUR** (David made these changes in Zite). Lines above and below about other staff screens describe the app before this.
+- **The staff app is now only Log activity and Pesticide and PUR** (#289, David made these changes in Zite). Live in the staff app. Lines above and below about other staff screens describe the app before this.
   - Complaints, Map, Review, Locations, Requests, Pestec results, Settings and the other screens open Log activity instead. No saved records were deleted.
   - The server refuses new baiting requests, repeat requests and treatment failure notices.
+  - The header no longer has the Settings button or the **Test mode** pill.
   - Log activity asks for **Rodent activity** or **Pesticide application**. It no longer asks what Pestec should treat, and no longer offers mosquitoes, cockroaches or other pests.
   - Staff can start with a photo. When the photo has a San Francisco location and a time, they fill in the pin, date and time. All of the photo's details are saved with the activity.
   - Pesticide and PUR has a new **Portal helper** tab to copy CocoBear Oil and FourStar Briquet applications into the state portal.
-- **Pestec Treatment Report is now Pestec Portal** (David made these changes in Zite).
+- **Pestec Treatment Report is now Pestec Portal** (#289, David made these changes in Zite).
   - Invited Pestec employees sign in with an emailed code and upload the invoice PDF. It is read on their device, then the PDF and the rows are saved for a supervisor.
   - Links in request emails that were already sent still open the report form.
   - Invoices: there is a **Recurrent** visit type, an inaccessible manhole needs no address, and a failed read can continue from the page where it stopped. Mosquitoes and cockroaches are recorded as seen, with no amount.
-- **Fixes to these changes** (from the PR review; not in Zite until the PR merges):
+- **Fixes to these changes** (#289, from the PR review). Not live until the staff app is published.
   - A pesticide application on an earlier day asks only for the time. Before, entering a time first saved it under today.
   - A photo's time is kept when **Pesticide application** is chosen after the photo. Before, staff had to enter it again.
   - A date that can't be read, such as 02/30/2026, now stops the save. Before, the last good date was saved.

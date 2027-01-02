@@ -18,7 +18,7 @@ Its database is **staging**, with demo and test records only. A separate databas
 - **Pesticide and PUR** (`/mosquito-reports`): review and correct pesticide records, see the monthly summary, and copy application details into the state Pesticide Use Report (PUR) portal.
 - **Offline**: activity and photos saved with no signal wait on the phone and sync later.
 
-Every other address opens Log activity. The code for the older staff screens (complaints, map, locations, follow-ups, treatment sites, surveillance, settings) is still here but can't be opened.
+The older staff screens (complaints, map, locations, follow-ups, treatment sites, surveillance, settings) open Log activity instead. Their code is still here. Links to the removed Pestec screens say the page wasn't found.
 
 Past baiting requests and Pestec reports stay in the database. Nothing in the app can send a new one.
 
@@ -29,7 +29,7 @@ Past baiting requests and Pestec reports stay in the database. Nothing in the ap
 
 ## Email test mode
 
-While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email goes only to the test address (the "Pestec replies" row in the Email Recipients table), marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. The app shows a **Test mode** pill in the header. Test mode stays on in this staging workspace for good. On go-live day the `ZITE_MAILTRAP_API_KEY` secret is deleted in the live workspace only ([plan](docs/superpowers/plans/2026-12-29-live-database.md)).
+While the workspace secrets `ZITE_MAILTRAP_API_KEY` and `ZITE_MAILTRAP_SANDBOX_ID` are both set, every email goes only to the test address (the "Pestec replies" row in the Email Recipients table), marked "[Test]", with a note saying who would have received it. If no address is saved, a Mailtrap test inbox catches it. Nothing in the app shows that test mode is on: the **Test mode** pill and the Settings page were closed on 2026-12-31. Test mode stays on in this staging workspace for good. On go-live day the `ZITE_MAILTRAP_API_KEY` secret is deleted in the live workspace only ([plan](docs/superpowers/plans/2026-12-29-live-database.md)).
 
 ## Repo layout
 
