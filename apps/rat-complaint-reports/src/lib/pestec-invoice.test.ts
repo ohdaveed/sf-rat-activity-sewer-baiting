@@ -127,6 +127,13 @@ describe('the bait as the invoice gives it', () => {
     expect(rows.reduce((sum, item) => sum + (item.undilutedOz ?? 0), 0)).toBeCloseTo(INVOICE.ounces, 3);
   });
 
+  it('leaves the ounces out when the rows a supervisor confirmed don’t hold the printed count', () => {
+    const order = { orderNumber: '400001', day: '2026-12-02', otherDay: '', units: 12, ounces: 3.3864, place: '', rows: [row({ applied: '6' }), row({ applied: '6' })] };
+    const saved = (rows: typeof order.rows) => toVisit({ ...order, rows }, { requestNumber: '', visitType: 'Other' }).locations.map(item => item.undilutedOz);
+    expect(saved(order.rows)).toEqual([1.6932, 1.6932]);
+    expect(saved([...order.rows, row({ applied: '6' })])).toEqual([null, null, null]);
+  });
+
   it('saves the count alone when the report page has no ounces', () => {
     expect(toLocation(row({}), 0, { units: 180, ounces: null })).toMatchObject({ baitPlaced: 6, baitUnit: 'Each', undilutedOz: null });
   });

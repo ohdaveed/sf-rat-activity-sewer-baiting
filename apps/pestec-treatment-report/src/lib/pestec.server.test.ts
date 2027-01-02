@@ -113,6 +113,15 @@ describe('a correction to a sent visit', () => {
     Object.assign(places()[0]!, { baitProduct: 'Bait A', undilutedQtyOz: 3.3864 });
     await correct(report({}, card(12, 'oz')));
     expect(places()[0]).toMatchObject({ baitUnit: 'oz', undilutedQtyOz: null });
+    // Each and Blocks are the same pieces.
+    Object.assign(places()[0]!, { baitUnit: 'Each', undilutedQtyOz: 3.3864 });
+    await correct(report({}, card(12, 'Blocks')));
+    expect(places()[0]).toMatchObject({ baitUnit: 'Blocks', undilutedQtyOz: 3.3864 });
+    // Once no piece has a weight, a new count gets a blank, never the old 0.
+    await correct(report({}, card(0)));
+    expect(places()[0]).toMatchObject({ baitPlaced: 0, undilutedQtyOz: 0 });
+    await correct(report({}, card(6)));
+    expect(places()[0]).toMatchObject({ baitPlaced: 6, undilutedQtyOz: null });
   });
 
   it('puts the visit back on the review list and tells staff', async () => {

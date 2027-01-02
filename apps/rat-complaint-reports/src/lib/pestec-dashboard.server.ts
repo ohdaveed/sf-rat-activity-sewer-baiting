@@ -134,7 +134,9 @@ export async function loadPestecDashboard(rangeDays: DashboardRange, now = new D
     zite.sql({
       query: `
         SELECT COALESCE(NULLIF(trim(loc."baitProduct"), ''), 'Not recorded') AS product, COALESCE(loc."baitUnit", '') AS unit,
-          COUNT(*) AS locations, SUM(loc."baitPlaced") AS placed, SUM(${undilutedOzSql()}) AS "undilutedOz", SUM(loc."baitConsumed") AS consumed
+          COUNT(*) AS locations, SUM(loc."baitPlaced") AS placed, 
+          -- Blank when a baited place has no ounces: a part of the weight would read as all of it.
+          CASE WHEN COUNT(*) FILTER (WHERE loc."baitPlaced" > 0 AND ${undilutedOzSql()} IS NULL) = 0 THEN SUM(${undilutedOzSql()}) END AS "undilutedOz", SUM(loc."baitConsumed") AS consumed
         ${LOCATION_JOINS}
         WHERE v."dateResponded" >= $1::date AND v."dateResponded" < $2::date AND loc.treated = 'Baited'
         GROUP BY 1, 2

@@ -3,7 +3,7 @@ import { APP_ID } from '../../../rat-complaint-reports/src/lib/app-id';
 import { archiveTablesOn, zite, type PestecTreatmentVisitsRecordType, type SewerBaitingRequestsRecordType } from '../../../rat-complaint-reports/src/lib/db.server';
 import { loadProductCatalog } from '../../../rat-complaint-reports/src/lib/pesticide-catalog.server';
 import { ouncesFor } from '../../../rat-complaint-reports/src/lib/bait-ounces';
-import { contractorProductLink } from '../../../rat-complaint-reports/src/lib/pesticide-catalog';
+import { contractorProductLink, pieces } from '../../../rat-complaint-reports/src/lib/pesticide-catalog';
 import { contractorSiteCandidate } from '../../../rat-complaint-reports/src/lib/treatment-site';
 import { resolveTreatmentSite } from '../../../rat-complaint-reports/src/lib/treatment-site.server';
 import { technicianEmails, uniqueEmails } from '../../../rat-complaint-reports/src/lib/staff-recipients.server';
@@ -334,7 +334,9 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
   const savedRows = existing ? (await zite.pestecTreatmentLocations.findAll({ filters: { visit: existing.id }, limit: 200 })).records : [];
   const savedByKey = new Map(savedRows.map(saved => [saved.rowKey ?? '', saved]));
   // Pestec's form has no ounces. A visit saved from an invoice keeps the invoice's weight for each piece when Pestec corrects it.
-  const weighed = savedRows.filter(saved => saved.baitUnit === 'Each' && saved.baitPlaced && saved.undilutedQtyOz);
+  const inPieces = (unit: unknown) => pieces(asText(unit)) === 'Blocks';
+  const hasWeights = savedRows.some(saved => typeof saved.undilutedQtyOz === 'number');
+  const weighed = savedRows.filter(saved => inPieces(saved.baitUnit) && saved.baitPlaced && saved.undilutedQtyOz);
   // Only for the same product: the invoice says nothing about what another one weighs.
   const invoiceBait = (product: string | null) => {
     const same = weighed.filter(saved => asText(saved.baitProduct) === asText(product));
@@ -392,7 +394,7 @@ async function saveVisit({ request, submission, existing, submissionKey, source,
       const hadSite = [saved?.treatmentSite ?? []].flat().length > 0;
       const siteId = !hadSite || changedSite ? await resolveTreatmentSite(contractorSiteCandidate(fresh)) : undefined;
       const siteLink = !archiveTablesOn() && (siteId || (changedSite && hadSite)) ? { treatmentSite: siteId ? [siteId] : [] } : {};
-      const weight = weighed.length ? { undilutedQtyOz: fresh.baitUnit === 'Each' ? ouncesFor(fresh.baitPlaced, invoiceBait(fresh.baitProduct)) : null } : {};
+      const weight = hasWeights ? { undilutedQtyOz: inPieces(fresh.baitUnit) ? ouncesFor(fresh.baitPlaced, invoiceBait(fresh.baitProduct)) : null } : {};
       linkedRows.push({ ...fresh, ...weight, ...productLink, ...siteLink, visit: [visitId], baitingRequest: [request.id] });
   }
   await zite.pestecTreatmentLocations.bulkCreate({ records: linkedRows, matchOn: ['rowKey'] });

@@ -300,7 +300,7 @@ export async function importPestecVisitsBatchServer(
         complaintId ? zite.complaintNotes.findOne({ filters: { submissionKey: `pestec-${visit.submissionKey}` } }) : undefined,
       ]);
       // Rows are matched by what they say, not by their place in the file: a file with only the fixed rows adds just those.
-      const savedCodes = savedRows.map(rowCode);
+      const savedCodes = savedRows.map(row => rowCode({ ...row, undilutedOz: row.undilutedQtyOz }));
       // An invoice's order is saved whole. A number read or corrected another way the second time is not a new manhole.
       const orderSaved = fromInvoice && savedRows.length >= visit.locations.length;
       const { fresh, changed } = orderSaved ? { fresh: [], changed: [] } : compareWithSaved(visit.locations, savedCodes);

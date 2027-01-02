@@ -160,6 +160,15 @@ describe('importing an order from an invoice', () => {
     expect(tables.pestecTreatmentLocations![1]).toMatchObject({ baitPlaced: null, baitUnit: null, undilutedQtyOz: null });
   });
 
+  it('finishes an order that stopped partway, and knows the rows with ounces it already saved', async () => {
+    const bait = { ...location, baitProduct: 'Bait A', baitPlaced: 6, baitUnit: 'Each', undilutedOz: 1.6932 };
+    const weighedOrder = { ...routine, locations: [bait, { ...bait, location: '102 Main St' }] } as unknown as NormalizedPestecVisitImport;
+    await importPestecVisitsBatchServer(supervisor, [weighedOrder]);
+    tables.pestecTreatmentLocations!.pop();
+    expect(await importPestecVisitsBatchServer(supervisor, [weighedOrder])).toMatchObject({ locationsCreated: 1, failed: [] });
+    expect(tables.pestecTreatmentLocations!.map(row => row.location)).toEqual(['100 Main St', '102 Main St']);
+  });
+
   it('still needs a request number for a spreadsheet', async () => {
     const result = await importPestecVisitsBatchServer(supervisor, [{ ...visit, requestNumber: '' }]);
     expect(result.failed[0]?.error).toBe('This visit has no Request Number.');

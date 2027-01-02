@@ -75,6 +75,11 @@ it('opening a saved visit keeps a "None" for mosquitoes', () => {
   assert.equal(sentBy(stateFromVisit(visit)).mosquitoesSeen, 'None');
 });
 
+it('a visit saved from an invoice with Mosquitoes opens the question that asks which kind', () => {
+  const visit = { visitType: 'Recurrent', dateResponded: '2026-12-20', pestecTechnician: 'T', overallNotes: '', photos: [], locations: [{ ...formWith({}).locations[0], latitude: null, longitude: null, baitPlaced: null, baitConsumed: null, standingWater: 'Not checked', mosquitoesSeen: '', evidence: ['Mosquitoes'] }] } as unknown as SavedVisit;
+  assert.equal(stateFromVisit(visit).locations[0]!.showMosquito, true);
+});
+
 it('a saved visit opens with the answers it was sent with', () => {
   const place = {
     id: 'l1', location: '100 Main St', structureType: 'Catch basin', structureId: '100001', pucId: 'N-10001', latitude: 37.76, longitude: -122.42, treated: 'Baited', baitProduct: 'Other: Block X',
@@ -331,7 +336,10 @@ describe('evidence of activity, in the words of Pestec’s log sheet', () => {
     assert.deepEqual(errors({}), []);
     assert.deepEqual(errors({ evidence: ['Mosquitoes'], showMosquito: true }), ['mosquitoesSeen']);
     assert.deepEqual(errors({ evidence: ['Mosquitoes'], showMosquito: true, mosquitoesSeen: 'Larvae', mosquitoLevel: 'Low' }), []);
-    assert.deepEqual(errors({ evidence: ['None seen', 'No wire'] }), []);
+    assert.deepEqual(errors({ evidence: ['None seen', 'No wire'], missingHardware: ['Wire'] }), []);
+    // What staff follow up on can't say the opposite.
+    assert.deepEqual(errors({ evidence: ['No wire'] }), ['missingHardware']);
+    assert.deepEqual(errors({ evidence: ['Inaccessible'] }), ['obstructed']);
     assert.deepEqual(errors({ evidence: ['None seen', 'Droppings'] }), ['evidence']);
     assert.ok(errors({ treated: 'Baited', evidence: ['Inaccessible'] }).includes('evidence'));
     // A burrow's card has neither word, so one left from before is dropped.

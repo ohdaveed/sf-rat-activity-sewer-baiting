@@ -19,7 +19,7 @@ export function staffProductLink(catalog: readonly ProductCatalogRow[], product:
 }
 
 /** Pestec's invoice counts bait pieces as "Each", and the catalog and Pestec's form count the same pieces as "Blocks". */
-const pieces = (unit: string | null | undefined) => (key(unit) === 'Each' ? 'Blocks' : key(unit));
+export const pieces = (unit: string | null | undefined) => (key(unit) === 'Each' ? 'Blocks' : key(unit));
 
 /** Pestec does not enter a registration number in its form. Never infer one or link an unverified entry. */
 export function contractorProductLink(catalog: readonly ProductCatalogRow[], product: string | null | undefined, unit: string | null | undefined): string | undefined {

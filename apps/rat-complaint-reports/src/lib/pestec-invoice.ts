@@ -262,6 +262,9 @@ export function listProblems({ rows, units }: Pick<InvoiceOrder, 'rows' | 'units
   return problems;
 }
 
+/** The ounces can be shared out only when the rows hold the count they were printed for. A supervisor can save rows that don't add up. */
+export const ouncesFit = (order: Pick<InvoiceOrder, 'rows' | 'units' | 'ounces'>) => Boolean(order.units && order.ounces) && unitsIn(order.rows) === order.units;
+
 /** The answers one row becomes. Only call it for a row with no problems. `order` gives the ounces: the log sheet only counts pieces. */
 export function toLocation(row: InvoiceRow, index: number, order: Pick<InvoiceOrder, 'units' | 'ounces'>): NormalizedPestecLocationImport {
   const signs = readEvidence(row.evidence);
@@ -314,7 +317,7 @@ export const toVisit = (order: InvoiceOrder, { requestNumber, visitType }: { req
   pestecTechnician: NO_TECHNICIAN,
   overallNotes: `From Pestec’s invoice, order ${order.orderNumber}.${order.place ? ` ${order.place}.` : ''}`.slice(0, 2000),
   invoiceBaitTotal: order.units,
-  locations: order.rows.map((row, index) => toLocation(row, index, order)),
+  locations: order.rows.map((row, index) => toLocation(row, index, ouncesFit(order) ? order : { units: null, ounces: null })),
   rowNumbers: order.rows.map((row, index) => row.number ?? index + 1),
 });
 

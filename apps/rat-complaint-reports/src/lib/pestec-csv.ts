@@ -799,6 +799,7 @@ export function validatePestecImportRows(params: {
     if (obstructed === null) {
       reasons.push(`Unrecognized Obstructed value (${rawObstructed})`);
     }
+    if (obstructed === false && evidenceOfActivity?.includes('Inaccessible')) reasons.push('Evidence of Activity says Inaccessible, but Obstructed says No');
 
     const baitProduct = cellOf(rawRow, 'baitProduct').slice(0, 120);
     const rawBaitPlaced = cellOf(rawRow, 'baitPlaced');
@@ -840,8 +841,12 @@ export function validatePestecImportRows(params: {
     if (!evidenceOfActivity) reasons.push(`Unrecognized Evidence of Activity (${rawEvidence})`);
 
     const rawMissingHardware = cellOf(rawRow, 'missingHardware');
-    const missingHardware = !rawMissingHardware && evidenceOfActivity?.includes('No wire') ? ['Wire' as const] : normalizeMissingHardware(rawMissingHardware);
+    let missingHardware = normalizeMissingHardware(rawMissingHardware);
     if (!missingHardware) reasons.push(`Unrecognized Missing Hardware (${rawMissingHardware})`);
+    if (missingHardware && evidenceOfActivity?.includes('No wire')) {
+      if (missingHardware.includes('None')) reasons.push('Evidence of Activity says No wire, but Missing Hardware says None');
+      else missingHardware = [...new Set([...missingHardware, 'Wire' as const])];
+    }
     const hardwareIsMissing = Boolean(missingHardware?.some(item => item !== 'None'));
 
     const rawHardwareReplaced = cellOf(rawRow, 'hardwareReplaced');

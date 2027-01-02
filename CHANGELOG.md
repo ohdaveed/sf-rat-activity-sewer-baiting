@@ -5,13 +5,14 @@
   - Each manhole gets its count in **Each**, not Blocks, and its share of the order's undiluted ounces. An order of 180 Each and 50.7945 oz makes 6 Each 1.6931 oz.
   - New field **Undiluted Qty (oz)** and new Bait Unit choice **Each** in the treatment locations table. No saved record changes.
   - The ounces show on the invoice check page, on Pestec's report in a request, and in **Bait used** on Pestec results and its CSV.
+  - When the rows don't add up to the printed count, only the counts are saved. **Bait used** leaves the ounces blank when some of the bait has none.
   - A bait product counted in Blocks still links to these reports. If Pestec corrects a count later, the ounces follow it.
   - Pestec Portal stores each order's ounces with the uploaded rows, for the supervisor's review. That review page and Pestec results are closed in the staff app for now (see below), so these changes don't show there yet.
 - **Evidence of activity has the words on Pestec's log sheet** (David asked). Not live until both apps are published.
   - New choices: American cockroaches, Sightings, Mosquitoes, Moldy bait, No wire, Inaccessible and Not found. Droppings and Gnawing were there. The sheet's "None" is saved as **None seen**.
   - The invoice upload saves each word as its own choice. Cockroaches and sightings used to be saved as Other with a note.
   - Pestec's form calls the question **Evidence of activity** and offers the same words. No wire also marks the wire missing, Inaccessible marks the location obstructed, and Mosquitoes asks which kind. A tree well burrow leaves out No wire and Mosquitoes.
-  - The spreadsheet import reads the same words.
+  - The spreadsheet import reads the same words. A row that says No wire or Inaccessible and also says the opposite in another column is listed as a problem.
 - **Pestec has 30 days to respond, not 14** (David asked for this: two periods of 15 days). Not live until both apps are published.
   - The treat-by date in the request email and on Pestec's form, Overdue, and the target on Pestec results all use 30 days. Requests already sent get the longer target too; an email already sent keeps the date it gave.
   - Pestec results: **Answered within 30 days** now counts requests by the day they were due. Counted by the day sent, the 30-day view would always be empty.

@@ -14,7 +14,7 @@ import { MOSQUITO_ALERT_DAYS, PESTEC_VISIT_TYPES } from '../lib/pestec-csv';
 import { importPestecVisitsBatch } from '../lib/pestec-csv.functions';
 import type { PestecCsvImportContext } from '../lib/pestec-csv.server';
 import {
-  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, readEvidence, reasonNotBaited, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, suggestedAnswers, toVisit, unitsIn,
+  blankRow, findRequests, invoiceKey, isBaited, listProblems, madeBy, ouncesFit, readEvidence, reasonNotBaited, reportedOnForm, requestAfterDayChange, requestsAt, rowProblems, stillNeeded, suggestedAnswers, toVisit, unitsIn,
   type InvoiceOrder, type InvoiceRow, type OrderAnswers, type RequestChoice, type RowProblem,
 } from '../lib/pestec-invoice';
 import { createInvoiceReadProgress, dropPictures, readPestecInvoice, type InvoiceReadProgress, type InvoiceStep, type ReadInvoice, type SheetPicture } from '../lib/read-pestec-invoice';
@@ -115,7 +115,7 @@ function OrderCard({ order, answers, context, pictures, disabled, onOrder, onAns
       <p className="font-body text-body-sm tabular-nums text-muted-foreground">
         {plural(order.rows.length, 'manhole')}, {order.rows.filter(isBaited).length} baited. Location rows total: {total} each applied. Printed invoice total: {order.units === null ? 'not listed' : `${order.units} each`}{typeof order.ounces === 'number' && `, ${ounces(order.ounces)} oz undiluted`}.
         {!wrong.length && order.units !== null && ' Totals match.'}
-        {typeof order.ounces !== 'number' && ' The invoice’s ounces couldn’t be read, so only the count is saved.'}
+        {typeof order.ounces !== 'number' ? ' The invoice’s ounces couldn’t be read, so only the count is saved.' : !ouncesFit(order) && ' The ounces are saved only when the totals match.'}
       </p>
 
       {wrong.length > 0 && (

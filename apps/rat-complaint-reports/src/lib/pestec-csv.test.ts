@@ -406,6 +406,10 @@ describe('hardware, evidence and obstruction notes', () => {
     const { problems, readyVisits } = check(row('', '', 'No Wire', '', 'No'), row('', '', 'Inaccessible', '', 'No'), row('No', '', 'Mosquitoes', '', 'No'));
     assert.deepEqual(readyVisits.flatMap(visit => visit.locations).map(loc => [loc.obstructed, loc.missingHardware]), [[false, ['Wire']], [true, []]]);
     assert.deepEqual(problems.map(item => item.reasons), [['Evidence of Activity says Mosquitoes, but Mosquitoes Seen does not say which kind']]);
+    // A column of its own adds to the word, and can't say the opposite.
+    const both = check(row('', '', 'No Wire', 'PVC', 'No'), row('No', '', 'Inaccessible', '', 'No'), row('', '', 'No Wire', 'None', 'No'));
+    assert.deepEqual(both.readyVisits.flatMap(visit => visit.locations).map(loc => loc.missingHardware), [['PVC bait station', 'Wire']]);
+    assert.deepEqual(both.problems.map(item => item.reasons), [['Evidence of Activity says Inaccessible, but Obstructed says No'], ['Evidence of Activity says No wire, but Missing Hardware says None']]);
     // Nobody can bait a manhole they didn't reach.
     const baited = check(row('No', '', 'Not Found', '', 'No').map((cell, index) => (index === 4 ? 'Yes' : cell)));
     assert.deepEqual(baited.problems.map(item => item.reasons), [['Evidence of Activity says Not found, but the row has bait placed or says Baited']]);

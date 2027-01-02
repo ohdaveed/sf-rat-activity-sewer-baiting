@@ -96,7 +96,7 @@ export function stateFromVisit(visit: SavedVisit): FormState {
         obstructionTypes: loc.obstructionTypes as FormLocation['obstructionTypes'], obstructionNotes: loc.obstructionNotes,
         missingHardware: loc.missingHardware as FormLocation['missingHardware'], hardwareReplaced: loc.hardwareReplaced,
         standingWater: (loc.standingWater || null) as FormLocation['standingWater'], mosquitoesSeen: (loc.mosquitoesSeen || null) as FormLocation['mosquitoesSeen'],
-        mosquitoLevel: (loc.mosquitoLevel || null) as FormLocation['mosquitoLevel'], showMosquito: loc.standingWater !== 'Yes' && Boolean(loc.mosquitoesSeen),
+        mosquitoLevel: (loc.mosquitoLevel || null) as FormLocation['mosquitoLevel'], showMosquito: loc.standingWater !== 'Yes' && (Boolean(loc.mosquitoesSeen) || loc.evidence.includes('Mosquitoes')),
         photos: loc.photos.map(({ url, filename }) => ({ url, filename })), ...splitSpot(loc.notes),
       });
     }),

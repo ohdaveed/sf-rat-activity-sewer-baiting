@@ -148,6 +148,9 @@ function cardIssues(row: LocationAnswers): Issue[] {
   if (noneBesideSigns(row.evidence ?? [])) issue('evidence', '“None seen” cannot go with other signs.');
   const unreached = unreachedWord(row.evidence ?? []);
   if (row.treated === 'Baited' && unreached) issue('evidence', `“${unreached}” cannot go with Baited.`);
+  // Staff follow up from these two answers, so they can't say the opposite of the word picked above.
+  if (row.evidence?.includes('Inaccessible') && row.obstructed === false) issue('obstructed', 'You picked “Inaccessible” above. Answer Yes, or take it out.');
+  if (row.evidence?.includes('No wire') && !isBurrow(row.structureType) && !row.missingHardware?.includes('Wire')) issue('missingHardware', 'You picked “No wire” above. Pick Wire, or take it out.');
   if (row.evidence?.includes('Mosquitoes') && !isBurrow(row.structureType) && (!row.mosquitoesSeen || row.mosquitoesSeen === 'None')) issue('mosquitoesSeen', 'You picked “Mosquitoes” above. Pick which kind.');
   if (row.mosquitoesSeen && row.mosquitoesSeen !== 'None' && !row.mosquitoLevel) issue('mosquitoLevel', 'Pick how many mosquitoes.');
   return issues;
