@@ -1,12 +1,7 @@
 /// <reference types="bun-types/test" />
 import { describe, expect, it } from 'bun:test';
 import { BADGE_TONES, PILL_BASE, PILL_DOTS, PILL_TONES, isPillTone, type BadgeTone } from '@project/components/lib/badge-tones';
-import { BAIT_EATEN_ORDER, UNRATED } from './pestec-dashboard.types';
-import {
-  ACTION_ORDER, ACTIVITY_BADGES, BACKDATED_BADGE, BAIT_EATEN_CHART_SERIES, DELIVERY_BADGES, MAX_PILLS, NEEDS_FOLLOW_UP_BADGE, PESTEC_BADGES, PUR_BADGES, arrangeBadges,
-  baitEatenBadge, baitEatenLevel, complaintStatusTone, deliveryStatus, levelTone,
-  pestecBadge, pestecStatus, pestecStatusLabel, pestecTone, requestStatusTone, someBaited, treatedTone,
-} from './status';
+import { ACTION_ORDER, ACTIVITY_BADGES, BACKDATED_BADGE, DELIVERY_BADGES, MAX_PILLS, NEEDS_FOLLOW_UP_BADGE, PESTEC_BADGES, PUR_BADGES, arrangeBadges, baitEatenBadge, complaintStatusTone, deliveryStatus, levelTone, pestecBadge, pestecStatus, pestecStatusLabel, pestecTone, requestStatusTone, someBaited, treatedTone } from './status';
 
 const pillKeys = (family: Record<string, { tone: BadgeTone }>) => Object.entries(family).filter(([, spec]) => isPillTone(spec.tone)).map(([key]) => key).sort();
 
@@ -90,26 +85,11 @@ describe('Pestec status', () => {
 });
 
 describe('bait eaten', () => {
-  it('has a level for every answer Pestec can pick', () => {
-    for (const answer of BAIT_EATEN_ORDER) expect(BAIT_EATEN_CHART_SERIES).toContain(baitEatenLevel(answer));
-  });
-  it('counts the three answers that say nothing about take as unrated', () => {
-    for (const answer of UNRATED) expect(baitEatenLevel(answer)).toBe('unrated');
-    expect(baitEatenLevel('')).toBe('unrated');
-  });
   it('gives 76-100% and All gone their own words, both bold as heavy bait take', () => {
     expect(baitEatenBadge('76-100%')).toEqual({ label: '76–100% eaten', tone: 'strong' });
     expect(baitEatenBadge('All gone - station empty')).toEqual({ label: 'All gone', tone: 'strong' });
     expect(baitEatenBadge('51-75%').tone).toBe('strong');
     expect(baitEatenBadge('26-50%').tone).toBe('plain');
-  });
-  it('lists each chart level once, with a fill and an outline', () => {
-    expect([...BAIT_EATEN_CHART_SERIES].sort() as string[]).toEqual(Object.keys(ACTIVITY_BADGES).sort());
-    for (const spec of Object.values(ACTIVITY_BADGES)) {
-      expect(spec.fillHex).toMatch(/^#[0-9a-f]{6}$/);
-      expect(spec.strokeHex).toMatch(/^#[0-9a-f]{6}$/);
-    }
-    expect(new Set(Object.values(ACTIVITY_BADGES).map(spec => spec.fillHex)).size).toBe(6);
   });
 });
 

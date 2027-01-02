@@ -50,7 +50,6 @@ import {
   type QueueWho,
 } from '../../components/ComplaintsQueueView';
 import { QueueMap, queueMapQuery, type QueueMapFilters } from '../../components/QueueMap';
-import { useDemoMode } from '../../components/queue-pestec';
 
 type ListInput = {
   who: QueueWho;
@@ -176,9 +175,7 @@ function ComplaintsPage() {
   const access = useQuery(myAccessQuery);
   const techniciansQuery = useQuery({ queryKey: ['staff', 'technicians'], queryFn: () => listTechnicians(), staleTime: 30_000 });
   const technicians = techniciansQuery.data ?? [];
-  const { recipients, demoMode } = useDemoMode();
   const inspectorNames = useMemo(() => new Map(technicians.map(member => [member.id, member.name || member.email])), [technicians]);
-  const deliveryOff = recipients.isSuccess && recipients.data.length === 0;
   const isSupervisor = Boolean(access.data?.isSupervisor);
   const statusOptions = STATUS_OPTIONS.filter(option => option !== 'Archived' || isSupervisor || input.status === 'Archived');
 
@@ -390,12 +387,10 @@ function ComplaintsPage() {
         skippedCloseUnauthorizedCount={skippedCloseUnauthorizedCount}
         reassigning={bulkReassign.isPending}
         closing={bulkClose.isPending}
-        deliveryOff={deliveryOff}
         withoutComplaint={input.status === 'Needs attention' && !countFailed ? withoutComplaint.data?.count ?? 0 : 0}
         countFailed={countFailed}
         checkingCount={withoutComplaint.isFetching}
         onCheckAgain={() => void checkAgain()}
-        demoMode={demoMode}
         exportingCsv={exportingCsv}
         exportingSelectedCsv={exportingSelectedCsv}
         onSettings={() => navigate({ to: '/settings' })}

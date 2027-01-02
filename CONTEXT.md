@@ -1,6 +1,6 @@
 # Pest Activity and Sewer Baiting
 
-How SFDPH Healthy Housing and Vector Control records pest activity, refers baiting work to Pestec, its pest control contractor, and tells Pestec when its catch basin treatment has failed.
+How SFDPH Healthy Housing and Vector Control records pest activity and the pesticide its technicians apply. Only its own staff use the app. Pestec, the city's pest control contractor, stopped using it on January 1, 2027. Words about Pestec are kept under [Past records](#past-records), because the database still holds those records.
 
 ## Language
 
@@ -9,7 +9,7 @@ Pests, or signs of pests, seen at one point on one date.
 _Avoid_: Activity area, spot, pin
 
 **Rat Activity**:
-Activity that includes rats or signs of rats. It is the only activity that can lead to a baiting request.
+Activity that includes rats or signs of rats.
 _Avoid_: Activity on its own, when only rats are meant
 
 **Mosquito Report**:
@@ -25,15 +25,15 @@ The staff page that lists every **mosquito report**, with the pesticide staff st
 _Avoid_: Mosquito reports page
 
 **Treatment Failure**:
-Mosquito larvae or pupae in a public catch basin. Pestec treats every public catch basin monthly, so finding them means the treatment did not work, and Pestec must be told. An egg raft or adults alone are a mosquito report, not a failure.
-_Avoid_: Using it for a baiting request Pestec could not complete
+Mosquito larvae or pupae in a public catch basin. Every public catch basin is treated monthly, so finding them means the treatment did not work. An egg raft or adults alone are a mosquito report, not a failure.
+_Avoid_: Failed treatment
 
 **Repeat Catch Basin**:
 A public catch basin with treatment failures on 2 or more days in 12 months. It is the same catch basin when the corner matches and the pins are within about 100 feet.
 _Avoid_: Hot spot, chronic site
 
 **Complaint**:
-A report from the public about rodents at a property or on a street. It is finished when the technician finishes the inspection, whether or not a baiting request is still open.
+A report from the public about rodents at a property or on a street. It is finished when the technician finishes the inspection.
 
 **Pin**:
 The marker that shows a point on the map.
@@ -44,7 +44,7 @@ A fixed six-sided piece of the Activity Map, about 3 blocks across, used to coun
 _Avoid_: Hot spot, hex, zone
 
 **Location**:
-One saved property or one saved spot on a street, with its own Location ID. Complaints, visits and baiting requests are filed under it. Every location has one of four types: Private property, City-owned property, Street/Sidewalk or Tree well.
+One saved property or one saved spot on a street, with its own Location ID. Complaints, visits and activity are filed under it. Every location has one of four types: Private property, City-owned property, Street/Sidewalk or Tree well.
 _Avoid_: Place
 
 **Private Property**:
@@ -79,88 +79,36 @@ _Avoid_: Inspection
 The official inspection record, which is kept in a separate system.
 _Avoid_: Using it for a visit
 
-**Baiting Request**:
-A request for Pestec to treat one location, source or area, sent by a supervisor. It is only for rats and mice: larvae in a catch basin go in a Treatment Failure Notice. It is finished when the treatment is completed, separately from any complaint.
-_Avoid_: Sewer Baiting Request, referral
-
-**Overdue**:
-A baiting request with no report from Pestec 30 days after it was sent. A closed request is never overdue.
-_Avoid_: Past 30 days, late
-
-**Not Confirmed**:
-A baiting request Pestec has not confirmed receiving within 2 business days. It can be overdue too; a list with room for one word shows Overdue.
-_Avoid_: Not acknowledged
-
-**Queued with Pestec**:
-A baiting request Pestec has confirmed receiving and not yet reported on, while it is still on time. The Requests list shows it in place of Awaiting Pestec. It is a word on the screen only: the saved Pestec Status stays Awaiting Pestec.
-_Avoid_: Scheduled (no visit date is saved), acknowledged
-
-**Update Pending**:
-What the Requests list shows in place of Awaiting Pestec while a sent request has to be sent again, because it was edited or its link was revoked. The request is waiting on DPH, not on Pestec.
-_Avoid_: Awaiting Pestec beside a resend pill
-
-**Source**:
-The sewer manhole, tree well burrow or area a baiting request asks Pestec to treat. Pestec does not bait catch basins: it treats those for mosquitoes. Requests and reports from before December 30, 2026 can still name one.
-_Avoid_: Target, sewer entrance
-
 **Node ID and PUC ID**:
-The city's two numbers for one manhole. The node ID is digits. The PUC ID is SFPUC's Maximo asset ID and starts with "N-". Pestec's log sheet lists both, and either can be missing. The database field for the node ID is still named Structure ID.
+The city's two numbers for one manhole. The node ID is digits. The PUC ID is SFPUC's Maximo asset ID and starts with "N-". Either can be missing. The database field for the node ID is still named Structure ID.
 _Avoid_: Structure ID, manhole number, asset ID
 
 **Past Baiting**:
-Visits to one manhole in the city's open data, found by its node ID. It is read from the city each time and never saved here. It runs months behind and doesn't have every manhole, so it isn't a Pestec report and doesn't count in results.
+Visits to one manhole in the city's open data, found by its node ID. It is read from the city each time and never saved here. It runs months behind and doesn't have every manhole, so finding nothing there doesn't prove the manhole was never baited.
 _Avoid_: Treatment visit, manhole history
-
-**Supporting Activity**:
-Activity near a source that shows why it needs treatment. The request does not treat it.
-_Avoid_: Evidence, linked activity
-
-**Covered**:
-Supporting activity a supervisor has cleared from Review because a baiting request deals with it. It goes back to Review if that request fails.
-_Avoid_: Sent, treated
-
-**Treatment Failure Notice**:
-A friendly FYI email a supervisor sends Pestec about one treatment failure. It doesn't ask Pestec to treat again and has no due date. It stays on the list until a supervisor settles it.
-_Avoid_: Baiting request, complaint
-
-**Pestec Activity Map**:
-The read-only map Pestec opens with one shared link. It shows treatment failures and the baiting requests sent to Pestec. Staff use the Activity Map, which is a different page.
-_Avoid_: Pestec portal, Pestec dashboard
 
 **Pesticide Application**:
 One use of one pesticide by a technician at one place, always because of mosquito activity there, whatever the water source. The technician who applied it records it, and every one is reported to the state.
-_Avoid_: Treatment, which is Pestec's work
+_Avoid_: Treatment
 
 **Correction Reason**:
 What was wrong with a saved pesticide application, picked from a short list when it is corrected: Wrong amount, Wrong product details, Wrong date or time, Duplicate entry, Nothing was applied, or Other. Duplicate entry and Nothing was applied take the application out of what is reported to the state. The others change it.
 _Avoid_: Reason code
 
-**Repeat Request**:
-A new baiting request for locations Pestec did not bait, linked to the one before it.
-_Avoid_: Resend, which emails the same request again
-
-**Missed Location**:
-One row of a baiting request's list to treat that Pestec reported on but did not bait. It is a spot to treat, not a saved Location with a Location ID. It stays on the list until a supervisor asks again or says no more treatment is needed.
-_Avoid_: Missed place, and "place" for anything a person treats or visits: say location or site. Failed treatment, which can mean a treatment failure
-
-**Treatment Visit**:
-Pestec's trip to carry out a baiting request.
-_Avoid_: Visit on its own
-
 **Tree Well Burrow**:
-A rodent burrow in a street tree well. It is the only kind of burrow Pestec treats, and Pestec baits one only when it connects to the sewer.
-_Avoid_: Burrow, when it means something Pestec can treat
+A rodent burrow in a street tree well.
+_Avoid_: Burrow on its own
 
 **Demo**:
-The period before **go-live**, when no email reaches Pestec. Its records stay in the **staging database** and never move to the **live database**, even real ones: real work in this period is still handled outside the app.
+The period before **go-live**, when every email goes to a test address. Its records stay in the **staging database** and never move to the **live database**, even real ones: real work in this period is still handled outside the app.
 _Avoid_: Test site, pilot
 
 **Go-live**:
-The single day the **demo** ends, email starts reaching Pestec and every technician starts using the app for real. It starts on the **live database**, with no complaints, activity, baiting requests, treatment visits or pesticide applications.
+The single day the **demo** ends, email starts reaching its real recipients and every technician starts using the app for real. It starts on the **live database**, with no records.
 _Avoid_: Launch, publish
 
 **Staging Database**:
-The database for demo and test records, used before and after **go-live**. No email sent from it reaches Pestec.
+The database for demo and test records, used before and after **go-live**. Every email sent from it goes to a test address.
 _Avoid_: Live database, when this one is meant
 
 **Live Database**:
@@ -168,5 +116,45 @@ The separate database that holds only real records, starting on **go-live** day.
 _Avoid_: Production, real database
 
 **Test Send**:
-An email sent during the **demo**, or from the **staging database**, that goes to a test address instead of its real recipients. It never counts as sent to Pestec, whether email test mode held it back or a test address saved as the Pestec recipient did.
+An email sent during the **demo**, or from the **staging database**, that goes to a test address instead of its real recipients.
 _Avoid_: Demo send, test email
+
+## Past records
+
+Nothing new is saved under these words.
+
+**Baiting Request**:
+A request that asked Pestec to treat one location, source or area for rats or mice.
+_Avoid_: Sewer Baiting Request, referral
+
+**Overdue**:
+A baiting request with no report from Pestec 30 days after it was sent.
+_Avoid_: Past 30 days, late
+
+**Not Confirmed**:
+A baiting request Pestec did not confirm within 2 business days.
+_Avoid_: Not acknowledged
+
+**Source**:
+The sewer manhole, tree well burrow or area a baiting request asked Pestec to treat. Some older ones name a catch basin.
+_Avoid_: Target, sewer entrance
+
+**Supporting Activity**:
+Activity near a source that showed why it needed treatment.
+_Avoid_: Evidence, linked activity
+
+**Covered**:
+Supporting activity a supervisor cleared because a baiting request dealt with it.
+_Avoid_: Sent, treated
+
+**Treatment Failure Notice**:
+An email that told Pestec about one treatment failure.
+_Avoid_: Baiting request, complaint
+
+**Repeat Request**:
+A baiting request for locations Pestec did not bait the first time, linked to the one before it.
+_Avoid_: Resend
+
+**Treatment Visit**:
+Pestec's trip to carry out a baiting request.
+_Avoid_: Visit on its own

@@ -21,8 +21,6 @@ export type MosquitoAlert = {
   zipCode: string;
   latitude: number | null;
   longitude: number | null;
-  /** The signed map picture for the pin, from emailMapImage. */
-  mapImage?: string | null;
   dateObserved: string;
   observedAt?: string;
   appliedAt?: string;

@@ -8,12 +8,10 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite, type ComplaintsRecordType } from './db.server';
 import { LIFE_STAGES, PESTICIDE_UNITS, REPORT_TYPES, STANDING_WATER } from './pest-details';
 import { pesticideLines } from './pesticide.server';
-import { openTestReportForm, sendRequestToPestec, toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
-import { refuseRetiredPestecAction } from './retired-workflows.server';
-import { signLevelFields, signLevelsInput } from './sign-levels.server';
+import { toActivityView, toComplaintSummary, toNoteView, toRequestView } from './reports.server';
+import { signLevelsInput } from './sign-levels.server';
 import { loadStaffPestecResponses } from './pestec-staff.server';
 import { loadQueuePestecSummaries } from './queue-pestec.server';
-import { isAllowedPestecRecipient, RECIPIENT_RULE } from './pestec-recipients';
 import { complaintAccess, isSupervisor, loadVisibleComplaint, requireSupervisor, requireTeamMember } from './access.server';
 import { isOurUpload, NOT_OUR_UPLOAD } from './attachments';
 import { RELATED_LIMIT } from './case-file-logic';
@@ -457,7 +455,7 @@ const activityAreaInput = z.object({
   { message: 'Drop a pin on the map or use your location.', path: ['latitude'] },
 );
 
-export const addActivityArea = signedInFn({ method: 'POST', description: 'Saves one logged activity pin. Never emails Pestec.' })
+export const addActivityArea = signedInFn({ method: 'POST', description: 'Saves one logged activity pin.' })
   .validator(activityAreaInput)
   .handler(async ({ data, context }) => saveActivity({ ...data, submissionKey: data.submissionKey ?? crypto.randomUUID() }, context.user));
 
@@ -475,9 +473,9 @@ const inspectionInput = z.object({
 
 /**
  * Kept for reports that phones queued offline before activity logging replaced inspections. Saves the
- * activity only: `sendToPestec` is ignored, because a supervisor now sends every baiting request.
+ * activity only: `sendToPestec` is ignored, because Pestec no longer uses this app.
  */
-export const createInspectionReport = signedInFn({ method: 'POST', description: 'Saves a field report queued by an older version as logged activity. Never emails Pestec.' })
+export const createInspectionReport = signedInFn({ method: 'POST', description: 'Saves a field report queued by an older version as logged activity.' })
   .validator(inspectionInput)
   .handler(async ({ data, context }): Promise<InspectionSubmissionOutcome> => {
     const submissionKey = data.submissionKey?.trim() || crypto.randomUUID();
@@ -493,47 +491,4 @@ export const createInspectionReport = signedInFn({ method: 'POST', description: 
       photos: photosOrMaps,
     }, context.user);
     return { requestId: '', activityAreaId: saved.id, sent: false, deliveryReason: 'skipped', deduplicated: saved.deduplicated };
-  });
-
-export const sendInspectionToPestec = signedInFn({ method: 'POST', description: 'Emails a saved baiting request to the Pestec recipients (supervisors only)' })
-  .validator(z.object({ requestId: z.string() }))
-  .handler(async ({ data, context }) => {
-    refuseRetiredPestecAction();
-    await requireSupervisor(context.user, 'send baiting requests to Pestec');
-    return sendRequestToPestec(data.requestId, context.user.id);
-  });
-
-export const openPestecReportForm = signedInFn({ method: 'POST', description: 'Gives the Pestec report form link for one baiting request while Pestec emails are tests (supervisors only)' })
-  .validator(z.object({ requestId: z.string().min(1) }))
-  .handler(async ({ data, context }) => {
-    refuseRetiredPestecAction();
-    await requireSupervisor(context.user, 'open the Pestec report form');
-    return openTestReportForm(data.requestId);
-  });
-
-export const listPestecRecipients = signedInFn({ method: 'GET', description: 'Lists configured Pestec email recipients' })
-  .handler(async () => {
-    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100, sort: [{ field: 'email', direction: 'asc' }] });
-    return records.map(({ id, email, name }) => ({ id, email: email ?? '', name: name ?? '' }));
-  });
-
-export const addPestecRecipient = signedInFn({ method: 'POST', description: 'Adds a Pestec inspection-report recipient' })
-  .validator(z.object({ email: z.string().email(), name: z.string().trim().max(120).optional() }))
-  .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'change Pestec recipients');
-    const email = data.email.trim().toLowerCase();
-    if (!isAllowedPestecRecipient(email)) throw new ZiteError('BAD_REQUEST', RECIPIENT_RULE);
-    // Match within Pestec recipients only: a staff address may also be saved for replies or mosquito alerts.
-    const { records } = await zite.emailRecipients.findAll({ filters: { recipientType: 'Pestec' }, limit: 100 });
-    if (records.some(record => record.email?.trim().toLowerCase() === email)) return;
-    await zite.emailRecipients.create({ record: { email, name: data.name?.trim() || null, recipientType: 'Pestec' } });
-  });
-
-export const removePestecRecipient = signedInFn({ method: 'POST', description: 'Removes a Pestec inspection-report recipient' })
-  .validator(z.object({ id: z.string() }))
-  .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'change Pestec recipients');
-    const recipient = await zite.emailRecipients.findOne({ id: data.id });
-    if (!recipient || recipient.recipientType !== 'Pestec') throw new ZiteError('NOT_FOUND', 'No such Pestec recipient');
-    await zite.emailRecipients.delete({ id: data.id });
   });

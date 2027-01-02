@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  addressKey, appLocationId, atRequestAddress, batchProblem, duplicateLocationIds, groupByDate, inspectionKey, isAppLocationId, isRequestOpen, kindForPin, likelyLocation,
-  kindFromStored, kindOfType, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, plainType, sameAddress, SAVED_LOCATION_TYPES, storedType, tidyAddress, typeForPin, typeFromStored, typeNoun, BAIT_POINTS, baitChoices, TREATMENT_POINTS, treatmentPointLabel, treatmentPointText, visitsByDay, type LocationSummary,
-} from './locations';
+import { addressKey, appLocationId, duplicateLocationIds, inspectionKey, isAppLocationId, isRequestOpen, likelyLocation, kindFromStored, kindOfType, legacyIdOf, LOCATION_KINDS, locationPestecState, matchComplaint, nearbyLocations, offersNewLocation, plainType, sameAddress, SAVED_LOCATION_TYPES, storedType, tidyAddress, treatmentPointLabel, typeForPin, typeFromStored, typeNoun, BAIT_POINTS, baitChoices, visitsByDay, type LocationSummary } from './locations';
 
 const place = (id: string, over: Partial<LocationSummary> = {}): LocationSummary => ({
   id, locationId: id.toUpperCase(), legacyId: '', kind: 'Property', type: 'Private property', address: '100 Main St', crossStreet: '', zipCode: '94105', blockLot: '', latitude: 37.79, longitude: -122.39, ...over,
@@ -102,17 +99,11 @@ describe('choosing a location for a pin', () => {
     assert.equal(likelyLocation(point, found, 'a'), 'a');
     assert.equal(likelyLocation({ ...point, location: '1 Nowhere St' }, found), null);
   });
-  it('makes drains, manholes and corners street spots', () => {
-    assert.equal(kindForPin({ location: '100 Main St', locationType: 'Residential', treatmentPoint: 'Burrow' }), 'Property');
-    assert.equal(kindForPin({ location: '100 Main St', locationType: 'Residential', treatmentPoint: 'Catch basin' }), 'Street spot');
-    assert.equal(kindForPin({ location: '24th St', locationType: 'Residential', treatmentPoint: '' }), 'Street spot');
-  });
 });
 
 describe('treatment points', () => {
   it('shows Burrow as a tree well burrow and leaves the others alone', () => {
-    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'Sewer manhole', 'None']);
-    assert.deepEqual(TREATMENT_POINTS.map(treatmentPointText), ['tree well burrow', 'catch basin', 'sewer manhole', 'none']);
+    assert.deepEqual(['Burrow', 'Catch basin', 'Sewer manhole', 'None'].map(treatmentPointLabel), ['Tree well burrow', 'Catch basin', 'Sewer manhole', 'None']);
   });
   it('offers manholes and tree well burrows, and a catch basin only where one is already saved', () => {
     assert.deepEqual(BAIT_POINTS, ['Sewer manhole', 'Burrow', 'None']);
@@ -125,10 +116,6 @@ describe('inspections', () => {
   it('splits one outing by location and by day', () => {
     assert.notEqual(inspectionKey('g', 'a', '2026-12-01'), inspectionKey('g', 'b', '2026-12-01'));
     assert.notEqual(inspectionKey('g', 'a', '2026-12-01'), inspectionKey('g', 'a', '2026-12-02'));
-  });
-  it('groups activity by date, newest first', () => {
-    const groups = groupByDate([{ date: '2026-12-01', id: 1 }, { date: '2026-12-03', id: 2 }, { date: '2026-12-01', id: 3 }]);
-    assert.deepEqual(groups.map(group => [group.date, group.rows.map(row => row.id)]), [['2026-12-03', [2]], ['2026-12-01', [1, 3]]]);
   });
 });
 
@@ -150,14 +137,6 @@ describe('visits', () => {
 
 describe('batches', () => {
   const at = { latitude: 37.79, longitude: -122.39, address: '100 Main St' };
-  it('needs new activity with something to treat, a pin and an address', () => {
-    assert.equal(batchProblem(at, [{ treatmentPoint: 'Burrow' }], false), '');
-    assert.match(batchProblem(at, [], false), /no new activity/);
-    assert.match(batchProblem(at, [{ treatmentPoint: 'None' }, { treatmentPoint: '' }], false), /at least one/);
-    assert.match(batchProblem(at, [{ treatmentPoint: 'Burrow' }, { treatmentPoint: 'Catch basin' }], false), /not catch basins. Change what to treat/);
-    assert.match(batchProblem({ ...at, latitude: null }, [{ treatmentPoint: 'Burrow' }], false), /no pin/);
-    assert.match(batchProblem(at, [{ treatmentPoint: 'Burrow' }], true), /not sent/);
-  });
   it('treats a request as open until Pestec treats it or it is closed', () => {
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Awaiting Pestec' }), true);
     assert.equal(isRequestOpen({ sentToPestecAt: '2026-12-01', pestecStatus: 'Treated' }), false);
@@ -256,19 +235,5 @@ describe('the Pestec word on a location page', () => {
     assert.equal(locationPestecState(request(), now), 'Awaiting Pestec');
     assert.equal(locationPestecState(request({ sentAt: old, visits: [{ dateResponded: '2026-12-05' }], pestecStatus: 'Responded' }), now), 'Responded');
     assert.equal(locationPestecState(request({ status: 'Not sent', pestecStatus: '', sentAt: '' }), now), null);
-  });
-});
-
-describe("where Pestec says a structure is, against the request's address", () => {
-  const house = { locationOfSewer: '100 24th St', crossStreet: 'Mission St' };
-  const corner = { locationOfSewer: 'Mission St', crossStreet: '16th St' };
-  it('knows the same address with more detail after it', () => {
-    for (const where of ['100 24th Street', '100 24th St, point 2', '100 24th St — left of the driveway']) assert.equal(atRequestAddress(where, house), true, where);
-    assert.equal(atRequestAddress('Mission St & 16th St', corner), true);
-  });
-  it('keeps another address or corner apart', () => {
-    assert.equal(atRequestAddress('1100 24th St', house), false);
-    assert.equal(atRequestAddress('Mission St & 20th St', corner), false);
-    assert.equal(atRequestAddress('Mission St & 20th St', { locationOfSewer: 'Mission St' }), false);
   });
 });

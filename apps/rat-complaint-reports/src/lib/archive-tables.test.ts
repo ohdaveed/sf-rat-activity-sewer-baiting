@@ -169,7 +169,7 @@ describe('every live file reaches the database through db.server', () => {
           && /^import (?!type\b)[^;]*from ['"]zitejs\/db['"]/m.test(readFileSync(path, 'utf8'))) direct.push(path.slice(root.length).replace(/^[\\/]/, ''));
       }
     };
-    for (const dir of ['apps/rat-complaint-reports/src', 'apps/pestec-treatment-report/src']) walk(join(root, dir));
+    walk(join(root, 'apps/rat-complaint-reports/src'));
     expect(direct).toEqual([]);
   });
 });

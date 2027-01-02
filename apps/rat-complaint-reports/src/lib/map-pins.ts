@@ -164,14 +164,12 @@ export function recordTitle(record: MapRecord): string {
 }
 
 /** What a record's address opens: the location it is filed under, or else the record it belongs to. */
-export function recordTarget(record: MapRecord): { to: '/locations/$id' | '/complaints/$id' | '/baiting-requests/$id'; id: string } | null {
+export function recordTarget(record: MapRecord): { to: '/locations/$id' | '/complaints/$id'; id: string } | null {
   if (record.kind === 'complaints') return { to: '/complaints/$id', id: record.id };
-  if (record.kind === 'requests') return { to: '/baiting-requests/$id', id: record.id };
   if (record.kind === 'areas') {
     if (record.locationRecordId) return { to: '/locations/$id', id: record.locationRecordId };
     return record.complaintRecordId ? { to: '/complaints/$id', id: record.complaintRecordId } : null;
   }
-  if (record.requestId) return { to: '/baiting-requests/$id', id: record.requestId };
   return record.complaintRecordId ? { to: '/complaints/$id', id: record.complaintRecordId } : null;
 }
 

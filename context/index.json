@@ -4,7 +4,7 @@
     {
       "path": "context/workspace-overview.md",
       "title": "Workspace overview",
-      "description": "Start here: the staff app and Pestec Treatment Report, who uses them, roles, code folders, integrations",
+      "description": "Start here: the staff app, who uses it, roles, code folders, integrations",
       "source": "written"
     },
     {
@@ -22,7 +22,7 @@
     {
       "path": "context/app-specification.md",
       "title": "APP Specification",
-      "description": "As built: complaints, log activity, Review, baiting requests, map, Pestec form, emails, Settings, roles and all 16 database tables",
+      "description": "The app as it was on 2026-12-24, with all 16 database tables. The note at its top says what has changed",
       "source": "written"
     }
   ]

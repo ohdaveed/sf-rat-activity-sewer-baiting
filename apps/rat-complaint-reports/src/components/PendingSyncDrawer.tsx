@@ -569,7 +569,7 @@ export function PendingSyncDrawer() {
                 </DialogPrimitive.Title>
                 <RichTooltip
                   title="How offline sync works"
-                  description="Entries save on this device and sync when signal returns. Log activity opens offline for 14 days. Nothing emails Pestec until a supervisor sends it."
+                  description="Entries save on this device and sync when signal returns. Log activity opens offline for 14 days."
                   label="How offline sync works"
                 />
                 <Badge tone={isOnline ? 'quiet' : 'caution'}>
@@ -582,7 +582,7 @@ export function PendingSyncDrawer() {
                 </Badge>
               </div>
               <DialogPrimitive.Description id="pending-sync-description" className="mt-1 font-body text-body-sm text-muted-foreground">
-                {savesToDevice ? 'Field entries saved on this device sync automatically when signal returns.' : "This phone can't store entries. Keep this tab open until they're sent, or they will be lost."} Nothing is emailed to Pestec until a supervisor sends a baiting request.
+                {savesToDevice ? 'Field entries saved on this device sync automatically when signal returns.' : "This phone can't store entries. Keep this tab open until they're sent, or they will be lost."}
               </DialogPrimitive.Description>
               {OFFLINE_OPEN_TEXT[offlineOpen] && <p className="mt-1 font-body text-body-sm text-muted-foreground">{OFFLINE_OPEN_TEXT[offlineOpen]}</p>}
             </div>
@@ -629,7 +629,7 @@ export function PendingSyncDrawer() {
                 title={isOnline ? 'Nothing waiting to sync' : 'Ready for offline field work'}
               >
                 {isOnline
-                  ? 'When signal drops, new notes, activity, and baiting requests appear here until they finish syncing.'
+                  ? 'When signal drops, new notes and activity appear here until they finish syncing.'
                   : savesToDevice
                     ? 'Any field note or activity you submit while offline is kept safely on this device and sent once signal returns.'
                     : 'Any field note or activity you submit while offline waits in this tab and is sent once signal returns.'}

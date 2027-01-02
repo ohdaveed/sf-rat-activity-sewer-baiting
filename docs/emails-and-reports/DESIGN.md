@@ -7,20 +7,16 @@ How every email the apps send, and every report they create, should look and rea
 
 | Output | Reader | Built in |
 |---|---|---|
-| Baiting request, and its update | Pestec | `baiting-request-email.ts` |
-| Treatment failure notice | Pestec | `failure-notice-email.ts` |
 | Mosquito alert | Staff | `mosquito-alert-email.ts` |
-| Pestec treatment report; mosquitoes seen by Pestec | Staff | `pestec-emails.ts` (Pestec app) |
 | Complaint case file (PDF) | Staff | `complaint-print-pdf.ts`, with its text in `case-file-logic.ts` |
 | Spreadsheet downloads (CSV) | Staff | `download-csv.ts` and `csv-file.ts` |
 
-Files are in `apps/rat-complaint-reports/src/lib/` unless noted. The email look is in one file, `email-layout.ts`, which
-both apps use.
+Files are in `apps/rat-complaint-reports/src/lib/` unless noted. The email look is in one file, `email-layout.ts`.
 
 ## Principles
 
 1. **Say what to do first.** The title and the line under it answer "what is this?" and "do I need to act?" before any detail.
-2. **Text carries every fact.** Pestec pulls data from the emails, and mail apps hide pictures. A map, color or symbol only repeats what the words say.
+2. **Text carries every fact.** Mail apps hide pictures. A map, color or symbol only repeats what the words say.
 3. **Say each fact once,** with the same label every time for the same reader. The place in the title, and a due date or warning in the strip, may repeat.
 4. **Professional and friendly.** Short sentences, everyday words, "please" when we ask for something.
 5. **Private by default.** Send only what the reader needs. See [Privacy](#privacy).
@@ -109,16 +105,14 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 | # | Part | Helper | When |
 |---|---|---|---|
 | 1 | Inbox preview line | `emailPage({ preview })` | Always. Adds the date or count the subject leaves out |
-| 2 | Navy header: department, title, subtitle | `emailPage({ title, subtitle })` | Always. `seal: true` adds the city seal, in the two emails Pestec gets |
+| 2 | Navy header: department, title, subtitle | `emailPage({ title, subtitle })` | Always. |
 | 3 | Strip | `banner()` | Only for a warning, a change, a due date or a headline count |
 | 4 | Action block: what to do and by when, then the buttons in the middle | `actionBlock({ centered: true })` | Baiting requests only |
 | 4a | Locations to treat, a numbered card for each | `ruledHeading()`, `placeCards()` | Baiting requests only |
 | 5 | Facts, two to a row | `infoGrid()`, starting with `placeCells()` | Staff emails about one location |
-| 5a | Wide map, then facts under ruled headings. Two short facts share a row, and a long one gets the whole row | `wideMap()` or `placeBlock(place, true)`, `factList()`, `ruledHeading()` | The two emails Pestec gets |
-| 5b | Small pictures of the photos | `photoGallery()`, fed by `emailPhotos()` | The two emails Pestec gets, when a photo can be shown |
 | 5c | Grey note box | `noteBox()` | Baiting requests: what to do after each visit |
 | 6 | Section heading and place cards | `sectionHeading()`, `placeCard()` | When there are several places or findings |
-| 7 | Link into the staff app | `emailButton()` | Staff emails about one record. Never in an email to Pestec |
+| 7 | Link into the staff app | `emailButton()` | Staff emails about one record |
 | 8 | Footer, ending with the privacy line | `emailPage({ footer })` | Always |
 
 **Spacing:** 24px side padding, 16px on a phone. 12px under each fact. 14px by 16px inside a card, and 12px between cards.
@@ -150,10 +144,9 @@ Parts always come in this order. Build each with its helper instead of new HTML.
   such as "Pesticide Applied: None" or "Photos: None".
 - **Place card:** a title that names the thing and the corner, then up to about 8 short facts. Don't put a card in a card.
 - **Location cards:** one outlined card for each location, with four parts side by side: the location, what we found, observed and map. Each part has its small label inside the card, so the card reads the same when the parts stack on a phone. The title is the number, what to treat and the corner, such as "1. Sewer manhole, Southwest corner" or "1. Tree well burrow". The time ends in "PT". Keep locations to treat apart from the rest.
-- **Seal:** the City and County seal, light grey on clear, 76px beside the header text and 48px above it on a phone. The Pestec app serves it at `/email-seal.png` from its `public` folder (152px, for sharp screens).
 - **Wide map:** the same signed map address with `&size=wide`, drawn 592 by 296. It sits above the address and links to Google Maps.
 - **Photos:** up to six small pictures, three across (two across for two photos), each linked to the full photo, named "Photo 1", "Photo 2" because nobody writes captions. Only files kept on Zite's upload hosts, in a format mail apps draw (JPEG, PNG, GIF, WebP). A line under them says how many files there are and that they are attached. With none to show, the fact reads "Photos: 2 attached" or "Photos: None".
-- **Pill:** 1 to 4 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry" (staff) or "Logged after the visit" (Pestec). The words must make sense without the color.
+- **Pill:** 1 to 4 words, next to the fact it describes: a level (red for high, grey for the rest) or a status such as "Backdated Entry". The words must make sense without the color.
 - **"Open map"** in a location card stays on one line.
 - **Button:** one main button, plus one quiet button at most. In a baiting request the main button is **Confirm receipt**, because the request asks for that first, and **Report treatment results** is outlined under it. The label says what it does, such as "Report treatment results", never "Click here".
 - **Symbol:** `⚠` may start a warning, followed by words. No other symbols or emoji.
@@ -173,9 +166,8 @@ Parts always come in this order. Build each with its helper instead of new HTML.
 
 **Rules**
 - Subjects and titles use sentence case, with " - " between parts.
-- Every email uses plain words, the two Pestec gets included (David, Dec 26, 2026; this replaces the formal wording of Dec 25). Say who did what: "We found rodent activity", "You don’t need to sign in". Keep "Action required: Treat … by [date]" and the button names as they are.
+- Every email uses plain words (David, Dec 26, 2026). Say who did what: "We found rodent activity", "You don’t need to sign in".
 - The failure notice's subject is "Mosquito activity notice: " and the place. It is the one subject with a colon.
-- Fact labels and section headings stay as they are in every email, because Pestec copies data from them.
 - Give a due date once, as a date. Don't add "within 30 days" beside it.
 - Say a fact once. A level is the bold value. Add the pill only when the level is High.
 - In staff emails, bait is "eaten", not "consumed".

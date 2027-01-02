@@ -87,7 +87,6 @@ mock.module('zitejs/db', () => ({
 }));
 
 const { listLocationsWithCounts, setLocationArchived, updateLocationRecord } = await import('./locations.server');
-const { loadBaitingRequestDetail } = await import('./baiting.server');
 
 const makeLocation = (id: string, address: string, extra: Row = {}): Row => ({
   id,
@@ -215,47 +214,11 @@ describe('setLocationArchived', () => {
       }),
     ];
 
-    await expect(setLocationArchived(LOC_BASIN, true)).rejects.toThrow('This location has activity that hasn’t been sent to Pestec');
-    await expect(setLocationArchived(LOC_UNSET, true)).rejects.toThrow('This location has activity that hasn’t been sent to Pestec');
-    await expect(setLocationArchived(LOC_NONE, true)).rejects.toThrow('This location has activity that hasn’t been sent to Pestec');
+    await expect(setLocationArchived(LOC_BASIN, true)).rejects.toThrow('This location still has activity');
+    await expect(setLocationArchived(LOC_UNSET, true)).rejects.toThrow('This location still has activity');
+    await expect(setLocationArchived(LOC_NONE, true)).rejects.toThrow('This location still has activity');
 
     expect(locationRows.every(row => row.archived === false)).toBe(true);
-  });
-});
-
-describe('loadBaitingRequestDetail supporting activity', () => {
-  it('marks unsent Nothing (None) rat activity as coverable without counting it as waiting in Review', async () => {
-    const noneId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
-    const basinId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2';
-    const sentId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee3';
-    const coveredId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee4';
-    const mosquitoId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5';
-
-    baitingRequests = [{
-      id: REQ_SENT,
-      requestNumber: 'SBR-2026-00001',
-      status: 'Sent to Pestec',
-      pestecStatus: 'Treated',
-      sentToPestecAt: '2026-12-20T18:00:00.000Z',
-    }];
-    activityRows = [
-      makeSpotRow(noneId, LOC_NONE, { treatmentPoint: 'None' }),
-      makeSpotRow(basinId, LOC_BASIN, { treatmentPoint: 'Catch basin' }),
-      makeSpotRow(sentId, LOC_BASIN, { treatmentPoint: 'Catch basin', sentRequests: 1 }),
-      makeSpotRow(coveredId, LOC_COVERED, { treatmentPoint: 'None' }),
-      makeSpotRow(mosquitoId, LOC_NONE, { pestsObserved: ['Mosquitoes'], signsObserved: [], signLevels: '{}', treatmentPoint: 'None' }),
-    ];
-    supportRows = [coverSpot(coveredId)];
-    requestSupportLinks = [noneId, basinId, sentId, coveredId, mosquitoId].map(id => ({ request: REQ_SENT, activity: [id] }));
-
-    const detail = await loadBaitingRequestDetail(REQ_SENT, { id: 'u1', email: 'sup@sfdph.org' });
-    const byId = new Map(detail.supporting.map(item => [item.id, { waiting: item.waiting, coverable: item.coverable }]));
-
-    expect(byId.get(noneId)).toEqual({ waiting: false, coverable: true });
-    expect(byId.get(basinId)).toEqual({ waiting: true, coverable: true });
-    expect(byId.get(sentId)).toEqual({ waiting: false, coverable: false });
-    expect(byId.get(coveredId)).toEqual({ waiting: false, coverable: false });
-    expect(byId.get(mosquitoId)).toEqual({ waiting: false, coverable: false });
   });
 });
 

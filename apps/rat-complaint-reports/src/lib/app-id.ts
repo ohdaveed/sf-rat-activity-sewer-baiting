@@ -6,5 +6,5 @@ import { PESTEC_APP_ID, STAFF_APP_ID } from '@project/components/lib/app-ids';
 export const APP_ID = STAFF_APP_ID;
 /** Where staff open this app. Links in staff emails use it. */
 export const APP_URL = `https://${APP_ID}.zite.so`;
-/** The external Pestec Treatment Report app. Pestec's links and the pictures in emails use it. */
+/** Pestec's retired app. Kept only so email still refuses to send from an address that isn't known. */
 export const PESTEC_APP_URL = `https://${PESTEC_APP_ID}.zite.so`;

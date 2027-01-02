@@ -509,7 +509,6 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
 }) {
   const [{ record }] = row.entries;
   const points = row.entries.length;
-  const requestId = record.kind === 'requests' ? record.id : record.kind === 'complaints' ? '' : record.requestId;
   const complaintId = record.kind === 'complaints' ? record.id : record.complaintRecordId;
   const signs = record.kind === 'areas' || record.kind === 'requests' ? record.signsObserved.join(', ') : '';
   const locationRecordId = record.kind === 'areas' ? record.locationRecordId : '';
@@ -523,7 +522,7 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
   const day = monthDay(row.dateDay);
   const year = row.dateDay.slice(0, 4);
   const showTitle = !byPlace || row.title.trim().toLowerCase() !== heading.trim().toLowerCase();
-  const hasMore = points > 1 || Boolean(requestId || complaintId || locationRecordId);
+  const hasMore = points > 1 || Boolean(complaintId || locationRecordId);
   const linkClass = 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-link underline underline-offset-2';
   return (
     <li data-row={row.key} className={`scroll-mt-12 ${active ? 'bg-secondary' : sameSpot ? 'bg-secondary/50' : ''}`}>
@@ -570,7 +569,6 @@ function HistoryListRow({ row, byPlace, heading, repeatsDay, active, sameSpot, o
           )}
           <div className="flex flex-wrap gap-x-5">
             {locationRecordId && <Link to="/locations/$id" params={{ id: locationRecordId }} className={linkClass}>Open location<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
-            {requestId && <Link to="/baiting-requests/$id" params={{ id: requestId }} className={linkClass}>Open request<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
             {complaintId && <Link to="/complaints/$id" params={{ id: complaintId }} className={linkClass}>Open complaint<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
           </div>
         </div>

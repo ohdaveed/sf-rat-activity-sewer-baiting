@@ -24,12 +24,11 @@ describe('where Back goes', () => {
   });
   it('skips forms that would open empty', () => {
     assert.deepEqual(visit('/?q=pine', '/complaints/new', '/complaints/c1')('/complaints/c1'), { href: '/?q=pine', steps: 2 });
-    assert.deepEqual(visit('/map', '/map/request?lat=1&lng=2', '/baiting-requests/r1')('/baiting-requests/r1'), { href: '/map', steps: 2 });
   });
   it('unwinds instead of going round between two records', () => {
-    const steps = ['/', '/complaints/c1', '/baiting-requests/r1', '/complaints/c1'];
-    assert.deepEqual(visit(...steps)('/complaints/c1'), { href: '/baiting-requests/r1', steps: 1 });
-    assert.deepEqual(visit(...steps.slice(0, 3))('/baiting-requests/r1'), { href: '/complaints/c1', steps: 1 });
+    const steps = ['/', '/complaints/c1', '/locations/l1', '/complaints/c1'];
+    assert.deepEqual(visit(...steps)('/complaints/c1'), { href: '/locations/l1', steps: 1 });
+    assert.deepEqual(visit(...steps.slice(0, 3))('/locations/l1'), { href: '/complaints/c1', steps: 1 });
     assert.deepEqual(visit(...steps.slice(0, 2))('/complaints/c1'), { href: '/', steps: 1 });
   });
   it('keeps the page before when a filter replaces the address', () => {
@@ -63,9 +62,9 @@ describe('where Back goes', () => {
 describe('the words on a back link', () => {
   it('names the page', () => {
     const names: Record<string, string> = {
-      '/?q=pine': 'Back to complaints', '/map?view=pins': 'Back to map', '/map/history?lat=1': 'Back to area history', '/review': 'Back to review',
-      '/locations?q=a': 'Back to locations', '/locations/l1': 'Back to location', '/baiting-requests': 'Back to requests', '/baiting-requests/r1': 'Back to request',
-      '/complaints/c1': 'Back to complaint', '/complaints/import': 'Back to import', '/pestec?tab=review': 'Back to Pestec results', '/mosquito-reports': 'Back to PUR Log',
+      '/?q=pine': 'Back to complaints', '/map?view=pins': 'Back to map', '/map/history?lat=1': 'Back to area history',
+      '/locations?q=a': 'Back to locations', '/locations/l1': 'Back to location',
+      '/complaints/c1': 'Back to complaint', '/complaints/import': 'Back to import', '/mosquito-reports': 'Back to PUR Log',
       '/something-new': 'Back',
     };
     for (const [href, label] of Object.entries(names)) assert.equal(backLabel(href), label, href);

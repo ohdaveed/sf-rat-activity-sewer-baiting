@@ -5,7 +5,6 @@ import { DPH_CONTACT_TYPES, REMOVABLE_CONTACT_TYPES } from './pestec-staff.serve
 import { isEmailTestMode } from './outgoing-email.server';
 import { requireSupervisor } from './access.server';
 import { isRequestOpen } from './locations';
-import { settleMissedPlaces } from './request-again.server';
 import { visitReviewSchema } from './visit-review';
 import { saveVisitReview } from './visit-review.server';
 
@@ -13,22 +12,6 @@ import { saveVisitReview } from './visit-review.server';
 // for DPH contacts (mosquito alerts, Pestec replies, technician emails) and bait products.
 // Revoke, review and flagging for follow-up are open to every technician; clearing a follow-up flag, closing a request
 // and the Settings lists are supervisors only (spec 2, 4.10).
-
-export const revokePestecLink = signedInFn({ method: 'POST', description: 'Revokes the Pestec report link for one baiting request' })
-  .validator(z.object({ requestId: z.string().min(1) }))
-  .handler(async ({ data }) => {
-    const request = await zite.sewerBaitingRequests.findOne({ id: data.requestId });
-    if (!request) throw new ZiteError('NOT_FOUND', 'No such baiting request');
-    // A new version kills the old URL at once. The next send carries a new link with a fresh expiry.
-    await zite.sewerBaitingRequests.update({
-      id: request.id,
-      record: {
-        pestecLinkVersion: (Number(request.pestecLinkVersion ?? 1) || 1) + 1,
-        pestecLinkExpiresAt: null,
-        needsResend: request.status === 'Sent to Pestec' ? true : Boolean(request.needsResend),
-      },
-    });
-  });
 
 // "Could not treat" and part-done requests stay open until a supervisor closes them with a reason.
 // Closed is final: later Pestec reports don't reopen it (pestec-status.ts).
@@ -41,13 +24,6 @@ export const closeBaitingRequest = signedInFn({ method: 'POST', description: 'Cl
     const open = isRequestOpen({ sentToPestecAt: request.sentToPestecAt ? String(request.sentToPestecAt) : '', pestecStatus: request.pestecStatus ?? '' });
     if (!open) throw new ZiteError('CONFLICT', request.pestecStatus === 'Closed' ? 'This request is already closed.' : 'Only a request Pestec hasn’t finished can be closed.');
     await zite.sewerBaitingRequests.update({ id: request.id, record: { pestecStatus: 'Closed', closeReason: data.reason } });
-  });
-
-export const noMoreTreatment = signedInFn({ method: 'POST', description: 'Says the locations Pestec did not bait on a treated request need nothing more, with a reason (supervisors only)' })
-  .validator(z.object({ requestId: z.string().min(1), reason: z.string().trim().min(1, { error: 'Say why no more treatment is needed.' }).max(1000) }))
-  .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'settle locations Pestec didn’t bait');
-    await settleMissedPlaces(data);
   });
 
 export const markPestecVisitReviewed = signedInFn({ method: 'POST', description: 'Marks a Pestec treatment visit as reviewed, or flags it for follow-up' })
@@ -86,32 +62,6 @@ export const removeDphContact = signedInFn({ method: 'POST', description: 'Remov
     const recipient = await zite.emailRecipients.findOne({ id: data.id });
     if (!recipient || !REMOVABLE_CONTACT_TYPES.includes(recipient.recipientType ?? '')) throw new ZiteError('NOT_FOUND', 'No such mosquito alert or technician address');
     await zite.emailRecipients.delete({ id: data.id });
-  });
-
-export const listBaitProducts = signedInFn({ method: 'GET', description: 'Lists the bait products Pestec can pick on the treatment form' })
-  .handler(async () => {
-    const { records } = await zite.pestecOptions.findAll({ filters: { list: 'Bait product' }, sort: [{ field: 'sortOrder', direction: 'asc' }, { field: 'label', direction: 'asc' }], limit: 200 });
-    return records.map(record => ({ id: record.id, label: record.label ?? '', active: Boolean(record.active) }));
-  });
-
-export const addBaitProduct = signedInFn({ method: 'POST', description: 'Adds a bait product to the Pestec treatment form' })
-  .validator(z.object({ label: z.string().trim().min(1).max(120) }))
-  .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'change bait products');
-    const { records } = await zite.pestecOptions.findAll({ filters: { list: 'Bait product' }, limit: 200 });
-    const existing = records.find(record => record.label?.trim().toLowerCase() === data.label.toLowerCase());
-    if (existing) { await zite.pestecOptions.update({ id: existing.id, record: { active: true } }); return; }
-    await zite.pestecOptions.create({ record: { label: data.label, list: 'Bait product', active: true, sortOrder: 100 } });
-  });
-
-export const setBaitProductActive = signedInFn({ method: 'POST', description: 'Shows or hides a bait product on the Pestec treatment form' })
-  .validator(z.object({ id: z.string().min(1), active: z.boolean() }))
-  .handler(async ({ data, context }) => {
-    await requireSupervisor(context.user, 'change bait products');
-    const option = await zite.pestecOptions.findOne({ id: data.id });
-    if (!option || option.list !== 'Bait product') throw new ZiteError('NOT_FOUND', 'No such bait product');
-    if (option.label === 'Other' && !data.active) throw new ZiteError('BAD_REQUEST', '“Other” stays on the form so Pestec can type a product that isn’t listed.');
-    await zite.pestecOptions.update({ id: option.id, record: { active: data.active } });
   });
 
 // Supervisors list (spec 4.10): anyone can see who the supervisors are; only supervisors change it,

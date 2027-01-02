@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { cn } from '@project/components/lib/utils';
 
 /** Pages an address can open. */
-type RecordPage = '/locations/$id' | '/complaints/$id' | '/baiting-requests/$id';
+type RecordPage = '/locations/$id' | '/complaints/$id';
 /** `row` titles a card or a list row. `table` is the same, but one size smaller where the row is a table row. `inherit` takes the heading's own size. */
 type Look = 'row' | 'table' | 'inherit';
 

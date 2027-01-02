@@ -16,7 +16,6 @@ import {
   Navigation,
   RotateCcw,
   X,
-  Target,
 } from 'lucide-react';
 import { Loading } from '@project/components/ui/loading';
 import { FilterChip } from '@project/components/ui/filter-chip';
@@ -36,7 +35,6 @@ import { AddressLink, addressLinkClass } from './AddressLink';
 import { FilterSelect } from './FilterSelect';
 import { PlainTooltip } from './PlainTooltip';
 import { RichTooltip } from './RichTooltip';
-import { RequestLink } from './RequestSupport';
 import { getMyAccess } from '../lib/reports.functions';
 import { complaintStatusLabel, complaintStatusTone, DELIVERY_BADGES, levelTone, treatedTone } from '../lib/status';
 import { DEFAULT_MAP_FILTERS, awaitsRequest, baitingRequestsNote, filterMapData, filtersForPins, isDefaultMapFilters, levelForPest } from '../lib/map-filters';
@@ -691,11 +689,6 @@ export function ActivityMapView({
   const busyFrom = cellBreaks(filters.range)[3];
   const rangePicker = <RangePicker value={filters.range} onChange={range => onFiltersChange({ ...filters, range })} />;
   const isSupervisor = Boolean(access.data?.isSupervisor);
-  const requestButton = isSupervisor && (
-    <Button asChild className="pointer-events-auto min-h-tap font-label text-label-md sm:shadow-md">
-      <Link to="/map/request"><Target className="h-4 w-4" aria-hidden="true" />Request baiting</Link>
-    </Button>
-  );
   const historyButton = isSupervisor && (
     <Button asChild variant="outline" className="min-h-tap bg-surface font-label text-label-md">
       <Link to="/map/history"><History className="h-4 w-4" aria-hidden="true" />Area history</Link>
@@ -748,7 +741,7 @@ export function ActivityMapView({
       )}
       {keyEntry('complaints', <><PinGlyph layer="complaints" fill={MAP_COLORS.complaint} />Complaint</>)}
       {keyEntry('areas', <span className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="inline-flex items-center gap-1.5"><PinGlyph layer="areas" fill={MAP_COLORS.moderate} />Activity<RichTooltip title="Solid vs. faded activity pins" description="Solid pins need a baiting request, or are on one that has not been sent yet. Faded pins do not: the request was sent, another request covers them, or there was nothing for Pestec to treat." label="About activity pin colors" /></span>
+        <span className="inline-flex items-center gap-1.5"><PinGlyph layer="areas" fill={MAP_COLORS.moderate} />Activity<RichTooltip title="Solid vs. faded activity pins" description="Faded pins were on a past baiting request, or had nothing to treat. Solid pins were not." label="About activity pin colors" /></span>
         <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Mosquitoes" />Mosquito activity</span>
         <span className="inline-flex items-center gap-1.5"><PestGlyph pest="Cockroaches" />Cockroach activity</span>
         <span className="inline-flex items-center gap-1.5"><img src={pestPinUrl('Mosquitoes', { total: 5 })} alt="" width={30} height={20} className="shrink-0" />Several reports, zoom in to separate</span>
@@ -774,7 +767,6 @@ export function ActivityMapView({
         {wide ? (
           <div className="flex flex-wrap items-center gap-sm">
             {/* Without a map there is no frame to hold it. */}
-            {mapError && requestButton}
             {historyButton}
             {rangePicker}
           </div>
@@ -941,7 +933,6 @@ export function ActivityMapView({
                   Near me
                 </button>
               )}
-              {wide && requestButton}
             </div>
           )}
 
@@ -992,7 +983,7 @@ export function ActivityMapView({
         )}
         </div>
 
-        {!wide && isSupervisor && <div className="flex flex-wrap gap-2">{requestButton}{historyButton}</div>}
+        {!wide && isSupervisor && <div className="flex flex-wrap gap-2">{historyButton}</div>}
 
         <div className="flex flex-wrap items-center justify-between gap-md rounded-lg border bg-surface px-md py-sm font-label text-label-sm text-muted-foreground sm:px-lg">
           {wide || areaMode ? (
@@ -1300,11 +1291,6 @@ function SelectionSheet({
 
       {!focused && (
         <div className="border-t bg-muted/40 px-lg py-sm">
-          {access.data?.isSupervisor && (
-            <Button asChild variant="outline" className="mb-1 min-h-tap w-full bg-surface font-label text-label-md">
-              <Link to="/map/request" search={{ lat: stack.latitude, lng: stack.longitude }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
-            </Button>
-          )}
           <a
             href={googleMapsUrl(stack.latitude, stack.longitude)}
             target="_blank"
@@ -1339,7 +1325,7 @@ type MapArea = Extract<MapRecord, { kind: 'areas' }>;
 
 /** Larvae or pupae in a catch basin mean Pestec's treatment failed, so Pestec gets a notice instead of a baiting request. */
 const FAILURE_LABELS: Record<FailureStatus, string> = {
-  Waiting: 'Not sent to Pestec yet',
+  Waiting: 'Not sent',
   Sent: 'Sent to Pestec',
   Resolved: 'Resolved',
   'Not a failure': 'Not needed: not a treatment failure',
@@ -1351,12 +1337,11 @@ function areaStateLabel(area: MapArea): string {
   if (area.otherPestsOnly) return 'None: no rats reported';
   if (area.coveredBy) return `Covered by ${area.coveredBy.requestNumber || 'a request'}`;
   if (area.state === 'in_request') return 'On a request, not sent';
-  return area.treatmentPoint === 'None' ? 'Nothing for Pestec to treat' : 'Needs a request';
+  return area.treatmentPoint === 'None' ? 'Nothing to treat' : 'Not on a request';
 }
 
 function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: number; lng: number; areas: ActivityMapPayload['areas'] }) {
   const access = useQuery({ queryKey: ['supervisors', 'me'], queryFn: () => getMyAccess(), staleTime: 60_000 });
-  const canBeSource = record.kind === 'areas' && !record.noActivityObserved && !record.otherPestsOnly;
   const needsRequest = record.kind === 'areas' && record.state === 'unsent' && record.treatmentPoint !== 'None' && !record.coveredBy && !record.noActivityObserved && !record.otherPestsOnly;
   const alsoHere = needsRequest
     ? areas.filter(area => area.id !== record.id && area.state === 'unsent' && area.treatmentPoint !== 'None' && !area.coveredBy && !area.noActivityObserved && !area.otherPestsOnly && record.locationRecordId !== '' && area.locationRecordId === record.locationRecordId).length
@@ -1397,30 +1382,15 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
 
       {subLocation && <p className="text-xs text-muted-foreground">{subLocation}</p>}
 
-      {needsRequest && access.data?.isSupervisor && (
-        <Button asChild className="min-h-tap w-full font-label text-label-md">
-          <Link to="/review" search={{ area: record.id }}>Check and send<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
-        </Button>
-      )}
-      {canBeSource && access.data?.isSupervisor && (
-        <Button asChild variant="outline" className="min-h-tap w-full font-label text-label-md">
-          <Link to="/map/request" search={{ area: record.id, lat, lng }}><Target className="h-4 w-4" aria-hidden="true" />Request baiting here</Link>
-        </Button>
-      )}
-      {record.kind === 'areas' && record.failureStatus === 'Waiting' && access.data?.isSupervisor && (
-        <Button asChild className="min-h-tap w-full font-label text-label-md">
-          <Link to="/review" hash="treatment-failures">Go to Treatment failures<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
-        </Button>
-      )}
       {needsRequest && alsoHere > 0 && (
         <p className="text-xs text-muted-foreground">{alsoHere} more {alsoHere === 1 ? 'pin' : 'pins'} without a request at this location.</p>
       )}
 
       {record.kind === 'areas' && record.state !== 'sent' && record.coveredBy && (
-        <p className="text-sm">Covered by <RequestLink request={record.coveredBy} /></p>
+        <p className="text-sm">Covered by {record.coveredBy.requestNumber || 'a request'}</p>
       )}
       {record.kind === 'areas' && record.supports.some(request => request.id !== record.coveredBy?.id) && (
-        <p className="text-sm">Supports {record.supports.filter(request => request.id !== record.coveredBy?.id).map((request, index) => <span key={request.id}>{index > 0 && ', '}<RequestLink request={request} /></span>)}</p>
+        <p className="text-sm">Supports {record.supports.filter(request => request.id !== record.coveredBy?.id).map((request, index) => <span key={request.id}>{index > 0 && ', '}{request.requestNumber || 'a request'}</span>)}</p>
       )}
       {record.kind === 'requests' && record.supportingIds.length > 0 && (
         <p className="text-xs text-muted-foreground">Backed by {record.supportingIds.length} {record.supportingIds.length === 1 ? 'activity' : 'activities'} nearby. Those shown on the map are outlined.</p>
@@ -1498,11 +1468,6 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             <Link to="/map/history" search={{ lat, lng }}><History className="h-4 w-4" aria-hidden="true" />Area history here</Link>
           </Button>
         )}
-        {record.kind === 'areas' && record.requestId && (
-          <Button asChild variant="outline" className="min-h-tap w-full font-label text-label-md">
-            <Link to="/baiting-requests/$id" params={{ id: record.requestId }}>Open {record.requestNumber || 'baiting request'}</Link>
-          </Button>
-        )}
         {complaintLinkId && (
           <Link
             to="/complaints/$id"
@@ -1510,15 +1475,6 @@ function RecordDetail({ record, lat, lng, areas }: { record: MapRecord; lat: num
             className="inline-flex min-h-tap flex-1 items-center justify-center gap-1.5 rounded bg-primary px-md font-label text-label-md text-primary-foreground transition hover:bg-link"
           >
             Open complaint
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        )}
-        {record.kind === 'pestec' && !complaintLinkId && (
-          <Link
-            to="/pestec"
-            className="inline-flex min-h-tap flex-1 items-center justify-center gap-1.5 rounded bg-primary px-md font-label text-label-md text-primary-foreground transition hover:bg-link"
-          >
-            Pestec results
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}

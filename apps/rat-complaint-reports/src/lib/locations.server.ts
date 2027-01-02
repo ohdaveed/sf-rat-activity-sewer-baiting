@@ -1,19 +1,45 @@
 import { ZiteError } from 'zitejs/start';
 import { maybeNum, text } from './row-values';
-import { archiveTablesOn, recordSerial, zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType, type SewerBaitingRequestsRecordType } from './db.server';
+import { archiveTablesOn, recordSerial, zite, type ActivityAreasRecordType, type ComplaintsRecordType, type LocationsRecordType } from './db.server';
 import { complaintAccess } from './access.server';
 import { APP_ID } from './app-id';
 import { loadReviewSpots } from './activity-spots.server';
 import { sfToday } from './complaint-status.server';
 import {
-  addressKey, appLocationId, autoPlace, cleanLocationId, feetBetween, hasAddress, inspectionKey, isAppLocationId, isDrain, kindFromStored, kindOfType, likelyLocation, matchComplaint, movedAway, nearbyLocations, NEARBY_FEET, offersNewLocation, plainType, pointMarked, propertyType, sameAddress, storedType, streetType, tidyAddress, typeForPin, typeFromStored, visitsByDay,
-  type LocationKind, type LocationListItem, type LocationSummary, type LocationType,
+  addressKey,
+  appLocationId,
+  autoPlace,
+  cleanLocationId,
+  feetBetween,
+  hasAddress,
+  inspectionKey,
+  isAppLocationId,
+  isDrain,
+  kindFromStored,
+  kindOfType,
+  matchComplaint,
+  movedAway,
+  nearbyLocations,
+  NEARBY_FEET,
+  offersNewLocation,
+  plainType,
+  pointMarked,
+  propertyType,
+  sameAddress,
+  storedType,
+  tidyAddress,
+  typeForPin,
+  typeFromStored,
+  visitsByDay,
+  type LocationKind,
+  type LocationListItem,
+  type LocationSummary,
+  type LocationType,
 } from './locations';
 import { loadPestecResponses } from './pestec-staff.server';
 import { sfDayOf } from './pestec-timing';
 import { ACTIVITY_LOCATION_SQL, PAGE_SIZE, readAllPages } from './sql-pages';
 import { waitsForReview } from './activity-groups';
-import { streetSpotAt } from './source-request';
 
 // Locations tie complaints, inspections, activity, requests and treatments together. Activity belongs to an
 // inspection and an inspection to a location, so moving an inspection moves its activity with it.
@@ -339,27 +365,6 @@ export async function saveAreaAtItsPlace(area: ActivityAreasRecordType, record: 
   return { address: location ? toLocationSummary(location).address : '' };
 }
 
-/**
- * The location a request belongs to after its place was edited: a known address, or for a drain or area the street spot
- * there, and a new one when neither exists. Undefined when it stays where it is, null when the new place has no pin or address.
- */
-export async function locationForEditedRequest(
-  request: Pick<SewerBaitingRequestsRecordType, 'id' | 'locationRecord' | 'locationOfSewer' | 'crossStreet' | 'latitude' | 'longitude' | 'sourceType'>,
-  place: { location: string; crossStreet: string; zipCode: string; latitude: number | null; longitude: number | null },
-  user: User,
-): Promise<string | null | undefined> {
-  const current = firstId(request.locationRecord) ? await resolveLocation(firstId(request.locationRecord)) : null;
-  const before = { location: request.locationOfSewer ?? '', crossStreet: request.crossStreet, latitude: request.latitude ?? null, longitude: request.longitude ?? null };
-  if (!current || !movedAway(before, place, toLocationSummary(current))) return undefined;
-  const { latitude, longitude } = place;
-  if (latitude === null || longitude === null || !hasAddress(place)) return null;
-  const locations = await loadLocations();
-  const known = (request.sourceType ? null : likelyLocation(place, nearbyLocations(place, locations))) ?? streetSpotAt({ latitude, longitude }, locations)?.id;
-  if (known) return known;
-  const type = request.sourceType ? streetType(request.sourceType) : typeForPin({ location: place.location, locationType: '', treatmentPoint: '' });
-  return (await createLocation({ key: `request:${request.id}:${placeKey(place)}`, ...kindAndType(type), address: place.location, crossStreet: place.crossStreet, zipCode: place.zipCode, latitude, longitude }, user)).id;
-}
-
 /** Files activity under a location, or moves it there. Activity already on a request stays where it is. */
 export async function assignActivityToLocation(activityIds: readonly string[], target: { id?: string; create?: NewLocation }, user: User) {
   const areas = await Promise.all([...new Set(activityIds)].map(id => zite.activityAreas.findOne({ id })));
@@ -613,7 +618,7 @@ export async function mergeLocations(fromId: string, intoId: string) {
 export async function setLocationArchived(id: string, archived: boolean) {
   const record = await requireLocation(id);
   if (archived && (await loadReviewSpots({ locationIds: [record.id] })).some(spot => waitsForReview(spot) || spot.state === 'in_request')) {
-    throw new ZiteError('CONFLICT', 'This location has activity that hasn’t been sent to Pestec. Send or move it first.');
+    throw new ZiteError('CONFLICT', 'This location still has activity. Move it first.');
   }
   await zite.locations.update({ id: record.id, record: { archived } });
 }

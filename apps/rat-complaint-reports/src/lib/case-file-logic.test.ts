@@ -2,15 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument, PDFName } from 'pdf-lib';
-import {
-  ACTIVITY_LOCATION_TYPES,
-  activityLocationType,
-  buildPrintableCaseFileSections,
-  complaintNeedsPin,
-  detailsForNewPin,
-  geocodeStatusForCoords,
-  noRequestReason,
-} from './case-file-logic';
+import { ACTIVITY_LOCATION_TYPES, activityLocationType, buildPrintableCaseFileSections, complaintNeedsPin, detailsForNewPin, geocodeStatusForCoords } from './case-file-logic';
 import { generateComplaintFormPdf } from './complaint-print-pdf';
 import type { ActivityView, AttachmentRef, ComplaintSummary, NoteView, RequestView } from './reports.types';
 
@@ -199,34 +191,5 @@ describe('detailsForNewPin', () => {
   it('clears what belonged to the old pin, but not what was typed', () => {
     assert.deepEqual(detailsForNewPin(saved, saved, true, new Set()), blank);
     assert.deepEqual(detailsForNewPin({ ...saved, blockLot: '9999/001' }, saved, true, new Set(['blockLot'])), { ...blank, blockLot: '9999/001' });
-  });
-});
-
-describe('why a complaint has no baiting request', () => {
-  const area = (over: Partial<ActivityView> = {}) => ({ state: 'unsent' as const, noActivityObserved: false, otherPestsOnly: false, treatmentPoint: 'Catch basin', coveredBy: null, ...over });
-  const covered = { id: 'r', requestNumber: 'BR-0009' };
-  const title = (areas: ReturnType<typeof area>[], archived = false) => noRequestReason(areas, { archived, isSupervisor: false }).title;
-
-  it('activity still to be sent waits for a supervisor, whatever else is logged', () => {
-    assert.equal(title([area()]), 'Waiting for a supervisor to send this to Pestec');
-    assert.equal(title([area({ treatmentPoint: '' })]), 'Waiting for a supervisor to send this to Pestec');
-    assert.equal(title([area({ noActivityObserved: true }), area({ coveredBy: covered }), area()]), 'Waiting for a supervisor to send this to Pestec');
-  });
-  it('tells a technician not to log it again, and a supervisor where to send it', () => {
-    assert.match(noRequestReason([area()], { archived: false, isSupervisor: false }).detail, /no need to log it again/);
-    assert.match(noRequestReason([area()], { archived: false, isSupervisor: true }).detail, /Check and send/);
-  });
-  it('does not wait for a supervisor when nothing will be sent', () => {
-    assert.equal(title([area({ noActivityObserved: true, treatmentPoint: '' })]), 'No baiting request needed');
-    assert.equal(title([area({ treatmentPoint: 'None' })]), 'No baiting request needed');
-    assert.equal(title([area({ otherPestsOnly: true, treatmentPoint: '' })]), 'No baiting request needed');
-  });
-  it('says when another request has it', () => {
-    assert.equal(title([area({ coveredBy: covered })]), 'Already on another baiting request');
-    assert.equal(title([area({ state: 'in_request' as never })]), 'Already on another baiting request');
-  });
-  it('an archived complaint has to be restored first', () => {
-    assert.equal(title([area()], true), 'Not sent to Pestec');
-    assert.match(noRequestReason([area()], { archived: true, isSupervisor: true }).detail, /[Rr]estore/);
   });
 });

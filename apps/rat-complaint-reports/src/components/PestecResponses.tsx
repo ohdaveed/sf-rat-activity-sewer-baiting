@@ -7,8 +7,8 @@ import { Badge } from '@project/components/ui/badge';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
-import { AlertTriangle, Bug, ChevronDown, CircleSlash, FileText, Flag, FlaskConical, Link2Off, MapPin, Truck } from 'lucide-react';
-import { closeBaitingRequest, revokePestecLink } from '../lib/pestec-staff.functions';
+import { AlertTriangle, Bug, ChevronDown, CircleSlash, FileText, Flag, FlaskConical, MapPin, Truck } from 'lucide-react';
+import { closeBaitingRequest } from '../lib/pestec-staff.functions';
 import { formatDay } from '../lib/dates';
 import { isRequestOpen, treatmentPointLabel } from '../lib/locations';
 import { idText } from '../lib/structure-ids';
@@ -18,7 +18,7 @@ import { PastBaitingSection } from './ManholeHistory';
 import { ReviewNote, VisitReviewActions } from './VisitReview';
 import { RichTooltip } from './RichTooltip';
 import { rowHasMosquitoes } from '../lib/visit-review';
-import { requestPestecLabel, resendReason } from '../lib/baiting-logic';
+import { requestPestecLabel } from '../lib/baiting-logic';
 import { NEEDS_FOLLOW_UP_BADGE, pestecTone, someBaited } from '../lib/status';
 import type { PestecLocationView, PestecVisitView, RequestView } from '../lib/reports.types';
 
@@ -29,7 +29,7 @@ const mosquito = rowHasMosquitoes;
 /** How late a request is and whether anything is baited. The card here and the top of the request page both read this. */
 export const pestecStanding = (request: RequestView) => ({ ...pestecTiming(request), baited: someBaited(request.pestecVisits) });
 
-/** Pestec's treatment reports for one baiting request, newest visit first, plus the link controls. */
+/** Pestec's treatment reports for one baiting request, newest visit first. */
 export function PestecResponses({
   request,
   complaintId,
@@ -51,11 +51,6 @@ export function PestecResponses({
   const queryClient = useQueryClient();
   const refresh = () =>
     onChanged ? onChanged() : queryClient.invalidateQueries({ queryKey: ['complaints', 'detail', complaintId] });
-  const revoke = useMutation({
-    mutationFn: () => revokePestecLink({ data: { requestId: request.id } }),
-    onSuccess: async () => { await refresh(); toast.success('Link revoked. Send to Pestec again to give them a new one.'); },
-    onError: error => toast.error(error.message),
-  });
   const sent = request.status === 'Sent to Pestec' || Boolean(request.sentToPestecAt);
   const closable = isSupervisor && isRequestOpen(request);
   // A test-only send went to a Mailtrap test inbox, never to Pestec: no tiles, no due clock.
@@ -63,7 +58,6 @@ export function PestecResponses({
   if (!sent && !demoOnly && !request.pestecVisits.length) return null;
   const timing = pestecStanding(request);
   const late = pestecLateWord(timing);
-  const resend = onRequestPage ? null : resendReason(request);
   // Each visit folds to one line. Only the newest one nobody has reviewed starts open.
   const openVisitId = newestUnreviewed(request.pestecVisits)?.id;
 
@@ -74,34 +68,11 @@ export function PestecResponses({
         <div className="flex flex-wrap items-center gap-2">
           {!onRequestPage && (late || request.pestecStatus) && <Badge tone={pestecTone(late ?? request.pestecStatus)}>{requestPestecLabel({ ...timing, pestecStatus: request.pestecStatus })}</Badge>}
           {closable && <CloseRequestButton request={request} onClosed={refresh} />}
-          {sent && (
-            <div className="flex items-center gap-1">
-              <AlertDialog>
-                <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-11 text-muted-foreground"><Link2Off className="mr-1.5 h-4 w-4" />Revoke link</Button></AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Revoke Pestec’s link for {request.requestNumber || 'this request'}?</AlertDialogTitle>
-                    <AlertDialogDescription>The Confirm receipt and Report treatment results buttons in emails already sent stop working at once. Reports already received stay. Send to Pestec again to give them a new link.</AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter><AlertDialogCancel>Keep link</AlertDialogCancel><AlertDialogAction onClick={() => revoke.mutate()}>Revoke link</AlertDialogAction></AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-              <RichTooltip
-                title="What revoking does"
-                description="Stops the Confirm receipt and Report results buttons immediately. Earlier reports stay saved; resend to issue a new link."
-                label="About revoking link"
-              />
-            </div>
-          )}
         </div>
       </div>
       {request.pestecStatus === 'Closed' && request.closeReason && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">Closed by a supervisor: </span>{request.closeReason}</p>}
       {request.pestecStatus === 'Treated' && request.closeReason && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-muted/60 px-3 py-2.5 text-sm"><span className="font-medium">No more treatment needed: </span>{request.closeReason}</p>}
       {demoOnly && <Banner icon={FlaskConical} announce="off" className="mt-3 p-md">Sent to the test address on {formatDay(sfDayOf(request.demoSentAt))}. Not sent to Pestec.</Banner>}
-      {sent && request.pestecLinkExpiresAt && <p className="mt-1 text-xs text-muted-foreground">Pestec’s link works until {formatDay(sfDayOf(request.pestecLinkExpiresAt))}.</p>}
-      {resend === 'no_link' && <p className="mt-1 text-xs text-accent-foreground">Pestec doesn’t have a working link. A supervisor needs to send this again.</p>}
-      {resend === 'not_saved' && <p className="mt-1 text-xs text-accent-foreground">Pestec may already have this. The app couldn’t save whether the email went out. A supervisor needs to send this again.</p>}
-      {resend === 'edited' && <p className="mt-1 text-xs text-accent-foreground">Edited since last sent. Pestec still has the earlier version. A supervisor needs to send this again.</p>}
       {sent && timing.sentDay && (
         <div className="[container-type:inline-size]"><div className="mt-3 flex items-start gap-2"><dl className="grid flex-1 grid-cols-2 gap-2 [@container_(min-width:26rem)]:grid-cols-4">
           <DateTile label={sends > 1 ? 'Last sent' : 'Sent'} day={timing.sentDay} note={sends > 1 ? `(${sends} sends)` : ''} />
@@ -138,7 +109,7 @@ function CloseRequestButton({ request, onClosed }: { request: RequestView; onClo
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Close {request.requestNumber || 'this request'}?</AlertDialogTitle>
-          <AlertDialogDescription>It stops counting as unfinished. Reports Pestec sends later are still saved, but the request stays closed. Pestec’s page will say it is closed, but not why, and they get no email.</AlertDialogDescription>
+          <AlertDialogDescription>It stops counting as unfinished.</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-1.5">
           <label htmlFor={reasonId} className="text-sm font-semibold">Why are you closing it?</label>

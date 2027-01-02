@@ -97,7 +97,7 @@ function CorrectForm({ report, onDone }: { report: Report; onDone: () => void })
       <Field label="How many?">
         <ChoiceChips name="How many?" columns={3} options={SIGN_LEVELS} value={form.level || null} onChange={level => change({ level })} />
       </Field>
-      <Field label="Where exactly?" hint="Pestec sees this if it is a treatment failure.">
+      <Field label="Where exactly?">
         <MultiChips name="Corner or side of the street" options={STREET_SIDES} value={form.sides} onChange={sides => change({ sides })} />
         <Input aria-label="Describe the spot" className={fieldInputClass} value={form.spotNote} maxLength={250} placeholder="Example: in front of the bus stop" onChange={event => change({ spotNote: event.target.value })} />
       </Field>

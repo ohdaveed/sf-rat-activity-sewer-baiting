@@ -10,13 +10,6 @@ export function formatDay(value: string | null | undefined): string {
   return date.toLocaleDateString('en-US', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** Shows the month of a stored YYYY-MM-DD date as "Dec", adding the year when it isn't this year in San Francisco. */
-export function formatMonth(value: string): string {
-  const [year, month] = value.split('-').map(Number);
-  const name = new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'short' });
-  return String(year) === SF_YEAR.format(new Date()) ? name : `${name} ${year}`;
-}
-
 /** Shows a stored YYYY-MM-DD date as "Dec 17, 2026". Emails always give the year, because people read them later. */
 export function formatFullDay(value: string | null | undefined): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01
+- **Pestec no longer uses these apps; they are for HHVC technicians only** (David decided this). Not live until the staff app is copied to Zite and published.
+  - Log activity no longer says what Pestec will or won't see.
+  - Removed from the code: the Pestec app, and the staff screens, emails, links, imports and settings for Pestec. Staff could not open those screens since 2026-12-31.
+  - The mosquito alert email no longer has a map picture, because the Pestec app served it. The coordinates and the Google Maps link stay.
+  - Past baiting requests and Pestec reports stay in the database. No database fields changed.
+  - The "Pestec replies" address is now labelled **Test address**. Email test mode still uses it, and its saved value did not change.
+
 ## 2026-12-31
 - **Pestec has 30 days to respond, not 14** (David asked for this: two periods of 15 days). Not live until both apps are published.
   - The treat-by date in the request email and on Pestec's form, Overdue, and the target on Pestec results all use 30 days. Requests already sent get the longer target too; an email already sent keeps the date it gave.

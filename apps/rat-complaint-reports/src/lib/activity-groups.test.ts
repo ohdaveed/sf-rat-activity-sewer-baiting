@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityState, afterSignChange, canChangeTreatment, canEditActivity, isRodentActivity, mergeSpots, missingEditedSigns, pinParts, reportGaps, requestFindings, waitsForReview, type ReviewSpot } from './activity-groups';
+import { activityState, afterSignChange, canChangeTreatment, canEditActivity, isRodentActivity, missingEditedSigns, waitsForReview, type ReviewSpot } from './activity-groups';
 import { COCKROACH_CATCH_BASIN_TAG, MOSQUITO_LARVAE_CATCH_BASIN_TAG } from './baiting-logic';
 
 const FOOT = 1 / 364_567; // degrees of latitude per foot, close enough at this scale
@@ -38,19 +38,6 @@ describe('canEditActivity', () => {
   });
 });
 
-describe('reportGaps', () => {
-  const basin = (extra: Partial<ReviewSpot> = {}) => spot('a', 0, { treatmentPoint: 'Catch basin', ...extra });
-  it('names what a treated place lacks', () => {
-    assert.equal(reportGaps(basin()), 'Missing: photo, exact spot');
-    assert.equal(reportGaps(basin({ photoSkipped: true, exactSpot: 'NW corner' })), 'No photo: couldn’t take one');
-    assert.equal(reportGaps(basin({ photos: [{ url: 'https://x.test/a.jpg', filename: 'a.jpg' }], exactSpot: 'NW corner' })), '');
-  });
-  it('says nothing where Pestec has nothing to treat', () => {
-    assert.equal(reportGaps(spot('a', 0, { treatmentPoint: 'None' })), '');
-    assert.equal(reportGaps(spot('a', 0)), '');
-  });
-});
-
 describe('changing what to treat without rats', () => {
   const user = { id: 'u1', isSupervisor: true };
   it('is refused, so the pin stays out of Review', () => {
@@ -74,13 +61,6 @@ describe('waitsForReview', () => {
   });
   it('leaves out activity another request covers', () => {
     assert.equal(waitsForReview({ ...rats, state: 'unsent', treatmentPoint: 'Burrow', coveredBy: { id: 'r1', requestNumber: 'SBR-1' } }), false);
-  });
-});
-
-describe('mergeSpots with mosquitoes', () => {
-  it('leaves mosquitoes and their details off the baiting request', () => {
-    const merged = mergeSpots([spot('a', 0, { pests: ['Rats', 'Mosquitoes', 'Other pest'], otherActivity: 'Mice', pestDetails: ['Mosquitoes: larvae'] })]);
-    assert.deepEqual([merged.pests, merged.otherActivity], [['Rats', 'Other pest'], '']);
   });
 });
 
@@ -130,58 +110,5 @@ describe('missingEditedSigns', () => {
     assert.equal(check({ groupKey: 'g1', pests: ['Rats'], signs: [] }, []).missing, false);
     assert.equal(check({ groupKey: '', pests: ['Rats'], signs: [] }, []).missing, false);
     assert.equal(check({ noActivityObserved: true, pests: [], signs: [] }, []).missing, false);
-  });
-});
-
-describe('mergeSpots', () => {
-  it('keeps the highest level per sign, sums counts and leaves notes out', () => {
-    const merged = mergeSpots([
-      spot('a', 0, { signs: ['Burrows'], signLevels: { Burrows: 'Low' }, activityLevel: 'Low', treeWellsWithActivity: 2, foodAndGarbageSources: 'Open bins', details: 'Ask Jane at unit 4', complaintIds: ['c1'] }),
-      spot('b', 10, { signs: ['Burrows', 'Droppings'], signLevels: { Burrows: 'High', Droppings: 'Low' }, activityLevel: 'High', treeWellsWithActivity: 1, foodAndGarbageSources: 'Open bins', complaintIds: ['c1', 'c2'], dateObserved: '2026-12-23' }),
-    ]);
-    assert.deepEqual(merged.signLevels, { Burrows: 'High', Droppings: 'Low' });
-    assert.equal(merged.activityLevel, 'High');
-    assert.equal(merged.treeWellsWithActivity, 3);
-    assert.equal(merged.catchBasinsWithActivity, null);
-    assert.equal(merged.foodAndGarbageSources, 'Open bins');
-    assert.equal(merged.dateObserved, '2026-12-23');
-    assert.deepEqual(merged.complaintIds, ['c1', 'c2']);
-    assert.ok(!JSON.stringify(merged).includes('Jane'));
-  });
-  it('leaves larvae out, because Pestec gets those in a treatment failure notice', () => {
-    const merged = mergeSpots([spot('a', 0, { pests: ['Rats'] }), spot('b', 0, { pests: ['Mosquitoes'], otherActivity: MOSQUITO_LARVAE_CATCH_BASIN_TAG })]);
-    assert.equal(merged.otherActivity, '');
-    assert.deepEqual(merged.pests, ['Rats']);
-  });
-});
-
-describe('requestFindings', () => {
-  const backing = [spot('a', 0, { pests: ['Rats'], signs: ['Droppings'], activityLevel: 'High' }), spot('b', 10, { pests: ['Cockroaches'] })];
-
-  it('takes pests as well as signs from supporting activity when the source has none of its own', () => {
-    const found = requestFindings([], backing);
-    assert.deepEqual(found.pests, ['Rats', 'Cockroaches']);
-    assert.deepEqual(found.signs, ['Droppings']);
-    assert.equal(found.activityLevel, 'High');
-  });
-
-  it('uses only the activity at the source when there is some', () => {
-    const found = requestFindings([spot('c', 0, { pests: ['Mice'] })], backing);
-    assert.deepEqual(found.pests, ['Mice']);
-    assert.deepEqual(found.signs, []);
-  });
-});
-
-describe('pinParts', () => {
-  it('says when, what was found and what to treat', () => {
-    const photo = { url: 'https://example.org/a.jpg', filename: 'a.jpg' };
-    assert.deepEqual(
-      pinParts(spot('a', 0, { pests: ['Rats'], signs: ['Live Rodent'], signLevels: { 'Live Rodent': 'Moderate' }, treatmentPoint: 'Catch basin', photos: [photo] })),
-      { seen: '10:00 AM · Rats, Live Rodent (Moderate)', treat: 'Treat catch basin', photos: '1 photo' },
-    );
-  });
-  it('says what is missing, and gives no time for a sighting entered on a later day', () => {
-    assert.deepEqual(pinParts(spot('a', 0, { dateObserved: '2026-12-20' })), { seen: 'No sign recorded', treat: 'Choose what to treat', photos: '' });
-    assert.equal(pinParts(spot('a', 0, { dateObserved: '2026-12-20', treatmentPoint: 'None' })).treat, 'Nothing to treat');
   });
 });

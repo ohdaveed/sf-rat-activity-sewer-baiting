@@ -13,4 +13,6 @@ For each new photo, the app reads all available EXIF locally before upload, incl
 
 ## Retired screens and records
 
-Complaints, mosquito surveillance, Pestec requests and results, treatment-failure notices, follow-ups, settings and other unrelated screens redirect to activity logging. New Pestec baiting requests and treatment notices are blocked. Their saved database records are not deleted or changed by this app update.
+Complaints, mosquito surveillance, follow-ups, settings and the other older screens redirect to activity logging.
+
+Pestec no longer uses this app. Its requests, results, notices and settings were removed from the code. Saved database records were not deleted or changed.
